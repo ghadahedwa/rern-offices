@@ -98,26 +98,31 @@
     </table>
 
     <div class="sec">{{ __('home.fv_items') }}</div>
+    {{-- البنود بترقيمها (٤ … ١٤)، والبند ١٦ تحت قوة المكتب (١٥) — فيُقرأ الترقيم متتابعاً --}}
+    @php
+        $items = collect(\Illuminate\Support\Arr::except($choices, 'staffing_fit'))
+            ->map(fn ($c, $column) => [$c[0], $c[1], $visit->choiceLabel($column)])
+            ->push([\App\Models\FieldVisit::DAILY_TRANSACTIONS[0], \App\Models\FieldVisit::DAILY_TRANSACTIONS[1], $visit->daily_transactions ?? '—'])
+            ->sortBy(0)->values();
+    @endphp
     <table class="kv">
-        @foreach(array_chunk(array_keys($choices), 2) as $pair)
+        @foreach($items->chunk(2) as $pair)
             <tr>
-                @foreach($pair as $column)
-                    <td><div class="k">{{ $choices[$column][0] }}. {{ $choices[$column][1] }}</div><div class="v">{{ $visit->choiceLabel($column) }}</div></td>
+                @foreach($pair as [$number, $label, $value])
+                    <td><div class="k">{{ $number }}. {{ $label }}</div><div class="v">{{ $value }}</div></td>
                 @endforeach
-                @if(count($pair) === 1)
-                    <td><div class="k">{{ \App\Models\FieldVisit::DAILY_TRANSACTIONS[0] }}. {{ \App\Models\FieldVisit::DAILY_TRANSACTIONS[1] }}</div><div class="v">{{ $visit->daily_transactions ?? '—' }}</div></td>
-                @endif
+                @if($pair->count() === 1)<td></td>@endif
             </tr>
         @endforeach
-        @if(count($choices) % 2 === 0)
-            <tr><td><div class="k">{{ \App\Models\FieldVisit::DAILY_TRANSACTIONS[0] }}. {{ \App\Models\FieldVisit::DAILY_TRANSACTIONS[1] }}</div><div class="v">{{ $visit->daily_transactions ?? '—' }}</div></td><td></td></tr>
-        @endif
     </table>
 
     <div class="sec">{{ \App\Models\FieldVisit::STAFF_ITEM[0] }}. {{ \App\Models\FieldVisit::STAFF_ITEM[1] }} — {{ __('home.fv_total') }} {{ $visit->staffTotal() ?? '—' }}</div>
     <table class="t">
         <tr>@foreach(\App\Models\FieldVisit::STAFF as $label)<th>{{ $label }}</th>@endforeach</tr>
         <tr>@foreach(array_keys(\App\Models\FieldVisit::STAFF) as $column)<td>{{ $visit->{$column} ?? '—' }}</td>@endforeach</tr>
+    </table>
+    <table class="kv">
+        <tr><td><div class="k">{{ $choices['staffing_fit'][0] }}. {{ $choices['staffing_fit'][1] }}</div><div class="v">{{ $visit->choiceLabel('staffing_fit') }}</div></td><td></td></tr>
     </table>
 
     {{-- النص الفارغ لا يُطبع --}}

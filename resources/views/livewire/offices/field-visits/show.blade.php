@@ -72,6 +72,10 @@
                 <p class="text-base font-bold text-[#b8962e]">{{ $visit->staffTotal() ?? '—' }}</p>
             </div>
         </div>
+        <div class="mt-4">
+            <p class="{{ $k }}">{{ $choices['staffing_fit'][0] }} · {{ $choices['staffing_fit'][1] }}</p>
+            @include('livewire.offices.field-visits.tone-pill', ['column' => 'staffing_fit'])
+        </div>
     </div>
 
     {{-- الملاحظات --}}

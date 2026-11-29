@@ -128,6 +128,25 @@ it('rejects an answer outside the item options and a future visit date', functio
     expect(FieldVisit::count())->toBe(0);
 });
 
+it('asks item 16 (staff fit) right after the staff total numbered 15, and requires it', function () {
+    $office = Office::factory()->create();
+
+    expect(FieldVisit::CHOICES['service_level'][0])->toBe(14)
+        ->and(FieldVisit::STAFF_ITEM[0])->toBe(15)
+        ->and(FieldVisit::CHOICES['staffing_fit'][0])->toBe(16);
+
+    fvFill(Livewire::test(Form::class, ['token' => fvToken()]), $office)
+        ->set('choices.staffing_fit', null)
+        ->call('submit')
+        ->assertHasErrors('choices.staffing_fit');
+
+    fvFill(Livewire::test(Form::class, ['token' => fvToken()]), $office)
+        ->set('choices.staffing_fit', 'shortage')
+        ->call('submit')
+        ->assertHasNoErrors();
+    expect(FieldVisit::sole()->choiceLabel('staffing_fit'))->toBe('عجز في عدد العاملين');
+});
+
 it('requires every staff count and the identity', function () {
     $office = Office::factory()->create();
 

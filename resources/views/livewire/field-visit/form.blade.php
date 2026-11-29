@@ -176,9 +176,9 @@
   </div>
   @endforeach
 
-  {{-- ===== البند ١٤: قوة المكتب — والإجمالي يُحسب في المتصفح (لا x-data على حقلٍ فيه wire:model) ===== --}}
-  <div class="sec" x-data="{ total: 0 }"
-       x-init="const sum = () => total = [...$el.querySelectorAll('.fv-staff input')].reduce((s, i) => s + (parseInt(i.value) || 0), 0); sum(); $el.addEventListener('input', sum)">
+  {{-- ===== البند ١٤: قوة المكتب — الإجمالي من $wire.staff نفسها (لا x-data على حقلٍ فيه wire:model):
+       تتغيّر مع الكتابة **ومع تعبئة آخر زيارة من السيرفر** — الجمع من حدث input وحده كان يبقى صفراً بعد التعبئة ===== --}}
+  <div class="sec" x-data>
     <div class="sec-head"><span class="bar"></span><h2><span style="color:var(--accent-strong)">{{ \App\Models\FieldVisit::STAFF_ITEM[0] }}</span> {{ \App\Models\FieldVisit::STAFF_ITEM[1] }}</h2></div>
     <div class="fv-staff">
       @foreach(\App\Models\FieldVisit::STAFF as $column => $label)
@@ -187,8 +187,20 @@
         </label>
       @endforeach
     </div>
-    <div class="fv-total"><span>{{ __('home.fv_total') }}</span><span x-text="total"></span></div>
+    <div class="fv-total"><span>{{ __('home.fv_total') }}</span><span x-text="Object.values($wire.staff || {}).reduce((s, v) => s + (parseInt(v) || 0), 0)"></span></div>
     @if($errors->has('staff.*'))<p class="err">{{ __('home.fv_staff_required') }}</p>@endif
+
+    {{-- البند ١٦ تحت الأعداد مباشرة — يُجاب بعد كتابتها --}}
+    @php([$number, $label, $options] = $choices['staffing_fit'])
+    <div class="field" wire:key="fv-staffing_fit" style="margin-top:16px">
+      <label><span class="n">{{ $number }}</span>{{ $label }} <span class="req">*</span></label>
+      <div class="fv-opts c3">
+        @foreach($options as $value => $optionLabel)
+          <label class="pill"><input type="radio" wire:model="choices.staffing_fit" value="{{ $value }}" /><span class="tick"></span>{{ $optionLabel }}</label>
+        @endforeach
+      </div>
+      @error('choices.staffing_fit')<p class="err">{{ $message }}</p>@enderror
+    </div>
   </div>
 
   {{-- ===== النصوص (اختيارية) ===== --}}

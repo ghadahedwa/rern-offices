@@ -47,16 +47,21 @@ class FieldVisit extends Model
         'shift_transfer' => [12, 'ترحيل أعداد المعاملات من الفترة الصباحية إلى المسائية دون مبرر', [
             'yes' => 'يوجد', 'no' => 'لا يوجد',
         ]],
-        'service_level' => [15, 'مستوى الخدمات المقدمة للمواطنين', [
+        // ١٤ لا ١٥: يلي «عدد المعاملات» في الفورم، وقوة المكتب بعده ١٥ (م. محمد عبده 2026-11-29: «١٣ بعدها ١٥ — غلطة»)
+        'service_level' => [14, 'مستوى الخدمات المقدمة للمواطنين', [
             'excellent' => 'ممتازة', 'good' => 'جيدة', 'average' => 'متوسطة', 'bad' => 'سيئة',
+        ]],
+        // ١٦ — أُضيف بعد قوة المكتب ويُجاب بعد كتابة أعدادها (م. محمد عبده 2026-11-29)
+        'staffing_fit' => [16, 'تناسب قوة المكتب مع عدد المعاملات', [
+            'fit' => 'مناسب', 'surplus' => 'زيادة في عدد العاملين', 'shortage' => 'عجز في عدد العاملين',
         ]],
     ];
 
     /** البند ١٣ */
     public const DAILY_TRANSACTIONS = [13, 'عدد المعاملات اليومية'];
 
-    /** البند ١٤ «إجمالي قوة المكتب» — عددٌ لكل وظيفة */
-    public const STAFF_ITEM = [14, 'إجمالي قوة المكتب'];
+    /** البند ١٥ «إجمالي قوة المكتب» — عددٌ لكل وظيفة */
+    public const STAFF_ITEM = [15, 'إجمالي قوة المكتب'];
 
     /**
      * بالمسمّيات الوظيفية لا الدرجات وبترتيب رسالة العميل (م. محمد عبده 2026-11-29: «٨ بس»).
@@ -150,6 +155,7 @@ class FieldVisit extends Model
             $column === 'qr_code'                             => $value === 'active' ? 'ok' : 'bad',
             $column === 'shift_transfer'                      => $value === 'no' ? 'ok' : 'bad',
             $column === 'e_booking'                           => ['regular' => 'ok', 'irregular' => 'warn', 'none' => 'bad'][$value] ?? '',
+            $column === 'staffing_fit'                        => ['fit' => 'ok', 'surplus' => 'warn', 'shortage' => 'bad'][$value] ?? '',
             in_array($value, ['excellent', 'good'], true)     => 'ok',
             $value === 'average'                              => 'warn',
             in_array($value, ['bad', 'slow', 'none'], true)   => 'bad',

@@ -18,7 +18,8 @@
     <div>
         @include('livewire.offices.field-visits.section-head', ['title' => __('home.fv_items')])
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-3">
-            @foreach(\App\Models\FieldVisit::CHOICES as $column => [$number, $label])
+            {{-- البند ١٦ (تناسب القوة) مع قوة المكتب أدناه لا هنا — فيُقرأ الترقيم متتابعاً --}}
+            @foreach(\Illuminate\Support\Arr::except(\App\Models\FieldVisit::CHOICES, 'staffing_fit') as $column => [$number, $label])
                 <div>
                     <p class="{{ $k }}">{{ $number }} · {{ $label }}</p>
                     @include('livewire.offices.field-visits.tone-pill', ['column' => $column])
@@ -42,6 +43,10 @@
             <span class="inline-flex items-center gap-1.5 rounded-md bg-[#c9a847]/15 px-2.5 py-1 text-xs font-semibold text-[#b8962e]">
                 {{ __('home.fv_total') }} {{ $visit->staffTotal() ?? '—' }}
             </span>
+        </div>
+        <div class="mt-3">
+            <p class="{{ $k }}">{{ \App\Models\FieldVisit::CHOICES['staffing_fit'][0] }} · {{ \App\Models\FieldVisit::CHOICES['staffing_fit'][1] }}</p>
+            @include('livewire.offices.field-visits.tone-pill', ['column' => 'staffing_fit'])
         </div>
     </div>
 
