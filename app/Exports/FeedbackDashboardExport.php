@@ -138,6 +138,11 @@ class FeedbackDashboardExport implements WithMultipleSheets
                 [__('home.fr_digital').' — '.__('home.fr_dg_kpi_score'), ($digital['score_avg'] ?? '—').' — '.__('home.fr_dg_base', ['base' => $digital['score_base']])],
                 [__('home.fr_export_sample'), __('home.fr_export_sample_note', ['min' => $this->report->minSample()])],
             ],
+            // رسائل المواطنين — الأنواع التي يفتحها صاحب الملف وحدها، كالشاشة
+            array_map(fn ($m) => [
+                __('home.fr_messages_summary').' — '.__('home.fr_msg_'.$m['type']).($m['national'] ? ' ('.__('home.fr_messages_national').')' : ''),
+                $m['count'],
+            ], $this->report->messagesSummary()),
         );
     }
 }

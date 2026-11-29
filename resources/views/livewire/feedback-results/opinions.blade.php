@@ -87,9 +87,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr>
-                        <td colspan="5" class="px-4 py-10 text-center text-zinc-400">{{ __('home.fr_no_opinions') }}</td>
-                    </tr>
+                    @include('livewire.feedback-results.includes.empty-row', ['colspan' => 5, 'empty' => __('home.fr_no_opinions')])
                 @endforelse
             </tbody>
         </table>

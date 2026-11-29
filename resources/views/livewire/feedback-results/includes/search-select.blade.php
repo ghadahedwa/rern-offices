@@ -18,11 +18,15 @@
 
     <button type="button" @disabled($disabled)
             @click="open = ! open; if (open) $nextTick(() => $refs.q.focus())"
-            class="{{ $inp }} flex items-center justify-between gap-2 text-right disabled:opacity-50 disabled:cursor-not-allowed">
-        <span class="truncate {{ $selectedName ? '' : 'text-zinc-500 dark:text-zinc-400' }}" title="{{ $selectedName }}">
+            @class([
+                $inp, 'flex items-center justify-between gap-2 text-right disabled:opacity-50 disabled:cursor-not-allowed',
+                // دليل التصميم: الزرّ يتلوّن ذهبياً حين فيه اختيار — فيُعرف من بعيد أن الفلتر شغّال
+                'border-[#c9a847]! bg-[#c9a847]/5!' => $selectedName && ! $disabled,
+            ])>
+        <span class="truncate {{ $selectedName && ! $disabled ? 'text-[#b8962e] font-semibold' : 'text-zinc-500 dark:text-zinc-400' }}" title="{{ $selectedName }}">
             {{ $disabled ? ($disabledText ?? $all) : ($selectedName ?? $all) }}
         </span>
-        <svg class="w-4 h-4 text-zinc-400 shrink-0 transition-transform" :class="open && 'rotate-180'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <svg class="w-4 h-4 shrink-0 transition-transform {{ $selectedName && ! $disabled ? 'text-[#c9a847]' : 'text-zinc-400' }}" :class="open && 'rotate-180'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"/>
         </svg>
     </button>

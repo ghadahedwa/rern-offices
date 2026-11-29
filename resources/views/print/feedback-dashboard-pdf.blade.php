@@ -52,6 +52,29 @@
     </table>
 </div>
 
+{{-- رسائل المواطنين — الأنواع التي يفتحها صاحب التقرير وحدها (من DashboardReport::messagesSummary) --}}
+@if($messages !== [])
+<div class="sec">
+    <div class="sec-title">{{ __('home.fr_messages_summary') }}</div>
+    <table class="rt">
+        <thead>
+            <tr>
+                <th style="width:60%">{{ __('home.fr_type') }}</th>
+                <th style="width:40%">{{ __('home.fr_messages_count') }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach($messages as $m)
+                <tr>
+                    <td class="rt-start">{{ __('home.fr_msg_'.$m['type']) }}@if($m['national']) <span class="muted">({{ __('home.fr_messages_national') }})</span>@endif</td>
+                    <td class="strong">{{ $m['count'] }}</td>
+                </tr>
+            @endforeach
+        </tbody>
+    </table>
+</div>
+@endif
+
 {{-- الآراء المجهولة — داخلة في كل المتوسطات --}}
 <div class="sec">
     <div class="sec-title">{{ __('home.fr_identity_share') }}</div>

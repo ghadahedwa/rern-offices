@@ -47,6 +47,33 @@ trait InteractsWithFeedbackGate
     /** يحفظ الإرسال في قاعدة البيانات (داخل transaction). */
     abstract protected function persist(string $ip): void;
 
+    /** هل يُطلب في الفورم مقر؟ — false لرسالةٍ للجمهورية كلها (فكرة التطوير). */
+    protected function requiresOffice(): bool
+    {
+        return true;
+    }
+
+    /** المقر كما يمرّ للحماية: null لفورمٍ بلا مقر فيُقفل على صفوفه بلا مقر. */
+    protected function gateOfficeId(): ?int
+    {
+        return $this->requiresOffice() ? (int) $this->office_id : null;
+    }
+
+    /** بلاغٌ بسرية (البلاغ عن سلوك) — لا بصمة جهاز ولا IP مع الرسالة ولا مع رفضها. */
+    protected function confidential(): bool
+    {
+        return false;
+    }
+
+    /**
+     * البصمة كما تُحفظ وتُفحص بها الحماية — فارغة للنوع السرّي: البصمة تربط البلاغ بهاتف
+     * المُبلِّغ. فالمجهول فيه بلا قفل أسبوع (لا مفتاح)، والمُعرَّف يُقفل برقمه وهاتفه.
+     */
+    protected function gateDeviceToken(): string
+    {
+        return $this->confidential() ? '' : $this->deviceToken();
+    }
+
     /* ===== المحافظة والمقر — مشتركة بين الفورمات كلها (كانت منسوخة في كل مكوّن) ===== */
 
     public function updatedGovernorateId(): void
@@ -109,7 +136,7 @@ trait InteractsWithFeedbackGate
             'name'         => trim($this->name) ?: null,
             'national_id'  => $this->national_id ?: null,
             'phone'        => $this->phone ?: null,
-            'device_token' => $this->deviceToken(),
+            'device_token' => $this->gateDeviceToken() ?: null,
         ];
     }
 
@@ -143,13 +170,14 @@ trait InteractsWithFeedbackGate
 
         // الهوية اختيارية، فالفحص يبدأ بمجرد اختيار المقر: بصمة الجهاز موجودة دائماً.
         // الرقم القومي يدخل المفاتيح فقط حين يكتمل (١٤ رقماً) — نصف رقم لا يطابق أحداً.
-        if (! $this->office_id) {
+        // والفورم بلا مقر يُفحص بلا انتظار: البصمة موجودة من تحميل الصفحة.
+        if ($this->requiresOffice() && ! $this->office_id) {
             return;
         }
 
         $duplicate = app(FeedbackGate::class)->duplicateMatch(
             $this->feedbackType(), $this->completeNationalId(), $this->completePhone(),
-            $this->deviceToken(), (int) $this->office_id,
+            $this->gateDeviceToken(), $this->gateOfficeId(),
         );
 
         if ($duplicate) {
@@ -161,7 +189,7 @@ trait InteractsWithFeedbackGate
             if (! $wasBlocked && $logRejection) {
                 app(FeedbackGate::class)->logRejection(
                     $this->feedbackType(), 'duplicate_window',
-                    $this->national_id, $this->phone, (int) $this->office_id, request(), $this->deviceToken(),
+                    $this->national_id, $this->phone, $this->gateOfficeId(), request(), $this->gateDeviceToken(),
                     $duplicate['match'],
                 );
             }
@@ -175,7 +203,7 @@ trait InteractsWithFeedbackGate
 
         // 1) honeypot — بوت: نعرض "شكراً" بلا حفظ حتى لا يعرف أنه انكشف
         if (trim($this->website) !== '') {
-            $gate->logRejection($this->feedbackType(), 'honeypot', $this->national_id, $this->phone, $this->office_id, request(), $this->deviceToken());
+            $gate->logRejection($this->feedbackType(), 'honeypot', $this->national_id, $this->phone, $this->office_id, request(), $this->gateDeviceToken());
             $this->submitted = true;
 
             return;
@@ -189,7 +217,7 @@ trait InteractsWithFeedbackGate
 
         // 2) حد الجهاز (IP)
         if ($gate->ipThrottled($ip)) {
-            $gate->logRejection($this->feedbackType(), 'rate_limit', $this->national_id, $this->phone, $this->office_id, request(), $this->deviceToken());
+            $gate->logRejection($this->feedbackType(), 'rate_limit', $this->national_id, $this->phone, $this->office_id, request(), $this->gateDeviceToken());
             $this->addError('gate', 'تم استقبال عدد كبير من المحاولات من جهازك، برجاء المحاولة بعد قليل.');
 
             return;
@@ -197,8 +225,8 @@ trait InteractsWithFeedbackGate
         $gate->hitIp($ip);
 
         // 3) سقف الـIP اليومي لكل مقر — السور حين تتغيّر بصمة الجهاز (للمُعرَّف والمجهول معاً)
-        if ($gate->officeIpCapExceeded($ip, (int) $this->office_id)) {
-            $gate->logRejection($this->feedbackType(), 'ip_daily_cap', $this->national_id, $this->phone, $this->office_id, request(), $this->deviceToken());
+        if ($gate->officeIpCapExceeded($ip, $this->gateOfficeId())) {
+            $gate->logRejection($this->feedbackType(), 'ip_daily_cap', $this->national_id, $this->phone, $this->office_id, request(), $this->gateDeviceToken());
             $this->addError('gate', 'تم استقبال عدد كبير من الآراء لهذا المقر من نفس شبكة الإنترنت اليوم، برجاء المحاولة غداً.');
 
             return;
@@ -206,10 +234,10 @@ trait InteractsWithFeedbackGate
 
         // 4) قاعدة الأسبوع (رقم قومي / هاتف / بصمة جهاز)
         $duplicate = $gate->duplicateMatch(
-            $this->feedbackType(), $this->national_id, $this->phone, $this->deviceToken(), (int) $this->office_id,
+            $this->feedbackType(), $this->national_id, $this->phone, $this->gateDeviceToken(), $this->gateOfficeId(),
         );
         if ($duplicate) {
-            $gate->logRejection($this->feedbackType(), 'duplicate_window', $this->national_id, $this->phone, $this->office_id, request(), $this->deviceToken(), $duplicate['match']);
+            $gate->logRejection($this->feedbackType(), 'duplicate_window', $this->national_id, $this->phone, $this->office_id, request(), $this->gateDeviceToken(), $duplicate['match']);
             $this->gateBlocked = true;
             $this->gateRetryDate = $this->formatArabicDate($duplicate['retry']);
             $this->stashIdentity();
@@ -219,7 +247,7 @@ trait InteractsWithFeedbackGate
 
         // 5) الحفظ — ويُحتسب على السقف الناجحُ وحده (السقف عدد آراء لا محاولات)
         DB::transaction(fn () => $this->persist($ip));
-        $gate->hitOfficeIpCap($ip, (int) $this->office_id);
+        $gate->hitOfficeIpCap($ip, $this->gateOfficeId());
         $this->stashIdentity();   // نحمل الهوية للانتقال للفورم الآخر بضغطة
         $this->submitted = true;
     }

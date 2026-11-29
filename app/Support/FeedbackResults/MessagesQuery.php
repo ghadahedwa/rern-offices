@@ -14,6 +14,24 @@ final class MessagesQuery
 {
     public const SORTABLE = ['created_at'];
 
+    /**
+     * فلاتر اللوحة كما تنطبق على نوعٍ بعينه — كما تطبّقها شاشته: النوع بلا مقر بلا محافظة
+     * ولا مقر، والهوية الإلزامية بلا فلتر هوية (وإلا صار «المجهول» صفراً دائماً).
+     */
+    public static function filtersFor(string $type, FeedbackFilterSet $filters): FeedbackFilterSet
+    {
+        $config = FeedbackMessage::config($type);
+        $withOffice = (bool) $config['office'];
+
+        return new FeedbackFilterSet(
+            $withOffice ? $filters->governorateId : '',
+            $withOffice ? $filters->officeId : '',
+            $filters->from,
+            $filters->to,
+            $config['identity'] === 'required' ? '' : $filters->identity,
+        );
+    }
+
     public static function build(
         string $type,
         FeedbackFilterSet $filters,

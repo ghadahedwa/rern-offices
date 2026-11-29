@@ -47,20 +47,30 @@
     <span class="eyebrow">صوتك مسموع</span>
     <h1>تقديم <span class="accent">اقتراح</span></h1>
     <p class="lead">لديك فكرة لتطوير الخدمة؟ اختر ما يخصّك من العناوين، أو اكتب مقترحك بحرية. رأيك يصنع الفرق.</p>
+    {{-- ثلاث خطوات: نوع الاقتراح ← بياناتك والمقر ← اختياراتك --}}
+    @php($kindChosen = $this->kindChosen())
     <div class="stepper">
       <span class="dot on">١</span>
       <span class="sep"></span>
-      <span class="dot {{ $this->showTopics ? 'on' : '' }}">٢</span>
-      <span>{{ $this->showTopics ? 'اختياراتك' : 'بياناتك والمقر' }}</span>
+      <span class="dot {{ $kindChosen ? 'on' : '' }}">٢</span>
+      <span class="sep"></span>
+      <span class="dot {{ $kindChosen && $this->showTopics ? 'on' : '' }}">٣</span>
+      <span>{{ ! $kindChosen ? 'نوع الاقتراح' : ($this->showTopics ? 'اختياراتك' : 'بياناتك والمقر') }}</span>
     </div>
   </div>
 
   <form wire:submit="submit" class="fb-card">
 
-    {{-- ===== الخطوة الأولى: الهوية والمقر ===== --}}
+  {{-- ===== الخطوة الأولى: نوع الاقتراح (الفكرة العامة صفحتها feedback.message/idea) ===== --}}
+  @if(! $kindChosen)
+    @include('livewire.feedback.includes.suggestion-kind', ['kind' => ''])
+  @else
+    @include('livewire.feedback.includes.suggestion-kind', ['kind' => 'office'])
+
+    {{-- ===== الخطوة الثانية: الهوية والمقر ===== --}}
     @include('livewire.feedback.includes.identity-fields')
 
-    {{-- ===== الخطوة الثانية: مجالات المقترح (تظهر بعد اختيار المقر) ===== --}}
+    {{-- ===== الخطوة الثالثة: مجالات المقترح (تظهر بعد اختيار المقر) ===== --}}
     @if($this->showTopics)
       <div class="stage2" x-data="{ topics: @entangle('topics') }"
            x-init="$el.scrollIntoView({behavior:'smooth',block:'nearest'})">
@@ -122,6 +132,7 @@
         اختر المحافظة والمقر لعرض مجالات المقترح.
       </div>
     @endif
+  @endif
 
   </form>
 @endif

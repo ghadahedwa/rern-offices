@@ -41,13 +41,13 @@ h1 .accent{color:var(--gold-dark)}
 .card .body{flex:1;display:flex;flex-direction:column;align-items:center;width:100%}
 .card h3{font-family:'Reem Kufi',sans-serif;font-weight:600;font-size:17px;line-height:1.45;color:var(--ink)}
 /* التفصيل بخط رفيع (طلب العميل) */
-.card p{margin-top:5px;font-size:12.5px;font-weight:300;line-height:1.65;color:var(--ink-soft);flex:1}
+/* الرمادي أغمق درجة من --ink-soft: الخط الرفيع بالرمادي الفاتح على الكريمي كان صعب القراءة */
+.card p{margin-top:5px;font-size:12.5px;font-weight:300;line-height:1.65;
+  color:color-mix(in srgb,var(--ink-soft) 65%,var(--ink));flex:1}
 .card .go{margin-top:9px;display:inline-flex;align-items:center;gap:7px;font-size:12.5px;
   font-weight:600;color:var(--c)}
 .card .go svg{width:15px;height:15px;transition:transform .28s}
 .card:hover .go svg{transform:translateX(-5px)}
-.card .stars{display:flex;gap:3px;margin-top:9px}
-.card .stars svg{width:14px;height:14px;fill:var(--rating);stroke:none}
 
 /* شاشة متوسطة: المجموعات تحت بعضها، والكروت بعرضٍ ثابت (ثلث الصف) — كارتٌ وحده لا يتمدّد بعرض الشاشة */
 @media (max-width:900px) and (min-width:821px){
@@ -63,7 +63,7 @@ h1 .accent{color:var(--gold-dark)}
   .card .ic{margin-bottom:0}
   .card .body{align-items:flex-start}
   .card h3{font-size:16px}
-  .card .go,.card .stars{display:none}
+  .card .go{display:none}
 }
 
 /* ============ شريط إرشادي — الشكاوى الرسمية ============ */
@@ -114,13 +114,9 @@ h1 .accent{color:var(--gold-dark)}
       <div class="body">
         <h3>تقييم الخدمة</h3>
         <p>قيّم تجربتك في المقر ليصلنا مدى رضاك عن الخدمة.</p>
-        <div class="stars" aria-hidden="true">
-          <svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L4.5 9.2l5.9-.9Z"/></svg>
-          <svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L4.5 9.2l5.9-.9Z"/></svg>
-          <svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L4.5 9.2l5.9-.9Z"/></svg>
-          <svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L4.5 9.2l5.9-.9Z"/></svg>
-          <svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L4.5 9.2l5.9-.9Z"/></svg>
-        </div>
+        <span class="go">ابدأ الآن
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        </span>
       </div>
     </a>
 
@@ -144,7 +140,7 @@ h1 .accent{color:var(--gold-dark)}
   </section>
 
   {{-- ===== شارك ===== --}}
-  <section class="group" aria-labelledby="group-share">
+  <section class="group" style="--n:2" aria-labelledby="group-share">
     <div class="group-head"><h2 id="group-share">شارك بأفكارك</h2></div>
     <div class="cards">
 
@@ -157,7 +153,23 @@ h1 .accent{color:var(--gold-dark)}
       </div>
       <div class="body">
         <h3>تقديم اقتراح</h3>
-        <p>لديك فكرة لتطوير الخدمة؟ نرحّب بمقترحاتك ونوليها كل اهتمام.</p>
+        <p>اقتراح لمقرٍّ بعينه، أو فكرة عامة لتطوير الخدمات.</p>
+        <span class="go">ابدأ الآن
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        </span>
+      </div>
+    </a>
+
+    {{-- أصحاب الهمم --}}
+    <a href="{{ route('feedback.message', 'needs') }}" wire:navigate class="card" style="--c:var(--needs);--tint:var(--needs-tint)">
+      <div class="ic">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="4.5" r="2"/><path d="M11 7.5v6h5l2.5 5"/><path d="M11 10h4"/><path d="M8 11.5a5 5 0 1 0 6.5 6.5"/>
+        </svg>
+      </div>
+      <div class="body">
+        <h3>اقتراح من أصحاب الهمم</h3>
+        <p>سجّل ملاحظاتك واحتياجاتك لتيسير الخدمة داخل المقرات.</p>
         <span class="go">ابدأ الآن
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
         </span>
@@ -167,10 +179,68 @@ h1 .accent{color:var(--gold-dark)}
     </div>
   </section>
 
+  {{-- ===== قبل زيارة المقر — يظهر حين توجد معاملة ظاهرة واحدة على الأقل ===== --}}
+  @if(\App\Models\PortalTransaction::visible()->exists())
+  <section class="group" style="--n:1" aria-labelledby="group-before">
+    <div class="group-head"><h2 id="group-before">قبل زيارة المقر</h2></div>
+    <div class="cards">
+
+    {{-- المستندات المطلوبة --}}
+    <a href="{{ route('feedback.documents') }}" wire:navigate class="card" style="--c:var(--info);--tint:var(--info-tint)">
+      <div class="ic">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>
+        </svg>
+      </div>
+      <div class="body">
+        <h3>المستندات المطلوبة</h3>
+        <p>اعرف ما تحضره معك لمعاملتك قبل أن تزور المقر.</p>
+        <span class="go">اعرف الآن
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        </span>
+      </div>
+    </a>
+
+    </div>
+  </section>
+  @endif
+
   {{-- ===== بلّغ واشكر ===== --}}
-  <section class="group" aria-labelledby="group-report">
+  <section class="group" style="--n:3" aria-labelledby="group-report">
     <div class="group-head"><h2 id="group-report">بلّغ واشكر</h2></div>
     <div class="cards">
+
+    {{-- الإبلاغ عن مشكلة --}}
+    <a href="{{ route('feedback.message', 'problem') }}" wire:navigate class="card" style="--c:var(--problem);--tint:var(--problem-tint)">
+      <div class="ic">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10.3 3.9 2.4 17.5A2 2 0 0 0 4.1 20.5h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4.5M12 17h.01"/>
+        </svg>
+      </div>
+      <div class="body">
+        <h3>الإبلاغ عن مشكلة</h3>
+        <p>التأخير أو تعطّل الخدمة أو أي مشكلة واجهتك داخل أحد المقرات.</p>
+        <span class="go">ابدأ الآن
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        </span>
+      </div>
+    </a>
+
+    {{-- الإبلاغ عن سلوك غير لائق --}}
+    <a href="{{ route('feedback.message', 'behavior') }}" wire:navigate class="card" style="--c:var(--danger);--tint:var(--danger-tint)">
+      <div class="ic">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2.5 4.5 5.5v6c0 4.7 3.1 8.3 7.5 10 4.4-1.7 7.5-5.3 7.5-10v-6Z"/><path d="M12 8v4.5M12 15.8h.01"/>
+        </svg>
+      </div>
+      <div class="body">
+        <h3>الإبلاغ عن سلوك غير لائق</h3>
+        <p>سوء المعاملة أو طلب مبالغ غير مستحقة أو الوساطة أو استغلال المواطنين أو أي مخالفة، مع إمكانية الإبلاغ بسرية.</p>
+        <span class="go">ابدأ الآن
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        </span>
+      </div>
+    </a>
 
     {{-- شكر موظف --}}
     <a href="{{ route('feedback.message', 'thanks') }}" wire:navigate class="card" style="--c:var(--thanks);--tint:var(--thanks-tint)">

@@ -149,9 +149,7 @@
                         </tr>
                     @endif
                 @empty
-                    <tr>
-                        <td colspan="{{ $this->canDelete() ? 8 : 7 }}" class="px-4 py-10 text-center text-zinc-400">{{ __('home.fr_dg_no_rows') }}</td>
-                    </tr>
+                    @include('livewire.feedback-results.includes.empty-row', ['colspan' => $this->canDelete() ? 8 : 7, 'empty' => __('home.fr_dg_no_rows')])
                 @endforelse
             </tbody>
         </table>

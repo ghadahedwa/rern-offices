@@ -76,7 +76,7 @@ class FeedbackGate
      * فارغة: `where(fn ($q) => …)` بلا شروط تطابق **كل** الصفوف، فيصير أول
      * تقييم للمقر حاجزاً لكل المواطنين بعده.
      */
-    public function duplicateRetryDate(string $type, ?string $nationalId, ?string $phone, ?string $deviceToken, int $officeId): ?CarbonInterface
+    public function duplicateRetryDate(string $type, ?string $nationalId, ?string $phone, ?string $deviceToken, ?int $officeId): ?CarbonInterface
     {
         return $this->duplicateMatch($type, $nationalId, $phone, $deviceToken, $officeId)['retry'] ?? null;
     }
@@ -87,9 +87,12 @@ class FeedbackGate
      * ⚠️ الرفض يسجّل الهوية المكتوبة في المحاولة، وقد لا تكون هي هوية الرأي السابق
      * (المطابقة بالبصمة وحدها). بلا هذا السبب يبحث المدير بالرقم فلا يجد رأياً فيظنّ خللاً.
      *
+     * ⚠️ `$officeId = null` لنوعٍ بلا مقر (فكرة التطوير): القفل على صفوفه بلا مقر —
+     * فكرة واحدة في الأسبوع أياً كان موضوعها، لا قفلٌ لكل مقر.
+     *
      * @return array{retry: CarbonInterface, match: array{matched_by: string, matched_id: int, matched_at: CarbonInterface}}|null
      */
-    public function duplicateMatch(string $type, ?string $nationalId, ?string $phone, ?string $deviceToken, int $officeId): ?array
+    public function duplicateMatch(string $type, ?string $nationalId, ?string $phone, ?string $deviceToken, ?int $officeId): ?array
     {
         $keys = array_filter([
             'national_id'  => (string) $nationalId,
@@ -107,7 +110,9 @@ class FeedbackGate
         // بدونها يصير حذف رأي عبثي من شاشة النتائج إذناً لصاحبه بإعادة إرساله فوراً.
         $last = $this->queryFor($type)
             ->withTrashed()
-            ->where('office_id', $officeId)
+            ->when($officeId === null,
+                fn ($q) => $q->whereNull('office_id'),
+                fn ($q) => $q->where('office_id', $officeId))
             ->where(function ($q) use ($keys) {
                 foreach ($keys as $column => $value) {
                     $q->orWhere($column, $value);
@@ -160,7 +165,7 @@ class FeedbackGate
      * غير موثَّقين: لو استُثني المُعرَّف لتخطّى السقفَ مَن يكتب هاتفاً مختلَقاً
      * في كل مرة — وهو بالضبط مَن وُضع السقف له.
      */
-    public function officeIpCapExceeded(string $ip, int $officeId): bool
+    public function officeIpCapExceeded(string $ip, ?int $officeId): bool
     {
         return RateLimiter::tooManyAttempts(
             $this->officeIpKey($ip, $officeId),
@@ -169,7 +174,7 @@ class FeedbackGate
     }
 
     /** يحتسب إرسالاً ناجحاً على (IP + مقر) — نافذة يوم. */
-    public function hitOfficeIpCap(string $ip, int $officeId): void
+    public function hitOfficeIpCap(string $ip, ?int $officeId): void
     {
         RateLimiter::hit($this->officeIpKey($ip, $officeId), 86400);
     }
@@ -178,21 +183,26 @@ class FeedbackGate
      * يسجّل محاولة مرفوضة دون احتسابها في النتائج.
      *
      * @param  array{matched_by?: string, matched_id?: int, matched_at?: CarbonInterface}  $match  لرفض التكرار (من duplicateMatch)
+     *
+     * ⚠️ النوع السرّي (البلاغ عن سلوك) يُسجَّل رفضه **بلا IP ولا متصفح** — وإلا صار سجلّ
+     * المرفوضات طريقاً إلى جهاز المُبلِّغ (والبصمة يمرّرها المكوّن فارغةً أصلاً).
      */
     public function logRejection(string $type, string $reason, ?string $nationalId, ?string $phone, ?int $officeId, Request $request, ?string $deviceToken = null, array $match = []): void
     {
+        $confidential = FeedbackMessage::isType($type) && FeedbackMessage::isConfidential($type);
+
         FeedbackRejectedAttempt::create([
             'type'         => $type,
             'national_id'  => $nationalId ?: null,
             'phone'        => $phone ?: null,
-            'device_token' => $deviceToken ?: null,
+            'device_token' => $confidential ? null : ($deviceToken ?: null),
             'office_id'    => $officeId,
             'reason'       => $reason,
             'matched_by'   => ($match['matched_by'] ?? '') ?: null,
             'matched_id'   => $match['matched_id'] ?? null,
             'matched_at'   => $match['matched_at'] ?? null,
-            'ip_address'   => $request->ip(),
-            'user_agent'   => $request->userAgent(),
+            'ip_address'   => $confidential ? null : $request->ip(),
+            'user_agent'   => $confidential ? null : $request->userAgent(),
         ]);
     }
 
@@ -201,8 +211,9 @@ class FeedbackGate
         return 'feedback:'.$ip;
     }
 
-    private function officeIpKey(string $ip, int $officeId): string
+    /** المقر الغائب (نوعٌ بلا مقر) سقفٌ واحد للخط نفسه: «0». */
+    private function officeIpKey(string $ip, ?int $officeId): string
     {
-        return 'feedback:office:'.$ip.':'.$officeId;
+        return 'feedback:office:'.$ip.':'.($officeId ?? 0);
     }
 }

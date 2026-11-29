@@ -10,6 +10,8 @@ Route::view('feedback', 'feedback.landing')->name('feedback');
 Route::livewire('feedback/rating', \App\Livewire\Feedback\Rating::class)->name('feedback.rating');
 Route::livewire('feedback/suggestion', \App\Livewire\Feedback\Suggestion::class)->name('feedback.suggestion');
 Route::livewire('feedback/digital', \App\Livewire\Feedback\DigitalPlatforms::class)->name('feedback.digital');
+// المستندات المطلوبة — صفحة قراءة (المعاملات من «المستندات المطلوبة للمعاملات» في إدارة النظام)
+Route::livewire('feedback/documents', \App\Livewire\Feedback\Documents::class)->name('feedback.documents');
 // الرسائل النصية (شكر موظف · …) — فورم واحد، والنوع مقيَّد بأنواع FeedbackMessage::TYPES
 Route::livewire('feedback/{messageType}', \App\Livewire\Feedback\Message::class)
     ->whereIn('messageType', \App\Models\FeedbackMessage::types())

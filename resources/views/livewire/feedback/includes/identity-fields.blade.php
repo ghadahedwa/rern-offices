@@ -1,6 +1,10 @@
 {{-- قسم الهوية والمقر — مشترك بين فورمات البوابة.
      $identityRequired: الهوية إلزامية لبعض الرسائل (شكر موظف)، واختيارية في الباقي. --}}
 @php($identityRequired = $identityRequired ?? false)
+{{-- $withOffice: false لرسالةٍ بلا مقر (فكرة التطوير) — يُخفي المحافظة والمقر.
+     $identityHint: سطر الهوية بدل الافتراضي (HTML موثوق من FeedbackMessage::TYPES). --}}
+@php($withOffice = $withOffice ?? true)
+@php($identityHint = $identityHint ?? null)
 
 {{-- honeypot: حقل مصيدة مخفي — المواطن لا يراه، والبوت يملؤه فيُكشف.
      نستخدم نمط visually-hidden (لا يزيح خارج الشاشة) لتجنّب سكرول أفقي في RTL. --}}
@@ -10,10 +14,12 @@
 </div>
 
 <div class="sec">
-  <div class="sec-head"><span class="bar"></span><h2>بياناتك وتحديد المقر</h2></div>
+  <div class="sec-head"><span class="bar"></span><h2>{{ $withOffice ? 'بياناتك وتحديد المقر' : 'بياناتك' }}</h2></div>
 
   {{-- الهوية اختيارية (2026-09-14) — منع التكرار ببصمة الجهاز لا بالهوية. انظر FeedbackDevice --}}
-  @if($identityRequired)
+  @if($identityHint)
+    <p class="hint">{!! $identityHint !!}</p>
+  @elseif($identityRequired)
     <p class="hint">البيانات الشخصية <strong>مطلوبة</strong> هنا للتحقق من الرسالة والتواصل معك.</p>
   @else
     <p class="hint">البيانات الشخصية إدخالها <strong>اختياري</strong> — ويُفضَّل إدخالها للتواصل.</p>
@@ -40,6 +46,7 @@
     </div>
   </div>
 
+  @if($withOffice)
   <div class="grid2">
     <div class="field">
       <label>المحافظة <span class="req">*</span></label>
@@ -78,4 +85,5 @@
       @error('office_id')<p class="err">{{ $message }}</p>@enderror
     </div>
   </div>
+  @endif
 </div>

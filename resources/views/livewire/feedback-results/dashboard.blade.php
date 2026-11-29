@@ -74,6 +74,32 @@
         </div>
     </a>
 
+    {{-- رسائل المواطنين — عدد كل نوع يفتحه المستخدم (البلاغات للسوبر أدمن)، والخانة تفتح شاشته بالفلاتر نفسها --}}
+    @if($messages !== [])
+        <div class="rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-sm p-5">
+            <div class="flex items-center gap-3">
+                <div class="w-1 h-5 bg-[#c9a847] rounded-full"></div>
+                <h3 class="text-sm font-semibold text-zinc-600 dark:text-zinc-400 uppercase tracking-wide">{{ __('home.fr_messages_summary') }}</h3>
+            </div>
+            <p class="text-xs text-zinc-400 mt-1 ms-4 mb-4">{{ __('home.fr_messages_summary_hint') }}</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                @foreach($messages as $m)
+                    <a href="{{ route('feedback-results.messages', ['messageType' => $m['type']] + $m['query']) }}" wire:navigate
+                       class="block rounded-lg border border-zinc-200 dark:border-zinc-700 p-4 hover:border-[#c9a847] transition">
+                        <div class="flex items-center gap-2 mb-1">
+                            <span class="inline-block shrink-0 rounded-full" style="width:8px;height:8px;background:{{ \App\Models\FeedbackMessage::COLOR_HEX[\App\Models\FeedbackMessage::config($m['type'])['color']] ?? '#a1a1aa' }}"></span>
+                            <p class="text-xs text-zinc-500 dark:text-zinc-400">{{ __('home.fr_msg_'.$m['type']) }}</p>
+                        </div>
+                        <p class="text-2xl font-semibold text-zinc-800 dark:text-zinc-100">{{ $m['count'] }}</p>
+                        @if($m['national'])
+                            <p class="text-xs text-zinc-400">{{ __('home.fr_messages_national') }}</p>
+                        @endif
+                    </a>
+                @endforeach
+            </div>
+        </div>
+    @endif
+
     {{-- الآراء المجهولة — داخلة في كل المتوسطات، والنسبة تُعلِم القارئ كم منها غير قابل للتدقيق --}}
     <div class="rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-sm p-5">
         <div class="flex items-center gap-3 mb-2">

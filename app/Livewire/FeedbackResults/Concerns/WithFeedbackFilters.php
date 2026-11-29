@@ -88,6 +88,12 @@ trait WithFeedbackFilters
         return true;
     }
 
+    /** منسدلتا المحافظة والمقر — تُخفيهما شاشة رسائلٍ بلا مقر (فكرة التطوير): كل صفوفها بلا محافظة. */
+    public function showsOfficeFilters(): bool
+    {
+        return true;
+    }
+
     /** اختصارات الفترة الجاهزة. */
     public const PERIODS = ['this_month', 'last_3_months', 'this_year'];
 
@@ -157,6 +163,44 @@ trait WithFeedbackFilters
             || ($this->showsIdentityFilter() && $this->filterSet()->identity !== '');
     }
 
+    /** فلاترٌ تخصّ الشاشة فوق المشتركة والبحث (أسماء خصائص) — يعيد تعريفها المكوّن. */
+    protected function screenFilters(): array
+    {
+        return [];
+    }
+
+    /**
+     * هل ضيّق المستخدم النتائج بفلترٍ أو بحث؟ يفرّق في الجدول الفاضي بين «لا بيانات أصلاً»
+     * و«الفلتر لم يطابق» (دليل التصميم: الجدول الفاضي يقول السبب ويعطي زرّاً يحلّه).
+     */
+    public function isNarrowed(): bool
+    {
+        if ($this->hasActiveFilters()) {
+            return true;
+        }
+
+        foreach ($this->narrowingProperties() as $property) {
+            if (trim((string) $this->{$property}) !== '') {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** زرّ الجدول الفاضي: يمسح الفلاتر المشتركة وفلاتر الشاشة والبحث معاً. */
+    public function clearNarrowing(): void
+    {
+        $this->resetFilters();
+        $this->reset(...$this->narrowingProperties());
+        $this->afterFilterChange();
+    }
+
+    private function narrowingProperties(): array
+    {
+        return array_merge(property_exists($this, 'search') ? ['search'] : [], $this->screenFilters());
+    }
+
     /** الصفحات ذات الـ pagination ترجع للصفحة الأولى عند تغيّر الفلتر. */
     protected function afterFilterChange(): void
     {
@@ -168,9 +212,12 @@ trait WithFeedbackFilters
     /** الفلاتر الحالية ككائن مستقل — يشاركه المكوّن مع كنترولرات التصدير. */
     public function filterSet(): FeedbackFilterSet
     {
+        // ⚠️ المنسدلتان المخفيتان لا تُطبَّقان — `?gov=` من رابطٍ منسوخ كان يُفرغ شاشة أفكار التطوير
+        $withOffice = $this->showsOfficeFilters();
+
         return new FeedbackFilterSet(
-            $this->governorate_id,
-            $this->office_id,
+            $withOffice ? $this->governorate_id : '',
+            $withOffice ? $this->office_id : '',
             $this->from,
             $this->to,
             $this->showsIdentityFilter() ? $this->identity : '',

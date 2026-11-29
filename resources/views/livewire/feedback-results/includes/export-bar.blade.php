@@ -9,7 +9,7 @@
 @if($this->canExport())
 <div class="flex flex-wrap items-center gap-2">
     <button type="button" wire:click="exportExcel" wire:loading.attr="disabled" wire:target="exportExcel"
-            class="inline-flex items-center gap-1.5 text-xs px-3 py-2 rounded-lg border border-zinc-300 dark:border-zinc-600 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-700 transition disabled:opacity-50 whitespace-nowrap">
+            class="inline-flex items-center gap-1.5 text-xs px-3 py-2 rounded-lg border border-[#c9a847] text-[#c9a847] hover:bg-[#c9a847]/10 transition disabled:opacity-50 whitespace-nowrap">
         <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/>
         </svg>

@@ -38,22 +38,43 @@
     <span class="eyebrow">{{ $cfg['eyebrow'] }}</span>
     <h1>{{ $cfg['title'][0] }} <span class="accent">{{ $cfg['title'][1] }}</span></h1>
     <p class="lead">{{ $cfg['lead'] }}</p>
-    <div class="stepper">
-      <span class="dot on">١</span>
-      <span class="sep"></span>
-      <span class="dot {{ $this->showMessage ? 'on' : '' }}">٢</span>
-      <span>{{ $this->showMessage ? 'رسالتك' : 'بياناتك والمقر' }}</span>
-    </div>
+    @if($messageType === \App\Models\FeedbackMessage::TYPE_IDEA)
+      {{-- خطوات «تقديم اقتراح» الثلاث: النوع اختير في صفحة الاقتراح، والبيانات والفكرة هنا معاً --}}
+      <div class="stepper">
+        <span class="dot on">١</span>
+        <span class="sep"></span>
+        <span class="dot on">٢</span>
+        <span class="sep"></span>
+        <span class="dot {{ $this->showMessage ? 'on' : '' }}">٣</span>
+        <span>{{ $cfg['stepper'] }}</span>
+      </div>
+    @else
+      <div class="stepper">
+        <span class="dot on">١</span>
+        <span class="sep"></span>
+        <span class="dot {{ $this->showMessage ? 'on' : '' }}">٢</span>
+        <span>{{ $this->showMessage ? 'رسالتك' : 'بياناتك والمقر' }}</span>
+      </div>
+    @endif
   </div>
 
   <form wire:submit="submit" class="fb-card">
 
-    {{-- ===== الخطوة الأولى: الهوية والمقر ===== --}}
-    @include('livewire.feedback.includes.identity-fields', ['identityRequired' => $this->identityRequired()])
+    {{-- فكرة التطوير اختيارٌ داخل «تقديم اقتراح» --}}
+    @if($messageType === \App\Models\FeedbackMessage::TYPE_IDEA)
+      @include('livewire.feedback.includes.suggestion-kind', ['kind' => 'idea'])
+    @endif
 
-    {{-- ===== الخطوة الثانية: الرسالة (تظهر بعد اختيار المقر) ===== --}}
+    {{-- ===== الخطوة الأولى: الهوية والمقر ===== --}}
+    @include('livewire.feedback.includes.identity-fields', [
+      'identityRequired' => $this->identityRequired(),
+      'withOffice'       => (bool) $cfg['office'],
+      'identityHint'     => $cfg['identity_hint'] ?? null,
+    ])
+
+    {{-- ===== الخطوة الثانية: الرسالة (تظهر بعد اختيار المقر — أو فوراً لرسالةٍ بلا مقر) ===== --}}
     @if($this->showMessage)
-      <div class="stage2" x-data x-init="$el.scrollIntoView({behavior:'smooth',block:'nearest'})">
+      <div class="stage2" @if($cfg['office']) x-data x-init="$el.scrollIntoView({behavior:'smooth',block:'nearest'})" @endif>
 
         <div class="sec">
           <div class="sec-head"><span class="bar"></span><h2>{{ $cfg['body_label'] }}</h2></div>

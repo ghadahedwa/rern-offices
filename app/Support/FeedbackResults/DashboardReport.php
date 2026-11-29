@@ -2,6 +2,7 @@
 
 namespace App\Support\FeedbackResults;
 
+use App\Models\FeedbackMessage;
 use App\Models\FeedbackRating;
 use App\Models\Governorate;
 use App\Models\Office;
@@ -67,6 +68,7 @@ final class DashboardReport
             'clusters'   => $this->ipClusters(),
             // كرت المنصات الرقمية — الأرقام من DigitalReport نفسه الذي يحسب صفحة الملخص
             'digital'    => $this->digitalHeadline(),
+            'messages'   => $this->messagesSummary(),
             'clusterMin' => $this->clusterThreshold(),
             'minSample'  => $this->minSample(),
         ];
@@ -336,6 +338,39 @@ final class DashboardReport
     public function digitalHeadline(): array
     {
         return (new DigitalReport($this->filters, $this->user))->headline();
+    }
+
+    /** ترتيب قسم «رسائل المواطنين» — البلاغات أولاً: هي الأحوج للمتابعة. */
+    public const MESSAGES_ORDER = [
+        FeedbackMessage::TYPE_BEHAVIOR, FeedbackMessage::TYPE_PROBLEM,
+        FeedbackMessage::TYPE_NEEDS, FeedbackMessage::TYPE_IDEA, FeedbackMessage::TYPE_THANKS,
+    ];
+
+    /**
+     * عدد رسائل كل نوع في فلاتر اللوحة — **الأنواع التي يفتحها المستخدم وحدها** (البلاغات
+     * للسوبر أدمن). والعدد من MessagesQuery نفسه الذي تبني به شاشة النوع، وبالفلاتر كما
+     * تطبّقها (filtersFor) — فالرقم هنا هو ما يجده حين يفتحها.
+     *
+     * @return list<array{type: string, count: int, national: bool, query: array}>
+     */
+    public function messagesSummary(): array
+    {
+        $viewable = FeedbackAccess::viewableMessageTypes($this->user);
+        $ordered = [
+            ...array_values(array_intersect(self::MESSAGES_ORDER, $viewable)),
+            ...array_values(array_diff($viewable, self::MESSAGES_ORDER)),   // نوعٌ جديد لم يُرتَّب بعد لا يختفي
+        ];
+
+        return array_map(function (string $type) {
+            $filters = MessagesQuery::filtersFor($type, $this->filters);
+
+            return [
+                'type'     => $type,
+                'count'    => MessagesQuery::build($type, $filters, $this->user)->count(),
+                'national' => ! FeedbackMessage::needsOffice($type),
+                'query'    => $filters->toQuery(),
+            ];
+        }, $ordered);
     }
 
     public function clusterThreshold(): int

@@ -49,6 +49,11 @@ class Messages extends Component
         return FeedbackMessage::config($this->messageType)['identity'] !== 'required';
     }
 
+    public function showsOfficeFilters(): bool
+    {
+        return FeedbackMessage::needsOffice($this->messageType);
+    }
+
     protected function sortableColumns(): array
     {
         return MessagesQuery::SORTABLE;
@@ -132,6 +137,8 @@ class Messages extends Component
         return view('livewire.feedback-results.messages', [
             'messages'    => $messages,
             'hasEmployee' => (bool) FeedbackMessage::config($this->messageType)['employee'],
+            'hasOffice'   => FeedbackMessage::needsOffice($this->messageType),
+            'confidential' => FeedbackMessage::isConfidential($this->messageType),
         ])->title(__('home.fr_msg_'.$this->messageType));
     }
 }

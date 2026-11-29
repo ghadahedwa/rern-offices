@@ -11,6 +11,7 @@ use App\Services\FeedbackGate;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 
 #[Layout('components.layouts.feedback')]
@@ -82,9 +83,31 @@ class Suggestion extends Component
         return $keys;
     }
 
+    /**
+     * الخطوة الأولى «نوع الاقتراح» — '' لم يختر بعد · office اقتراح لمقر. والفكرة العامة صفحتها
+     * feedback.message/idea. في الرابط ليرجع زرّ «رجوع» في المتصفح إلى الاختيار.
+     */
+    #[Url(as: 'kind', except: '')]
+    public string $kind = '';
+
     public function mount(): void
     {
         $this->resumeFromCarry();
+    }
+
+    public function chooseOffice(): void
+    {
+        $this->kind = 'office';
+    }
+
+    /**
+     * هل تجاوز خطوة النوع؟ — ومَن معه محافظة أو مقر تجاوزها حتماً (الوصول بزرّ الانتقال
+     * بين الفورمات يحمل المقر، فلا يُعاد إلى سؤال النوع).
+     * ⚠️ المقارنة بـ'office' حرفياً: `kind` يصل من الرابط، وقيمةٌ غريبة تعيد للخطوة الأولى.
+     */
+    public function kindChosen(): bool
+    {
+        return $this->kind === 'office' || $this->governorate_id || $this->office_id;
     }
 
     protected function feedbackType(): string

@@ -9,6 +9,7 @@
     {{-- ⚠️ الفئتان صريحتان لا مركّبتان بالنص — البناء لا يرى lg:grid-cols-{{ $n }} --}}
     <div class="grid grid-cols-1 md:grid-cols-2 {{ $withIdentity ? 'lg:grid-cols-5' : 'lg:grid-cols-4' }} gap-4">
         {{-- منسدلتان ببحثٍ داخلهما (شكل «تقرير بحث متقدم») — والمقر بعد المحافظة دائماً: أسماء المقرات تتكرر بين المحافظات --}}
+        @if($this->showsOfficeFilters())
         @include('livewire.feedback-results.includes.search-select', [
             'label' => __('home.fr_governorate'), 'model' => 'governorate_id', 'search' => 'governorateSearch',
             'options' => $this->governorateOptions, 'all' => __('home.fr_all_governorates'),
@@ -21,6 +22,7 @@
             'placeholder' => __('home.fr_search_office'),
             'disabled' => $governorate_id === '', 'disabledText' => __('home.fr_pick_governorate_first'),
         ])
+        @endif
 
         <div>
             <label class="{{ $lbl }}">{{ __('home.fr_date_from') }}</label>
@@ -32,15 +34,22 @@
             <input type="date" wire:model.live="to" class="{{ $inp }}">
         </div>
 
+        {{-- ثلاثة خيارات ← أزرار ظاهرة (دليل التصميم، قطعة ٤) كـ«النوع» و«المسار» --}}
         @if($withIdentity)
+            @php $currentIdentity = $this->filterSet()->identity; @endphp
             <div>
                 <label class="{{ $lbl }}">{{ __('home.fr_identity') }}</label>
-                <select wire:model.live="identity" class="{{ $inp }}">
-                    <option value="">{{ __('home.fr_identity_all') }}</option>
-                    @foreach(\App\Support\FeedbackResults\FeedbackFilterSet::IDENTITIES as $key)
-                        <option value="{{ $key }}">{{ __('home.fr_identity_'.$key) }}</option>
+                <div class="flex w-full rounded-lg border border-zinc-300 dark:border-zinc-600 overflow-hidden text-sm">
+                    @foreach(['' => __('home.fr_identity_all')] + collect(\App\Support\FeedbackResults\FeedbackFilterSet::IDENTITIES)->mapWithKeys(fn ($key) => [$key => __('home.fr_identity_'.$key)])->all() as $key => $label)
+                        <button type="button" wire:click="$set('identity', '{{ $key }}')"
+                                class="flex-1 px-2 py-2 font-medium transition {{ $loop->first ? '' : 'border-r border-zinc-300 dark:border-zinc-600' }}
+                                    {{ $currentIdentity === $key
+                                        ? 'bg-[#c9a847] text-white'
+                                        : 'bg-white dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-700' }}">
+                            {{ $label }}
+                        </button>
                     @endforeach
-                </select>
+                </div>
             </div>
         @endif
     </div>

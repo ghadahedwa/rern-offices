@@ -12,7 +12,7 @@
     <div class="flex flex-wrap items-center gap-3">
         <div class="max-w-sm flex-1 min-w-50">
             <input wire:model.live.debounce.300ms="search" type="text"
-                   placeholder="{{ __('home.fr_msg_search_placeholder') }}"
+                   placeholder="{{ $hasEmployee ? __('home.fr_msg_search_placeholder') : __('home.fr_search_placeholder') }}"
                    class="w-full border border-zinc-300 dark:border-zinc-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#c9a847]" />
         </div>
         @include('livewire.feedback-results.includes.trash-toggle')
@@ -27,8 +27,12 @@
 
     @php
         $pageIds = $messages->pluck('id')->all();
-        $columns = ($this->canDelete() ? 1 : 0) + ($hasEmployee ? 7 : 6);
+        $columns = ($this->canDelete() ? 1 : 0) + ($hasEmployee ? 7 : 6) - ($hasOffice ? 0 : 1);
     @endphp
+
+    @unless($hasOffice)
+        <p class="text-xs text-zinc-500 dark:text-zinc-400 border-r-2 border-[#c9a847] pr-3">{{ __('home.fr_msg_idea_scope') }}</p>
+    @endunless
     @include('livewire.feedback-results.includes.bulk-bar', ['pageIds' => $pageIds, 'total' => $messages->total()])
 
     {{-- Table — نِسَب مجموعها ١٠٠٪ (مع عمود الموظف وبدونه)، والموبايل: التاريخ والمواطن سطران تحت المقر --}}
@@ -41,12 +45,17 @@
                     @include('livewire.partials.sortable-th', [
                         'column' => 'created_at', 'label' => __('home.fr_date'), 'thClass' => 'w-[11%] max-sm:hidden',
                     ])
-                    <th class="px-3 py-3 font-medium sm:w-[22%]">{{ __('home.fr_office') }}</th>
-                    <th class="px-3 py-3 font-medium w-[18%] max-sm:hidden">{{ __('home.fr_citizen') }}</th>
+                    {{-- بلا مقر (فكرة التطوير): عمود المواطن ٢٥٪ والنص ٥٤٪ — والمواطن أول عمودٍ ظاهر على الموبايل --}}
+                    @if($hasOffice)
+                        <th class="px-3 py-3 font-medium sm:w-[22%]">{{ __('home.fr_office') }}</th>
+                        <th class="px-3 py-3 font-medium w-[18%] max-sm:hidden">{{ __('home.fr_citizen') }}</th>
+                    @else
+                        <th class="px-3 py-3 font-medium sm:w-[25%]">{{ __('home.fr_citizen') }}</th>
+                    @endif
                     @if($hasEmployee)
                         <th class="px-3 py-3 font-medium sm:w-[15%]">{{ __('home.fr_msg_employee') }}</th>
                     @endif
-                    <th class="px-3 py-3 font-medium {{ $hasEmployee ? 'w-[24%]' : 'w-[39%]' }} hidden xl:table-cell">{{ __('home.fr_msg_body') }}</th>
+                    <th class="px-3 py-3 font-medium {{ $hasEmployee ? 'w-[24%]' : ($hasOffice ? 'w-[39%]' : 'w-[54%]') }} hidden xl:table-cell">{{ __('home.fr_msg_body') }}</th>
                     <th class="px-3 py-3 font-medium w-[6%]">{{ __('home.fr_details') }}</th>
                 </tr>
             </thead>
@@ -61,17 +70,24 @@
                             {{ \App\Support\LocalTime::date($msg->created_at) }}
                             <span class="block text-xs text-zinc-400">{{ \App\Support\LocalTime::time($msg->created_at) }}</span>
                         </td>
-                        <td class="px-3 py-3">
-                            <span class="block font-medium text-zinc-800 dark:text-zinc-100 sm:truncate" title="{{ $msg->office?->name }}">
-                                {{ $msg->office?->name ?? ($msg->office_id ? __('home.fr_deleted_office') : '—') }}
-                            </span>
-                            <span class="block text-xs text-zinc-400 sm:truncate">{{ $msg->governorate?->name ?? '—' }}</span>
-                            <div class="sm:hidden mt-1 text-xs text-zinc-500 dark:text-zinc-400"><span dir="ltr" class="inline-block">{{ \App\Support\LocalTime::date($msg->created_at) }}</span> {{ \App\Support\LocalTime::time($msg->created_at) }}</div>
-                            <div class="sm:hidden mt-1">@include('livewire.feedback-results.includes.citizen-cell', ['row' => $msg])</div>
-                        </td>
-                        <td class="px-3 py-3 max-sm:hidden">
-                            @include('livewire.feedback-results.includes.citizen-cell', ['row' => $msg])
-                        </td>
+                        @if($hasOffice)
+                            <td class="px-3 py-3">
+                                <span class="block font-medium text-zinc-800 dark:text-zinc-100 sm:truncate" title="{{ $msg->office?->name }}">
+                                    {{ $msg->office?->name ?? ($msg->office_id ? __('home.fr_deleted_office') : '—') }}
+                                </span>
+                                <span class="block text-xs text-zinc-400 sm:truncate">{{ $msg->governorate?->name ?? '—' }}</span>
+                                <div class="sm:hidden mt-1 text-xs text-zinc-500 dark:text-zinc-400"><span dir="ltr" class="inline-block">{{ \App\Support\LocalTime::date($msg->created_at) }}</span> {{ \App\Support\LocalTime::time($msg->created_at) }}</div>
+                                <div class="sm:hidden mt-1">@include('livewire.feedback-results.includes.citizen-cell', ['row' => $msg])</div>
+                            </td>
+                            <td class="px-3 py-3 max-sm:hidden">
+                                @include('livewire.feedback-results.includes.citizen-cell', ['row' => $msg])
+                            </td>
+                        @else
+                            <td class="px-3 py-3">
+                                @include('livewire.feedback-results.includes.citizen-cell', ['row' => $msg])
+                                <div class="sm:hidden mt-1 text-xs text-zinc-500 dark:text-zinc-400"><span dir="ltr" class="inline-block">{{ \App\Support\LocalTime::date($msg->created_at) }}</span> {{ \App\Support\LocalTime::time($msg->created_at) }}</div>
+                            </td>
+                        @endif
                         @if($hasEmployee)
                             <td class="px-3 py-3 text-zinc-700 dark:text-zinc-200">
                                 <span class="block sm:truncate" title="{{ $msg->employee_name }}">{{ $msg->employee_name ?: '—' }}</span>
@@ -111,17 +127,20 @@
                                 </div>
                                 <p class="text-sm text-zinc-700 dark:text-zinc-200 whitespace-pre-line">{{ $msg->body }}</p>
 
-                                <p class="mt-4 text-xs text-zinc-400">
-                                    {{ __('home.fr_ip') }}: {{ $msg->ip_address ?? '—' }}
-                                </p>
+                                {{-- البلاغ السرّي لا يُحفظ معه IP أصلاً — فلا سطر «—» يوحي بأنه ضاع --}}
+                                @if($confidential)
+                                    <p class="mt-4 text-xs text-zinc-400">{{ __('home.fr_msg_confidential_note') }}</p>
+                                @else
+                                    <p class="mt-4 text-xs text-zinc-400">
+                                        {{ __('home.fr_ip') }}: {{ $msg->ip_address ?? '—' }}
+                                    </p>
+                                @endif
                               </div>
                             </td>
                         </tr>
                     @endif
                 @empty
-                    <tr>
-                        <td colspan="{{ $columns }}" class="px-4 py-10 text-center text-zinc-400">{{ __('home.fr_no_messages') }}</td>
-                    </tr>
+                    @include('livewire.feedback-results.includes.empty-row', ['colspan' => $columns, 'empty' => __('home.fr_no_messages')])
                 @endforelse
             </tbody>
         </table>

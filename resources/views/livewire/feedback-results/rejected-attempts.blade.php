@@ -27,10 +27,16 @@
                    placeholder="{{ __('home.fr_search_placeholder_plain') }}"
                    class="w-full border border-zinc-300 dark:border-zinc-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#c9a847]" />
         </div>
+        {{-- التسمية فوق القائمة (دليل التصميم)، والمختار ذهبي كمنسدلتي المحافظة والمقر --}}
         <div class="w-48">
+            <label class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">{{ __('home.fr_type') }}</label>
             <select wire:model.live="type"
-                    class="w-full border border-zinc-300 dark:border-zinc-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#c9a847]">
-                <option value="">{{ __('home.fr_type') }}</option>
+                    @class([
+                        'w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#c9a847]',
+                        'border-[#c9a847] bg-[#c9a847]/5 text-[#b8962e] font-semibold' => $type !== '',
+                        'border-zinc-300 dark:border-zinc-600 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100' => $type === '',
+                    ])>
+                <option value="">{{ __('home.fr_all_types_any') }}</option>
                 @foreach($types as $t)
                     <option value="{{ $t }}">{{ __('home.fr_type_'.$t) }}</option>
                 @endforeach
@@ -126,9 +132,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr>
-                        <td colspan="{{ $this->canDelete() ? 8 : 7 }}" class="px-4 py-10 text-center text-zinc-400">{{ __('home.fr_no_rejected') }}</td>
-                    </tr>
+                    @include('livewire.feedback-results.includes.empty-row', ['colspan' => $this->canDelete() ? 8 : 7, 'empty' => __('home.fr_no_rejected')])
                 @endforelse
             </tbody>
         </table>

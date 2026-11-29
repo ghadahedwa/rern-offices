@@ -26,6 +26,10 @@ class FeedbackMessagesPdfController extends Controller
         abort_unless(FeedbackAccess::canViewMessages($request->user(), $messageType), 403);
 
         $filters  = FeedbackFilterSet::fromRequest($request);
+        if (! FeedbackMessage::needsOffice($messageType)) {
+            // كالشاشة: النوع بلا مقر لا تُطبَّق عليه محافظة ولا مقر من الرابط
+            $filters = new FeedbackFilterSet('', '', $filters->from, $filters->to, $filters->identity);
+        }
         $personal = $request->boolean('personal');
         $trashed  = $this->viewingTrash($request);
 

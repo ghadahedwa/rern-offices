@@ -65,6 +65,11 @@ class RejectedAttempts extends Component
         );
     }
 
+    protected function screenFilters(): array
+    {
+        return ['reason', 'type'];
+    }
+
     public function updatingSearch(): void
     {
         $this->resetPage();

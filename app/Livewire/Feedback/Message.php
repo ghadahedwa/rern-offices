@@ -42,6 +42,23 @@ class Message extends Component
 
         $this->messageType = $messageType;
         $this->resumeFromCarry();
+
+        // بلا مقر لا شيء يُنتظر: يظهر الحجب من فتح الصفحة لا بعد كتابة الفكرة.
+        // بلا تسجيل رفض — فتح الصفحة ليس محاولة إرسال.
+        if (! $this->requiresOffice()) {
+            $this->office_id = $this->governorate_id = null;
+            $this->evaluateGate(logRejection: false);
+        }
+    }
+
+    protected function requiresOffice(): bool
+    {
+        return FeedbackMessage::needsOffice($this->messageType);
+    }
+
+    protected function confidential(): bool
+    {
+        return FeedbackMessage::isConfidential($this->messageType);
     }
 
     protected function feedbackType(): string
@@ -78,24 +95,28 @@ class Message extends Component
         $this->evaluateGate();
     }
 
-    /** نص الرسالة يظهر بعد اختيار المقر وما دام لم يُحجب بقاعدة التكرار. */
+    /** نص الرسالة يظهر بعد اختيار المقر (إن طُلب) وما دام لم يُحجب بقاعدة التكرار. */
     #[Computed]
     public function showMessage(): bool
     {
-        return $this->office_id && ! $this->gateBlocked;
+        return ($this->office_id || ! $this->requiresOffice()) && ! $this->gateBlocked;
     }
 
     protected function persist(string $ip): void
     {
+        // ⚠️ الفورم بلا مقر لا يحفظ مقراً ولو وصل من المتصفح (الخاصيتان عامتان)
+        $withOffice = $this->requiresOffice();
+
         FeedbackMessage::create([
             'type'           => $this->messageType,
-            'governorate_id' => $this->officeGovernorateId(),
-            'office_id'      => $this->office_id,
+            'governorate_id' => $withOffice ? $this->officeGovernorateId() : null,
+            'office_id'      => $withOffice ? $this->office_id : null,
             ...$this->identityAttributes(),
             'employee_name'  => $this->config['employee'] ? (trim($this->employee_name) ?: null) : null,
             'body'           => trim($this->body),
-            'ip_address'     => $ip,
-            'user_agent'     => request()->userAgent(),
+            // ⚠️ البلاغ السرّي بلا IP ولا متصفح (والبصمة فارغة من identityAttributes)
+            'ip_address'     => $this->confidential() ? null : $ip,
+            'user_agent'     => $this->confidential() ? null : request()->userAgent(),
         ]);
     }
 
@@ -108,8 +129,10 @@ class Message extends Component
             'name'           => [$identity, 'string', 'max:100'],
             'national_id'    => [$identity, new EgyptianNationalId],
             'phone'          => [$identity, 'regex:/^01[0125]\d{8}$/'],
-            'governorate_id' => ['required', 'exists:governorates,id'],
-            'office_id'      => ['required', new PublicFeedbackOffice],
+            ...($this->requiresOffice() ? [
+                'governorate_id' => ['required', 'exists:governorates,id'],
+                'office_id'      => ['required', new PublicFeedbackOffice],
+            ] : []),
             'employee_name'  => $employee ? [$employee === 'required' ? 'required' : 'nullable', 'string', 'max:150'] : ['nullable'],
             'body'           => ['required', 'string', 'max:2000'],
         ];

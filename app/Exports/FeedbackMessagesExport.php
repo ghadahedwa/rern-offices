@@ -16,7 +16,7 @@ use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 
 /**
  * رسائل نوعٍ بعينه — صف لكل رسالة. الأعمدة من تعريف النوع: عمود الهوية حين تكون
- * اختيارية، وعمود الموظف حين يطلبه النوع.
+ * اختيارية، وعمود الموظف حين يطلبه النوع، والمحافظة والمقر حين يكون للنوع مقر.
  *
  * ⚠️ الاستعلام يأتي جاهزاً مرتَّباً من الشاشة (MessagesQuery) — لا يُعاد بناؤه هنا.
  */
@@ -52,7 +52,8 @@ class FeedbackMessagesExport implements FromQuery, ShouldAutoSize, WithEvents, W
     public function headings(): array
     {
         return array_merge(
-            [__('home.fr_date'), __('home.fr_governorate'), __('home.fr_office')],
+            [__('home.fr_date')],
+            $this->config['office'] ? [__('home.fr_governorate'), __('home.fr_office')] : [],
             $this->hasIdentityColumn() ? [__('home.fr_identity')] : [],
             $this->includePersonal ? [__('home.fr_name'), __('home.fr_national_id'), __('home.fr_phone')] : [],
             $this->config['employee'] ? [__('home.fr_msg_employee')] : [],
@@ -64,11 +65,11 @@ class FeedbackMessagesExport implements FromQuery, ShouldAutoSize, WithEvents, W
     public function map($msg): array
     {
         return array_merge(
-            [
-                LocalTime::date($msg->created_at),
+            [LocalTime::date($msg->created_at)],
+            $this->config['office'] ? [
                 $msg->governorate?->name ?? '—',
                 $msg->office?->name ?? ($msg->office_id ? __('home.fr_deleted_office') : '—'),
-            ],
+            ] : [],
             $this->hasIdentityColumn()
                 ? [__('home.fr_identity_'.($msg->isAnonymous() ? 'anonymous' : 'identified'))]
                 : [],

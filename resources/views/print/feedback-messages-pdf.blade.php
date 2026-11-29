@@ -19,17 +19,25 @@
 
 @php
     // ⚠️ مجموع نِسَب الرؤوس = ١٠٠٪ في كل تفريعة — الناقص يوزّعه mpdf عشوائياً
+    // والنوع بلا مقر (فكرة التطوير) بلا عمودي المحافظة والمقر
     $hasEmployee = (bool) $config['employee'];
-    $bodyWidth   = 100 - 8 - 12 - 18 - ($personal ? 14 : 0) - ($hasEmployee ? 14 : 0);
-    $colspan     = 4 + ($personal ? 1 : 0) + ($hasEmployee ? 1 : 0);
+    $hasOffice   = (bool) $config['office'];
+    $bodyWidth   = 100 - 8 - ($hasOffice ? 12 + 18 : 0) - ($personal ? 14 : 0) - ($hasEmployee ? 14 : 0);
+    $colspan     = 2 + ($hasOffice ? 2 : 0) + ($personal ? 1 : 0) + ($hasEmployee ? 1 : 0);
 @endphp
+
+@unless($hasOffice)
+    <div class="muted" style="margin-bottom:3mm">{{ __('home.fr_msg_idea_scope') }}</div>
+@endunless
 
 <table class="rt">
     <thead>
         <tr>
             <th style="width:8%">{{ __('home.fr_date') }}</th>
-            <th style="width:12%">{{ __('home.fr_governorate') }}</th>
-            <th style="width:18%">{{ __('home.fr_office') }}</th>
+            @if($hasOffice)
+                <th style="width:12%">{{ __('home.fr_governorate') }}</th>
+                <th style="width:18%">{{ __('home.fr_office') }}</th>
+            @endif
             @if($personal)
                 <th style="width:14%">{{ __('home.fr_citizen') }}</th>
             @endif
@@ -43,8 +51,10 @@
         @forelse($messages as $msg)
             <tr>
                 <td>{{ \App\Support\LocalTime::date($msg->created_at) }}</td>
-                <td class="rt-start">{{ $msg->governorate?->name ?? '—' }}</td>
-                <td class="rt-start">{{ $msg->office?->name ?? ($msg->office_id ? __('home.fr_deleted_office') : '—') }}</td>
+                @if($hasOffice)
+                    <td class="rt-start">{{ $msg->governorate?->name ?? '—' }}</td>
+                    <td class="rt-start">{{ $msg->office?->name ?? ($msg->office_id ? __('home.fr_deleted_office') : '—') }}</td>
+                @endif
                 @if($personal)
                     <td class="rt-start">
                         {{ $msg->name }}

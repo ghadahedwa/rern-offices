@@ -41,7 +41,11 @@
 .sec-head .h2-opt{font-weight:400;color:var(--ink-soft);font-size:12px}
 
 /* fields */
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+/* الصفّ نفسه يحمل مسافة ما تحته، وخاناته بلا هامش — وإلا صارت المسافات على الموبايل (عمود واحد)
+   غير متساوية: هامش الخانة + فجوة الشبكة بين خانتي الصف، ولا شيء بعد آخر خانة فيه */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.grid2:last-child{margin-bottom:0}
+.grid2 > .field{margin-bottom:0}
 .field{margin-bottom:14px}
 .field:last-child{margin-bottom:0}
 .field label{display:block;font-size:12.5px;font-weight:600;color:var(--ink);margin-bottom:6px}
@@ -89,6 +93,8 @@
 
 /* reveal + gate */
 .stage2{animation:reveal .45s cubic-bezier(.2,.7,.2,1)}
+/* أول قسمٍ في المرحلة الثانية يلي قسم الهوية — بدونها يلتصق عنوانه بآخر خانة على الموبايل */
+.stage2 > .sec:first-child{margin-top:28px}
 @keyframes reveal{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 .gate-hint{margin-top:22px;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--ink-soft);
   background:var(--paper);border:1px dashed var(--line);border-radius:12px;padding:14px 16px}
@@ -124,6 +130,24 @@
 .pill.sel{border-color:var(--accent);background:var(--accent-tint)}
 .pill.sel .tick{border-color:var(--accent)}
 .pill.sel .tick::after{transform:scale(1)}
+
+/* «نوع الاقتراح» — اقتراح لمقر · فكرة تطوير (includes/suggestion-kind): كارتان في الخطوة الأولى،
+   ثم سطرٌ مختصر بالنوع المختار ورابط تغييره */
+.kinds{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.kind{display:flex;gap:12px;align-items:flex-start;border:1.5px solid var(--line);border-radius:14px;
+  padding:16px 15px;background:var(--paper-2);color:inherit;text-decoration:none;transition:.18s;
+  font:inherit;text-align:start;cursor:pointer;width:100%}
+.kind:hover{border-color:var(--accent);background:var(--accent-tint)}
+.kind-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  margin-bottom:22px;padding:10px 14px;border-radius:12px;background:var(--accent-tint);font-size:13px;color:var(--ink-soft)}
+.kind-bar b{color:var(--ink);font-weight:700}
+.kind-bar a{color:var(--accent-strong);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.kind .tick{width:20px;height:20px;border-radius:50%;border:2px solid var(--line);flex:none;margin-top:2px;
+  display:grid;place-items:center}
+.kind:hover .tick{border-color:var(--accent)}
+.kind b{display:block;font-size:14.5px;color:var(--ink);font-weight:700;margin-bottom:3px}
+.kind .d{font-size:12.5px;color:var(--ink-soft);font-weight:300;line-height:1.7}
+@media (max-width:640px){.kinds{grid-template-columns:1fr}}
 
 /* اختيار متعدد (checkbox) — chips: عناوين المقترحات وأسئلة المنصات الرقمية */
 .chips{display:flex;flex-wrap:wrap;gap:9px}
