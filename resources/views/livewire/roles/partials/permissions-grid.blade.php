@@ -19,6 +19,9 @@
         'offices.inspector-report.edit' => 'تعديل تقرير زيارة المفتش',
         'offices.counselor-report.view' => 'عرض تقرير زيارة المستشار',
         'offices.counselor-report.edit' => 'تعديل تقرير زيارة المستشار',
+        // البحث الميداني — العرض يشمل طباعة تقرير المحافظة وتصديره، ومحافظات المستخدم نطاقه
+        'offices.field-visits.view'   => 'عرض الزيارات الميدانية وطباعتها',
+        'offices.field-visits.delete' => 'حذف زيارة ميدانية',
         'offices.phone-directory' => 'دليل الهاتف للمقرات',
         'offices.settings' => 'إدارة إعدادات المقرات (القوائم المرجعية)',
         'governorates.index'  => 'عرض المحافظات',

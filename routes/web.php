@@ -17,6 +17,11 @@ Route::livewire('feedback/{messageType}', \App\Livewire\Feedback\Message::class)
     ->whereIn('messageType', \App\Models\FeedbackMessage::types())
     ->name('feedback.message');
 
+// البحث الميداني — فورم عام برابطٍ سرّي بلا حسابات (FieldVisitLink)، يُملأ من الموبايل في المقر
+Route::livewire('field-visit/{token}', \App\Livewire\FieldVisit\Form::class)
+    ->where('token', '[A-Za-z0-9]{'.\App\Support\FieldVisitLink::TOKEN_LENGTH.'}')
+    ->name('field-visit.form');
+
 Route::middleware(['auth', 'verified'])->group(function () {
     //Route::view('dashboard', 'dashboard')->name('dashboard');
     Route::livewire('dashboard', \App\Livewire\Dashboard::class)->name('dashboard');
@@ -44,6 +49,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->whereIn('type', ['inspector', 'counselor'])->name('offices.visit-reports');
     Route::livewire('offices/{office}/visit-reports/{type}', \App\Livewire\Offices\VisitReport::class)
         ->whereIn('type', ['inspector', 'counselor'])->name('offices.visit-report');
+
+    // البحث الميداني — ما وصل من الرابط العام · الحارس في mount() والكنترولر (offices.field-visits.view)
+    Route::livewire('field-visits', \App\Livewire\Offices\FieldVisits::class)->name('offices.field-visits');
+    Route::get('field-visits/pdf', \App\Http\Controllers\FieldVisitsPdfController::class)->name('offices.field-visits.pdf');
+    Route::livewire('field-visits/{fieldVisit}', \App\Livewire\Offices\FieldVisitShow::class)
+        ->whereNumber('fieldVisit')->name('offices.field-visits.show');
 
     // Vehicles — access controlled per-permission inside component mount()
     Route::livewire('vehicles', \App\Livewire\Vehicles\Index::class)->name('vehicles.index');

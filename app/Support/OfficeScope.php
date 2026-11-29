@@ -38,6 +38,8 @@ class OfficeScope
         'offices.inspector-report.edit',
         'offices.counselor-report.view',
         'offices.counselor-report.edit',
+        'offices.field-visits.view',
+        'offices.field-visits.delete',
     ];
 
     /**

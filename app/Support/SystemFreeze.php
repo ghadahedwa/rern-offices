@@ -4,7 +4,6 @@ namespace App\Support;
 
 use App\Models\User;
 use Illuminate\Contracts\Auth\Authenticatable;
-use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -125,18 +124,11 @@ class SystemFreeze
      */
     private static function get(string $key): ?string
     {
-        try {
-            return DB::table('system_settings')->where('key', $key)->value('value');
-        } catch (QueryException) {
-            return null;
-        }
+        return SystemSettings::get($key);
     }
 
     private static function put(string $key, string $value, User $by): void
     {
-        DB::table('system_settings')->updateOrInsert(
-            ['key' => $key],
-            ['value' => $value, 'updated_by' => $by->id, 'updated_at' => now()],
-        );
+        SystemSettings::put($key, $value, $by);
     }
 }

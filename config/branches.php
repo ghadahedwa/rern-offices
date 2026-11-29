@@ -42,6 +42,9 @@ return [
             'offices.inspector-report.edit',
             'offices.counselor-report.view',
             'offices.counselor-report.edit',
+            // البحث الميداني — صاحبه وحده يدخل الفرع ليصل إلى الزيارات من المنيو
+            'offices.field-visits.view',
+            'offices.field-visits.delete',
             'vehicles.index',
             'vehicles.export',
             'claims.index',

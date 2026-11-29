@@ -102,6 +102,11 @@
                     </flux:sidebar.item>
                     @endforeach
                     @endif
+                    @if(Route::has('offices.field-visits') && \App\Models\FieldVisit::canView(auth()->user()))
+                    <flux:sidebar.item icon="map-pin" :href="route('offices.field-visits')" :current="request()->routeIs('offices.field-visits*')" wire:navigate>
+                        {{ __('home.fv_title') }}
+                    </flux:sidebar.item>
+                    @endif
                     @if(auth()->user()?->hasRole('super-admin') || auth()->user()?->can('vehicles.index'))
                     <flux:sidebar.item icon="truck" :href="route('vehicles.index')" :current="request()->routeIs('vehicles.*')" wire:navigate>
                         {{ __('home.vehicles_title') }}

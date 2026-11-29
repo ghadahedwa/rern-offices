@@ -134,7 +134,8 @@ footer svg{width:14px;height:14px}
 
 {{-- ===== Top bar ===== --}}
 <header class="topbar">
-  <a class="brand" href="{{ route('feedback') }}" wire:navigate>
+  {{-- $brandUrl: صفحة عامة خارج البوابة (البحث الميداني) يرجع شعارها إليها لا إلى كروت المواطن --}}
+  <a class="brand" href="{{ $brandUrl ?? route('feedback') }}" wire:navigate>
     <img class="emblem" src="{{ asset('images/logo3.png') }}" alt="شعار وزارة العدل" />
     <div class="titles">
       <b>منظومة قطاع الشهر العقاري والتوثيق</b>

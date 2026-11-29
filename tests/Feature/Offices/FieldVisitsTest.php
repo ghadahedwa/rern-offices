@@ -1,0 +1,296 @@
+<?php
+
+use App\Exports\FieldVisitsExport;
+use App\Livewire\FieldVisit\Form;
+use App\Livewire\Offices\FieldVisits;
+use App\Livewire\Offices\FieldVisitShow;
+use App\Models\FieldVisit;
+use App\Models\Governorate;
+use App\Models\Office;
+use App\Models\User;
+use App\Support\FieldVisitLink;
+use App\Support\FieldVisitsQuery;
+use Illuminate\Support\Facades\View;
+use Livewire\Livewire;
+use Maatwebsite\Excel\Excel as ExcelFormat;
+use Maatwebsite\Excel\Facades\Excel;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+
+/*
+ * البحث الميداني: فورمٌ عام برابطٍ سرّي (بلا حسابات) + شاشة الزيارات بنطاق المقرات + PDF/Excel.
+ */
+
+function fvToken(): string
+{
+    return FieldVisitLink::token();
+}
+
+function fvAdmin(): User
+{
+    Role::findOrCreate('super-admin', 'web');
+
+    return tap(User::factory()->create())->assignRole('super-admin');
+}
+
+function fvUser(Governorate $governorate, array $abilities = ['offices.field-visits.view']): User
+{
+    foreach ($abilities as $ability) {
+        Permission::findOrCreate($ability, 'web');
+    }
+    $role = Role::findOrCreate('fv-'.uniqid(), 'web')->givePermissionTo($abilities);
+    $user = tap(User::factory()->create())->assignRole($role);
+    $user->governorates()->sync([$governorate->id]);
+
+    return $user->fresh();
+}
+
+/** إجاباتٌ صحيحة كاملة للفورم */
+function fvFill($component, Office $office)
+{
+    $component->set('name', 'أحمد محمود')
+        ->set('national_id', '29001011234567')
+        ->set('phone', '01012345678')
+        ->set('governorate_id', $office->governorate_id)
+        ->set('office_id', $office->id)
+        ->set('daily_transactions', '85');
+
+    foreach (FieldVisit::CHOICES as $column => [, , $options]) {
+        $component->set("choices.$column", array_key_first($options));
+    }
+    foreach (array_keys(FieldVisit::STAFF) as $column) {
+        $component->set("staff.$column", '2');
+    }
+
+    return $component->set('texts.actions_taken', 'تم توجيه رئيس الفرع');
+}
+
+function fvVisit(Office $office, array $attrs = []): FieldVisit
+{
+    return FieldVisit::create($attrs + [
+        'governorate_id'      => $office->governorate_id,
+        'office_id'           => $office->id,
+        'visited_on'          => '2026-11-20',
+        'visitor_name'        => 'زائر',
+        'visitor_national_id' => '29001011234567',
+        'visitor_phone'       => '01012345678',
+        'cleanliness'         => 'good',
+        'service_level'       => 'good',
+    ]);
+}
+
+// ── الفورم العام ──
+
+it('opens the form only with the current token', function () {
+    $this->get('/field-visit/'.str_repeat('a', FieldVisitLink::TOKEN_LENGTH))->assertNotFound();
+
+    $this->get(route('field-visit.form', fvToken()))
+        ->assertOk()
+        ->assertSee(__('home.fv_form_title'));
+});
+
+it('saves a full report and derives the governorate from the office', function () {
+    $office = Office::factory()->create();
+
+    fvFill(Livewire::test(Form::class, ['token' => fvToken()]), $office)
+        ->call('submit')
+        ->assertHasNoErrors()
+        ->assertSet('submitted', true);
+
+    $visit = FieldVisit::sole();
+    expect($visit->office_id)->toBe($office->id)
+        ->and($visit->governorate_id)->toBe($office->governorate_id)
+        ->and($visit->visitor_phone)->toBe('01012345678')
+        ->and($visit->staff_clerk)->toBe(2)
+        ->and($visit->staffTotal())->toBe(14)
+        ->and($visit->actions_taken)->toBe('تم توجيه رئيس الفرع');
+});
+
+it('rejects an office outside the chosen governorate', function () {
+    $office = Office::factory()->create();
+    $other  = Office::factory()->create();
+
+    fvFill(Livewire::test(Form::class, ['token' => fvToken()]), $office)
+        ->set('office_id', $other->id)
+        ->call('submit')
+        ->assertHasErrors('office_id');
+
+    expect(FieldVisit::count())->toBe(0);
+});
+
+it('rejects an answer outside the item options and a future visit date', function () {
+    $office = Office::factory()->create();
+
+    fvFill(Livewire::test(Form::class, ['token' => fvToken()]), $office)
+        ->set('choices.cleanliness', 'excellent')
+        ->set('visited_on', now()->addDays(3)->format('Y-m-d'))
+        ->call('submit')
+        ->assertHasErrors(['choices.cleanliness', 'visited_on']);
+
+    expect(FieldVisit::count())->toBe(0);
+});
+
+it('requires every staff count and the identity', function () {
+    $office = Office::factory()->create();
+
+    fvFill(Livewire::test(Form::class, ['token' => fvToken()]), $office)
+        ->set('staff.staff_worker', '')
+        ->set('national_id', '')
+        ->call('submit')
+        ->assertHasErrors(['staff.staff_worker', 'national_id']);
+});
+
+it('refuses to save once the link is stopped while the form is open', function () {
+    $office    = Office::factory()->create();
+    $component = fvFill(Livewire::test(Form::class, ['token' => fvToken()]), $office);
+
+    FieldVisitLink::setActive(false, fvAdmin());
+
+    $component->call('submit')->assertHasErrors('link');
+    expect(FieldVisit::count())->toBe(0);
+
+    $this->get(route('field-visit.form', fvToken()))->assertSee(__('home.fv_closed_title'));
+});
+
+it('stops the old link when the token is regenerated', function () {
+    $old = fvToken();
+    FieldVisitLink::regenerate(fvAdmin());
+
+    $this->get(route('field-visit.form', $old))->assertNotFound();
+});
+
+it('drops a honeypot submission silently', function () {
+    $office = Office::factory()->create();
+
+    fvFill(Livewire::test(Form::class, ['token' => fvToken()]), $office)
+        ->set('website', 'spam')
+        ->call('submit')
+        ->assertSet('submitted', true);
+
+    expect(FieldVisit::count())->toBe(0);
+});
+
+it('keeps the visitor and governorate for another office, clearing the answers', function () {
+    $office = Office::factory()->create();
+
+    fvFill(Livewire::test(Form::class, ['token' => fvToken()]), $office)
+        ->call('submit')
+        ->call('another')
+        ->assertSet('submitted', false)
+        ->assertSet('name', 'أحمد محمود')
+        ->assertSet('governorate_id', $office->governorate_id)
+        ->assertSet('office_id', null)
+        ->assertSet('choices', []);
+});
+
+// ── شاشة الزيارات ──
+
+it('shows each user the visits of their governorates only', function () {
+    $mine  = Office::factory()->create(['name' => 'مكتب داخل النطاق']);
+    $other = Office::factory()->create(['name' => 'مكتب خارج النطاق']);
+    fvVisit($mine);
+    fvVisit($other);
+
+    $this->actingAs(fvUser($mine->governorate))->get(route('offices.field-visits'))
+        ->assertOk()->assertSee('مكتب داخل النطاق')->assertDontSee('مكتب خارج النطاق');
+
+    $this->actingAs(fvAdmin())->get(route('offices.field-visits'))
+        ->assertSee('مكتب داخل النطاق')->assertSee('مكتب خارج النطاق');
+});
+
+it('forbids the screen without the permission', function () {
+    $office = Office::factory()->create();
+    $this->actingAs(fvUser($office->governorate, ['offices.index']))
+        ->get(route('offices.field-visits'))->assertForbidden();
+});
+
+it('shows the link card to super-admin only, and guards its actions', function () {
+    $office = Office::factory()->create();
+
+    $this->actingAs(fvAdmin())->get(route('offices.field-visits'))->assertSee(FieldVisitLink::url());
+
+    $user = fvUser($office->governorate);
+    $this->actingAs($user)->get(route('offices.field-visits'))->assertDontSee(fvToken());
+    Livewire::actingAs($user)->test(FieldVisits::class)->call('toggleLink')->assertForbidden();
+    Livewire::actingAs($user)->test(FieldVisits::class)->set('confirmRegenerate', true)->call('regenerateLink')->assertForbidden();
+});
+
+it('does not open a visit outside the scope by its id', function () {
+    $mine  = Office::factory()->create();
+    $other = Office::factory()->create();
+    $user  = fvUser($mine->governorate);
+
+    $this->actingAs($user)->get(route('offices.field-visits.show', fvVisit($mine)))->assertOk();
+    $this->actingAs($user)->get(route('offices.field-visits.show', fvVisit($other)))->assertForbidden();
+});
+
+it('deletes with the delete permission only, and never outside the scope', function () {
+    $mine    = Office::factory()->create();
+    $other   = Office::factory()->create();
+    $visit   = fvVisit($mine);
+    $foreign = fvVisit($other);
+
+    Livewire::actingAs(fvUser($mine->governorate))->test(FieldVisits::class)
+        ->call('confirmDelete', $visit->id)->assertForbidden();
+
+    $deleter = fvUser($mine->governorate, ['offices.field-visits.view', 'offices.field-visits.delete']);
+    Livewire::actingAs($deleter)->test(FieldVisits::class)
+        ->set('showDelete', true)->set('deletingId', $foreign->id)->call('deleteRow');
+    expect(FieldVisit::find($foreign->id))->not->toBeNull();
+
+    Livewire::actingAs($deleter)->test(FieldVisits::class)
+        ->call('confirmDelete', $visit->id)->call('deleteRow');
+    expect(FieldVisit::find($visit->id))->toBeNull();
+});
+
+it('filters by governorate and date range, including the end day', function () {
+    $a = Office::factory()->create();
+    $b = Office::factory()->create();
+    fvVisit($a, ['visited_on' => '2026-11-10']);
+    fvVisit($a, ['visited_on' => '2026-11-20']);
+    fvVisit($b, ['visited_on' => '2026-11-20']);
+
+    $q = FieldVisitsQuery::fromInput(['gov' => (string) $a->governorate_id, 'from' => '2026-11-15', 'to' => '2026-11-20']);
+    expect($q->query(fvAdmin())->count())->toBe(1);
+
+    // التالف يُهمَل لا يُمرَّر
+    expect(FieldVisitsQuery::fromInput(['gov' => '1 or 1=1', 'from' => 'x'])->query(fvAdmin())->count())->toBe(3);
+});
+
+// ── الطباعة والتصدير ──
+
+it('prints the PDF from the same scoped query, and forbids it without the permission', function () {
+    $mine  = Office::factory()->create();
+    $other = Office::factory()->create();
+    fvVisit($mine);
+    fvVisit($other);
+
+    $captured = null;
+    View::composer('print.field-visits-pdf', function ($view) use (&$captured) {
+        $captured = $view->getData();
+    });
+
+    $response = $this->actingAs(fvUser($mine->governorate))->get(route('offices.field-visits.pdf'));
+    $response->assertOk();
+    expect(substr($response->getContent(), 0, 4))->toBe('%PDF')
+        ->and($captured['total'])->toBe(1)
+        ->and($captured['visits']->first()->office_id)->toBe($mine->id)
+        ->and($captured['summary']['choices']['cleanliness'])->toBe(['good' => 1]);
+
+    $this->actingAs(fvUser($mine->governorate, ['offices.index']))
+        ->get(route('offices.field-visits.pdf'))->assertForbidden();
+});
+
+it('exports the phone and national id as text, keeping the leading zero', function () {
+    $office = Office::factory()->create();
+    fvVisit($office);
+
+    $file = tempnam(sys_get_temp_dir(), 'fv').'.xlsx';
+    file_put_contents($file, Excel::raw(new FieldVisitsExport(new FieldVisitsQuery, fvAdmin()), ExcelFormat::XLSX));
+    $sheet = IOFactory::load($file)->getSheet(0);
+    @unlink($file);
+
+    expect($sheet->getCell('G2')->getValue())->toBe('01012345678')
+        ->and($sheet->getCell('F2')->getValue())->toBe('29001011234567');
+});
