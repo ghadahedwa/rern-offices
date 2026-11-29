@@ -260,6 +260,8 @@ it('opens the details row under its line, with the written texts and the items',
         ->assertSee(FieldVisit::STAFF['staff_survey_reviewer'])
         ->assertSee(__('home.fv_full_page'))
         ->assertSee(__('home.fv_visitor').':')
+        // النص المتروك يظهر بعنوانه فارغاً لا يختفي (م. محمد عبده)
+        ->assertSee(FieldVisit::TEXTS['unjustified_obstacles'])
         ->call('toggle', $visit->id)
         ->assertDontSee('تم توجيه رئيس الفرع');
 });
@@ -341,7 +343,11 @@ it('prints the PDF from the same scoped query, and forbids it without the permis
     expect(substr($response->getContent(), 0, 4))->toBe('%PDF')
         ->and($captured['total'])->toBe(1)
         ->and($captured['visits']->first()->office_id)->toBe($mine->id)
-        ->and($captured['summary']['choices']['cleanliness'])->toBe(['good' => 1]);
+        ->and($captured['summary']['choices']['cleanliness'])->toBe(['good' => 1])
+        // البند ١٥ في الملخّص: مجموع كل مسمّى على زيارات النطاق وحده
+        ->and($captured['summary']['staff']['staff_clerk'])->toBe(0)
+        // صفحة الزيارة تطبع النصوص الخمسة كلها — المتروك بعنوانه فارغاً
+        ->and(view('print.field-visits-pdf', $captured)->render())->toContain(FieldVisit::TEXTS['citizen_harm']);
 
     $this->actingAs(fvUser($mine->governorate, ['offices.index']))
         ->get(route('offices.field-visits.pdf'))->assertForbidden();

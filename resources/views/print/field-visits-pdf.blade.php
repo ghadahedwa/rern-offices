@@ -19,6 +19,7 @@
     .k { font-size: 9px; color: #888; }
     .v { font-size: 11px; font-weight: bold; color: #111; }
     .txt { font-size: 10px; color: #333; line-height: 1.6; margin-bottom: 6px; }
+    .txt.empty { border-bottom: 1px dotted #bbb; height: 14px; }
     .foot { text-align: center; color: #aaa; font-size: 9px; margin-top: 10px; }
 </style>
 </head>
@@ -48,20 +49,24 @@
 <div class="sec">{{ __('home.fv_summary') }}</div>
 <table class="t">
     <tr><th style="width:38%">{{ __('home.fv_item') }}</th><th style="width:62%">{{ __('home.fv_distribution') }}</th></tr>
-    @foreach($choices as $column => [$number, $label, $options])
+    {{-- بترتيب أرقام البنود (٤ … ١٦): الاختيارات + ١٣ المعاملات + ١٥ قوة المكتب --}}
+    @php
+        $tx = $summary['transactions'];
+        $rows = collect($choices)->map(fn ($c, $column) => [$c[0], $c[1], collect($c[2])
+                ->map(fn ($optionLabel, $value) => $optionLabel.' '.($summary['choices'][$column][$value] ?? 0))->implode(' · ')])
+            ->push([\App\Models\FieldVisit::DAILY_TRANSACTIONS[0], \App\Models\FieldVisit::DAILY_TRANSACTIONS[1],
+                __('home.fv_tx_sum').' '.number_format($tx['sum']).' · '.__('home.fv_tx_avg').' '.($tx['avg'] !== null ? number_format($tx['avg']) : '—')])
+            ->push([\App\Models\FieldVisit::STAFF_ITEM[0], \App\Models\FieldVisit::STAFF_ITEM[1],
+                __('home.fv_total').' '.number_format(array_sum($summary['staff'])).' — '.collect(\App\Models\FieldVisit::STAFF)
+                    ->map(fn ($label, $column) => $label.' '.$summary['staff'][$column])->implode(' · ')])
+            ->sortBy(0)->values();
+    @endphp
+    @foreach($rows as [$number, $label, $value])
         <tr class="{{ $loop->even ? 'alt' : '' }}">
             <td>{{ $number }}. {{ $label }}</td>
-            <td>
-                @foreach($options as $value => $optionLabel)
-                    {{ $optionLabel }} {{ $summary['choices'][$column][$value] ?? 0 }}@if(! $loop->last) · @endif
-                @endforeach
-            </td>
+            <td>{{ $value }}</td>
         </tr>
     @endforeach
-    <tr>
-        <td>{{ \App\Models\FieldVisit::DAILY_TRANSACTIONS[0] }}. {{ \App\Models\FieldVisit::DAILY_TRANSACTIONS[1] }}</td>
-        <td>{{ __('home.fv_tx_sum') }} {{ number_format($summary['transactions']['sum']) }} · {{ __('home.fv_tx_avg') }} {{ $summary['transactions']['avg'] !== null ? number_format($summary['transactions']['avg']) : '—' }}</td>
-    </tr>
 </table>
 
 <div class="sec">{{ __('home.fv_visits') }}</div>
@@ -125,11 +130,13 @@
         <tr><td><div class="k">{{ $choices['staffing_fit'][0] }}. {{ $choices['staffing_fit'][1] }}</div><div class="v">{{ $visit->choiceLabel('staffing_fit') }}</div></td><td></td></tr>
     </table>
 
-    {{-- النص الفارغ لا يُطبع --}}
+    {{-- النصوص الخمسة كلها — الفارغ يظهر بعنوانه وخانةٍ فارغة (طلب م. محمد عبده 2026-11-29: «لو اتسابت تطلع فاضية») --}}
     @foreach(\App\Models\FieldVisit::TEXTS as $column => $label)
+        <div class="sec">{{ $label }}</div>
         @if(filled($visit->{$column}))
-            <div class="sec">{{ $label }}</div>
             <div class="txt">{!! nl2br(e($visit->{$column})) !!}</div>
+        @else
+            <div class="txt empty">&nbsp;</div>
         @endif
     @endforeach
 @endforeach

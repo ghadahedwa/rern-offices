@@ -1,11 +1,6 @@
-{{-- صف تفاصيل الزيارة تحت سطرها (كصف التفاصيل في نتائج رأي المواطن): البنود بألوانها · قوة المكتب · ما كُتب من نصوص.
-     «الإجراءات المتخذة» أول النصوص — هي ما يُتابَع — والفارغ لا يظهر. والصفحة الكاملة للطباعة. --}}
-@php
-    $k = 'text-xs text-zinc-400 dark:text-zinc-500 mb-0.5';
-    $texts = collect(\App\Models\FieldVisit::TEXTS)
-        ->sortBy(fn ($label, $column) => $column === 'actions_taken' ? 0 : 1)
-        ->filter(fn ($label, $column) => filled($visit->{$column}));
-@endphp
+{{-- صف تفاصيل الزيارة تحت سطرها (كصف التفاصيل في نتائج رأي المواطن): البنود بألوانها · قوة المكتب · النصوص.
+     النصوص الخمسة كلها بترتيب الفورم، والفارغ يظهر فارغاً (طلب م. محمد عبده: «لو اتسابت تطلع فاضية»). --}}
+@php($k = 'text-xs text-zinc-400 dark:text-zinc-500 mb-0.5')
 
 <div class="rounded-lg border border-[#c9a847]/30 bg-white dark:bg-zinc-900 p-5 max-sm:p-3 shadow-sm space-y-5">
 
@@ -52,14 +47,12 @@
 
     <div>
         @include('livewire.offices.field-visits.section-head', ['title' => __('home.fv_sec_texts')])
-        @forelse($texts as $column => $label)
+        @foreach(\App\Models\FieldVisit::TEXTS as $column => $label)
             <div class="mb-3 last:mb-0">
                 <p class="{{ $k }}">{{ $label }}</p>
-                <p class="text-sm text-zinc-700 dark:text-zinc-200 whitespace-pre-line">{{ $visit->{$column} }}</p>
+                <p class="text-sm text-zinc-700 dark:text-zinc-200 whitespace-pre-line">{{ $visit->{$column} ?: '—' }}</p>
             </div>
-        @empty
-            <p class="text-sm text-zinc-400">{{ __('home.fv_no_texts') }}</p>
-        @endforelse
+        @endforeach
     </div>
 
     <div class="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 dark:border-zinc-800 pt-3">

@@ -94,7 +94,7 @@ class FieldVisitsQuery
      * ملخّص البنود لصفحة الـPDF الأولى: لكل بندٍ عددُ كل إجابة — ومجموع المعاملات اليومية ومتوسطها.
      * استعلامٌ مجمَّع لكل بند لا تحميل الصفوف.
      *
-     * @return array{choices: array<string, array<string, int>>, transactions: array{sum: int, avg: ?float, count: int}}
+     * @return array{choices: array<string, array<string, int>>, transactions: array{sum: int, avg: ?float, count: int}, staff: array<string, int>}
      */
     public function summary(?User $user): array
     {
@@ -113,9 +113,16 @@ class FieldVisitsQuery
             ->selectRaw('SUM(daily_transactions) as s, AVG(daily_transactions) as a, COUNT(*) as c')
             ->first();
 
+        // قوة المكتب: مجموع كل مسمّى على الزيارات — استعلامٌ واحد
+        $staffColumns = array_keys(FieldVisit::STAFF);
+        $staffRow = $this->query($user)
+            ->selectRaw(implode(', ', array_map(fn ($c) => "COALESCE(SUM($c), 0) as $c", $staffColumns)))
+            ->first();
+
         return [
             'choices'      => $choices,
             'transactions' => ['sum' => (int) $tx->s, 'avg' => $tx->c ? round((float) $tx->a) : null, 'count' => (int) $tx->c],
+            'staff'        => array_combine($staffColumns, array_map(fn ($c) => (int) $staffRow->{$c}, $staffColumns)),
         ];
     }
 
