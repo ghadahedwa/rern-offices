@@ -5,7 +5,6 @@ namespace App\Livewire\FieldVisit;
 use App\Models\FieldVisit;
 use App\Models\Governorate;
 use App\Models\Office;
-use App\Rules\EgyptianNationalId;
 use App\Support\ArabicText;
 use App\Support\FieldVisitLink;
 use App\Support\LocalTime;
@@ -36,8 +35,6 @@ class Form extends Component
     public string $website = '';
 
     public string $name = '';
-    public string $national_id = '';
-    public string $phone = '';
     public string $visited_on = '';
     public ?int $governorate_id = null;
     public ?int $office_id = null;
@@ -144,8 +141,6 @@ class Form extends Component
             'office_id'           => $office->id,
             'visited_on'          => $this->visited_on,
             'visitor_name'        => trim($this->name),
-            'visitor_national_id' => $this->national_id,
-            'visitor_phone'       => $this->phone,
             ...array_map(fn ($c) => $this->choices[$c], array_combine(array_keys(FieldVisit::CHOICES), array_keys(FieldVisit::CHOICES))),
             'daily_transactions'  => (int) $this->daily_transactions,
             ...array_map(fn ($c) => (int) $this->staff[$c], array_combine(array_keys(FieldVisit::STAFF), array_keys(FieldVisit::STAFF))),
@@ -168,8 +163,6 @@ class Form extends Component
     {
         $rules = [
             'name'               => ['required', 'string', 'max:100'],
-            'national_id'        => ['required', new EgyptianNationalId],
-            'phone'              => ['required', 'regex:/^01[0125]\d{8}$/'],
             'visited_on'         => ['required', 'date_format:Y-m-d', 'before_or_equal:'.$this->today(), 'after_or_equal:2026-01-01'],
             'governorate_id'     => ['required', 'exists:governorates,id'],
             // المقر داخل المحافظة المختارة — رقمٌ مدسوس من محافظةٍ أخرى يُرفض
@@ -194,8 +187,6 @@ class Form extends Component
     {
         $attributes = [
             'name'               => __('home.fv_name'),
-            'national_id'        => __('home.fv_national_id'),
-            'phone'              => __('home.fv_phone'),
             'visited_on'         => __('home.fv_visited_on'),
             'governorate_id'     => __('home.fv_governorate'),
             'office_id'          => __('home.fv_office'),

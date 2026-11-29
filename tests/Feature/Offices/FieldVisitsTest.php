@@ -3,7 +3,6 @@
 use App\Exports\FieldVisitsExport;
 use App\Livewire\FieldVisit\Form;
 use App\Livewire\Offices\FieldVisits;
-use App\Livewire\Offices\FieldVisitShow;
 use App\Models\FieldVisit;
 use App\Models\Governorate;
 use App\Models\Office;
@@ -50,8 +49,6 @@ function fvUser(Governorate $governorate, array $abilities = ['offices.field-vis
 function fvFill($component, Office $office)
 {
     $component->set('name', 'أحمد محمود')
-        ->set('national_id', '29001011234567')
-        ->set('phone', '01012345678')
         ->set('governorate_id', $office->governorate_id)
         ->set('office_id', $office->id)
         ->set('daily_transactions', '85');
@@ -73,8 +70,6 @@ function fvVisit(Office $office, array $attrs = []): FieldVisit
         'office_id'           => $office->id,
         'visited_on'          => '2026-11-20',
         'visitor_name'        => 'زائر',
-        'visitor_national_id' => '29001011234567',
-        'visitor_phone'       => '01012345678',
         'cleanliness'         => 'good',
         'service_level'       => 'good',
     ]);
@@ -101,9 +96,11 @@ it('saves a full report and derives the governorate from the office', function (
     $visit = FieldVisit::sole();
     expect($visit->office_id)->toBe($office->id)
         ->and($visit->governorate_id)->toBe($office->governorate_id)
-        ->and($visit->visitor_phone)->toBe('01012345678')
         ->and($visit->staff_clerk)->toBe(2)
-        ->and($visit->staffTotal())->toBe(14)
+        // المسمّيات الثمانية (م. محمد عبده): موثق ومراجع مساحي محفوظان، و٨ × ٢ = ١٦
+        ->and($visit->staff_notary)->toBe(2)
+        ->and($visit->staff_survey_reviewer)->toBe(2)
+        ->and($visit->staffTotal())->toBe(16)
         ->and($visit->actions_taken)->toBe('تم توجيه رئيس الفرع');
 });
 
@@ -136,9 +133,9 @@ it('requires every staff count and the identity', function () {
 
     fvFill(Livewire::test(Form::class, ['token' => fvToken()]), $office)
         ->set('staff.staff_worker', '')
-        ->set('national_id', '')
+        ->set('name', '')
         ->call('submit')
-        ->assertHasErrors(['staff.staff_worker', 'national_id']);
+        ->assertHasErrors(['staff.staff_worker', 'name']);
 });
 
 it('refuses to save once the link is stopped while the form is open', function () {
@@ -282,15 +279,20 @@ it('prints the PDF from the same scoped query, and forbids it without the permis
         ->get(route('offices.field-visits.pdf'))->assertForbidden();
 });
 
-it('exports the phone and national id as text, keeping the leading zero', function () {
+it('exports the visitor by name only, and a zero count as zero', function () {
     $office = Office::factory()->create();
-    fvVisit($office);
+    fvVisit($office, ['daily_transactions' => 0]);
 
     $file = tempnam(sys_get_temp_dir(), 'fv').'.xlsx';
     file_put_contents($file, Excel::raw(new FieldVisitsExport(new FieldVisitsQuery, fvAdmin()), ExcelFormat::XLSX));
     $sheet = IOFactory::load($file)->getSheet(0);
     @unlink($file);
 
-    expect($sheet->getCell('G2')->getValue())->toBe('01012345678')
-        ->and($sheet->getCell('F2')->getValue())->toBe('29001011234567');
+    $headings = $sheet->rangeToArray('A1:'.$sheet->getHighestColumn().'1')[0];
+    $dailyCol = array_search(FieldVisit::DAILY_TRANSACTIONS[1], $headings, true);
+
+    // لا رقم قومي ولا هاتف (طلب المستخدمة)، والصفر صفرٌ لا خانةٌ فارغة
+    expect($sheet->getCell('E2')->getValue())->toBe('زائر')
+        ->and($headings)->not->toContain('الرقم القومي')
+        ->and($sheet->getCell([$dailyCol + 1, 2])->getValue())->toBe(0);
 });

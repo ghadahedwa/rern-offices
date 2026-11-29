@@ -111,9 +111,7 @@
                             <p class="text-xs text-zinc-500 sm:hidden mt-0.5">{{ $visit->visitor_name }}</p>
                         </td>
                         <td class="px-3 py-3 max-sm:hidden">
-                            <p class="text-zinc-700 dark:text-zinc-200 truncate" title="{{ $visit->visitor_name }}">{{ $visit->visitor_name }}</p>
-                            <p class="text-xs text-zinc-400" dir="ltr" style="text-align:right">{{ $visit->visitor_phone }}</p>
-                        </td>
+                            <p class="text-zinc-700 dark:text-zinc-200 truncate" title="{{ $visit->visitor_name }}">{{ $visit->visitor_name }}</p>                        </td>
                         <td class="px-3 py-3 max-xl:hidden">@include('livewire.offices.field-visits.tone-pill', ['column' => 'structural'])</td>
                         <td class="px-3 py-3 max-md:hidden">@include('livewire.offices.field-visits.tone-pill', ['column' => 'service_level'])</td>
                         <td class="px-3 py-3 max-sm:px-2">

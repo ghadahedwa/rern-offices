@@ -29,8 +29,6 @@
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div><p class="{{ $k }}">{{ __('home.fv_visited_on') }}</p><p class="{{ $v }}" dir="ltr" style="text-align:right">{{ $visit->visited_on->format('Y-m-d') }}</p></div>
             <div><p class="{{ $k }}">{{ __('home.fv_name') }}</p><p class="{{ $v }}">{{ $visit->visitor_name }}</p></div>
-            <div><p class="{{ $k }}">{{ __('home.fv_national_id') }}</p><p class="{{ $v }}" dir="ltr" style="text-align:right">{{ $visit->visitor_national_id }}</p></div>
-            <div><p class="{{ $k }}">{{ __('home.fv_phone') }}</p><p class="{{ $v }}" dir="ltr" style="text-align:right">{{ $visit->visitor_phone }}</p></div>
             <div><p class="{{ $k }}">{{ __('home.fv_received_at') }}</p><p class="{{ $v }}">{{ \App\Support\LocalTime::stamp($visit->created_at) }}</p></div>
             <div><p class="{{ $k }}">{{ __('home.fv_ip') }}</p><p class="{{ $v }}" dir="ltr" style="text-align:right">{{ $visit->ip_address ?? '—' }}</p></div>
         </div>

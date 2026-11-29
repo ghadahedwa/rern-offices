@@ -58,14 +58,19 @@ class FieldVisit extends Model
     /** البند ١٤ «إجمالي قوة المكتب» — عددٌ لكل وظيفة */
     public const STAFF_ITEM = [14, 'إجمالي قوة المكتب'];
 
+    /**
+     * بالمسمّيات الوظيفية لا الدرجات وبترتيب رسالة العميل (م. محمد عبده 2026-11-29: «٨ بس»).
+     * الترتيب هنا ترتيب الفورم والعرض والـPDF والـExcel.
+     */
     public const STAFF = [
-        'staff_branch_head' => 'رئيس الفرع',
-        'staff_admin_dev'   => 'تنمية إدارية',
-        'staff_clerk'       => 'كاتب',
-        'staff_legal'       => 'باحث قانوني',
-        'staff_finance'     => 'تمويل ومحاسبة',
-        'staff_data_entry'  => 'مدخل بيانات',
-        'staff_worker'      => 'عامل',
+        'staff_branch_head'     => 'رئيس فرع',
+        'staff_notary'          => 'موثق',
+        'staff_finance'         => 'تمويل ومحاسبة',
+        'staff_admin_dev'       => 'باحث تنمية إدارية',
+        'staff_data_entry'      => 'مدخل بيانات',
+        'staff_worker'          => 'عامل',
+        'staff_clerk'           => 'كاتب',
+        'staff_survey_reviewer' => 'مراجع مساحي',
     ];
 
     /** النصوص الحرّة (اختيارية) */

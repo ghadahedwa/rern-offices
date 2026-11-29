@@ -93,10 +93,6 @@
     <table class="kv">
         <tr>
             <td><div class="k">{{ __('home.fv_name') }}</div><div class="v">{{ $visit->visitor_name }}</div></td>
-            <td><div class="k">{{ __('home.fv_phone') }}</div><div class="v">{{ $visit->visitor_phone }}</div></td>
-        </tr>
-        <tr>
-            <td><div class="k">{{ __('home.fv_national_id') }}</div><div class="v">{{ $visit->visitor_national_id }}</div></td>
             <td><div class="k">{{ __('home.fv_received_at') }}</div><div class="v">{{ \App\Support\LocalTime::stamp($visit->created_at) }}</div></td>
         </tr>
     </table>

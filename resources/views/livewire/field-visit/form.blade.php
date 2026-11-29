@@ -76,20 +76,6 @@
       <input type="text" class="inp" wire:model="name" autocomplete="name" />
       @error('name')<p class="err">{{ $message }}</p>@enderror
     </div>
-    <div class="grid2">
-      <div class="field">
-        <label>{{ __('home.fv_national_id') }} <span class="req">*</span></label>
-        <input type="text" inputmode="numeric" maxlength="14" class="inp" wire:model="national_id"
-               oninput="this.value = digitsOnly(this.value)" placeholder="{{ __('home.fv_national_id_ph') }}" />
-        @error('national_id')<p class="err">{{ $message }}</p>@enderror
-      </div>
-      <div class="field">
-        <label>{{ __('home.fv_phone') }} <span class="req">*</span></label>
-        <input type="tel" inputmode="numeric" maxlength="11" class="inp" wire:model="phone"
-               oninput="this.value = digitsOnly(this.value)" placeholder="01XXXXXXXXX" />
-        @error('phone')<p class="err">{{ $message }}</p>@enderror
-      </div>
-    </div>
     <div class="field">
       <label>{{ __('home.fv_visited_on') }} <span class="req">*</span></label>
       <input type="date" class="inp" wire:model="visited_on" max="{{ \App\Support\LocalTime::at(now())->format('Y-m-d') }}" />
