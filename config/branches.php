@@ -199,6 +199,7 @@ return [
             'system-dashboard',
             'system-freeze',
             'design-guide',
+            'portal-transactions.*',
             'users.*',
             'roles.*',
             // إعدادات المخازن (الأصناف والأنواع والوحدات — قوائم مرجعية). إدارة المخازن نفسها انتقلت لفرع المخازن.

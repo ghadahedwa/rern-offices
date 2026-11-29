@@ -383,6 +383,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ))->name('design-guide.file');
     });
 
+    // معاملات البوابة («المستندات المطلوبة» للمواطن) — سوبر أدمن وحده: ما يُكتب يقرؤه المواطنون في الجمهورية كلها
+    Route::middleware('role:super-admin')->group(function () {
+        Route::livewire('portal-transactions', \App\Livewire\PortalTransactions\Index::class)->name('portal-transactions.index');
+        Route::livewire('portal-transactions/create', \App\Livewire\PortalTransactions\Create::class)->name('portal-transactions.create');
+        Route::livewire('portal-transactions/{portalTransaction}/edit', \App\Livewire\PortalTransactions\Create::class)->name('portal-transactions.edit');
+    });
+
     // العطلات الرسمية — **سوبر أدمن وحده** (قرار العميل)، أضيق من contractors.settings:
     // ⚠️ القائمة قومية لا محلية، وعطلةٌ بتاريخ خاطئ تغيّر أيام العمل في تقارير المحافظات جميعاً.
     Route::middleware('role:super-admin')->group(function () {

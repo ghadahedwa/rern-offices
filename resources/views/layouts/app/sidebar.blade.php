@@ -465,6 +465,13 @@
                         {{ __('home.design_guide') }}
                     </flux:sidebar.item>
                     @endif
+
+                    {{-- معاملات البوابة — ⚠️ Route::has: الرابط في الـlayout يُطلب من كل صفحة --}}
+                    @if(Route::has('portal-transactions.index'))
+                    <flux:sidebar.item icon="document-text" :href="route('portal-transactions.index')" :current="request()->routeIs('portal-transactions.*')" wire:navigate>
+                        {{ __('home.pt_title') }}
+                    </flux:sidebar.item>
+                    @endif
                     @endif
 
                     {{-- إعدادات المخازن (الأصناف + الأنواع + الوحدات — إدارة المخازن نفسها انتقلت لفرع المخازن) — صلاحية warehouses.settings --}}
