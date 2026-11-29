@@ -207,6 +207,20 @@ it('prefills the items from the latest visit of the chosen office, whoever wrote
         ->assertSee('منى سعيد');
 });
 
+it('starts the staff counts as the eight titles (not an empty list) so the live total follows typing', function () {
+    $empty = array_fill_keys(array_keys(FieldVisit::STAFF), '');
+    $office = Office::factory()->create();
+
+    // `[]` يصل المتصفح مصفوفةً فلا يتابع الإجمالي ما يُكتب — فالمفاتيح الثمانية من البداية، وبعد مقرٍّ بلا زيارة، وبعد «تقرير لمقر آخر»
+    Livewire::test(Form::class, ['token' => fvToken()])
+        ->assertSet('staff', $empty)
+        ->set('governorate_id', $office->governorate_id)
+        ->set('office_id', $office->id)
+        ->assertSet('staff', $empty)
+        ->call('another')
+        ->assertSet('staff', $empty);
+});
+
 it('clears the prefilled answers when switching to an office never visited', function () {
     $visited = Office::factory()->create();
     $fresh   = Office::factory()->create(['governorate_id' => $visited->governorate_id]);

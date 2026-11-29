@@ -63,6 +63,16 @@ class Form extends Component
 
         $this->token = $token;
         $this->visited_on = $this->today();
+        $this->staff = $this->emptyStaff();
+    }
+
+    /**
+     * قوة المكتب بمفاتيحها الثمانية فارغة — لا مصفوفة فارغة: `[]` تصل المتصفح مصفوفةَ JS فلا يتابع
+     * Alpine المفاتيح التي تُضاف إليها بالكتابة، فيبقى الإجمالي صفراً (بلاغ المستخدمة 2026-11-29).
+     */
+    private function emptyStaff(): array
+    {
+        return array_fill_keys(array_keys(FieldVisit::STAFF), '');
     }
 
     /** «اليوم» بتوقيت القاهرة — `now()` بـUTC يعطي الأمس بين ١٢ و٣ فجراً */
@@ -106,7 +116,7 @@ class Form extends Component
             ->all();
 
         $this->choices            = $pick(array_keys(FieldVisit::CHOICES));
-        $this->staff              = $pick(array_keys(FieldVisit::STAFF));
+        $this->staff              = array_replace($this->emptyStaff(), $pick(array_keys(FieldVisit::STAFF)));
         $this->daily_transactions = $last?->daily_transactions === null ? '' : (string) $last->daily_transactions;
         $this->prefilledFrom      = $last ? ['date' => $last->visited_on->format('Y-m-d'), 'name' => $last->visitor_name] : null;
         $this->resetValidation();
@@ -189,7 +199,8 @@ class Form extends Component
     /** «تقرير لمقر آخر» — الهوية والمحافظة والتاريخ تبقى (المستشار يزور كذا مقر في اليوم) */
     public function another(): void
     {
-        $this->reset('office_id', 'officeSearch', 'choices', 'daily_transactions', 'staff', 'texts', 'submitted', 'prefilledFrom');
+        $this->reset('office_id', 'officeSearch', 'choices', 'daily_transactions', 'texts', 'submitted', 'prefilledFrom');
+        $this->staff = $this->emptyStaff();
         $this->resetValidation();
     }
 
