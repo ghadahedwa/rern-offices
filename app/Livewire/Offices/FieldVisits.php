@@ -213,7 +213,6 @@ class FieldVisits extends Component
             'manageLink'  => $manage,
             'linkUrl'     => $manage ? FieldVisitLink::url($user) : null,
             'linkActive'  => $manage ? FieldVisitLink::isActive() : null,
-            'linkQr'      => $manage ? FieldVisitLink::qrSvg(FieldVisitLink::url($user), 160) : null,
             'linkCount'   => $manage ? FieldVisit::count() : null,
         ]);
     }

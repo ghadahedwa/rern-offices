@@ -16,9 +16,8 @@
 
     {{-- ===== كارت الرابط — السوبر أدمن وحده ===== --}}
     @if($manageLink)
+        {{-- بلا صورة QR (طلب المستخدمة) — زرّ «تنزيل الـQR» لمن يطبعه --}}
         <div class="rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-sm p-5 flex flex-col sm:flex-row gap-5 sm:items-center">
-            <div class="w-32 h-32 shrink-0 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white p-1.5 [&_svg]:w-full [&_svg]:h-full max-sm:mx-auto">{!! $linkQr !!}</div>
-
             <div class="flex-1 min-w-0 space-y-2">
                 <div class="flex items-center gap-2">
                     <span class="font-semibold text-zinc-800 dark:text-zinc-100">{{ __('home.fv_link_title') }}</span>
