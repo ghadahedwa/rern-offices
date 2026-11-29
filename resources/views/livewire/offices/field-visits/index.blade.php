@@ -90,17 +90,20 @@
         <table class="w-full sm:table-fixed text-sm text-right">
             <thead class="bg-zinc-50 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 text-xs">
                 <tr>
-                    <th class="px-3 py-3 font-medium sm:w-[13%]">{{ __('home.fv_visited_on') }}</th>
-                    <th class="px-3 py-3 font-medium sm:w-[26%]">{{ __('home.fv_office') }}</th>
-                    <th class="px-3 py-3 font-medium w-[18%] max-sm:hidden">{{ __('home.fv_visitor') }}</th>
-                    <th class="px-3 py-3 font-medium w-[14%] max-xl:hidden">{{ \App\Models\FieldVisit::CHOICES['structural'][1] }}</th>
+                    <th class="px-3 py-3 font-medium sm:w-[12%]">{{ __('home.fv_visited_on') }}</th>
+                    <th class="px-3 py-3 font-medium sm:w-[25%]">{{ __('home.fv_office') }}</th>
+                    <th class="px-3 py-3 font-medium w-[16%] max-sm:hidden">{{ __('home.fv_visitor') }}</th>
+                    <th class="px-3 py-3 font-medium w-[13%] max-xl:hidden">{{ \App\Models\FieldVisit::CHOICES['structural'][1] }}</th>
                     <th class="px-3 py-3 font-medium w-[11%] max-md:hidden">{{ __('home.fv_service_short') }}</th>
-                    <th class="px-3 py-3 font-medium sm:w-[18%]"></th>
+                    <th class="px-3 py-3 font-medium sm:w-[8%]">{{ __('home.fv_details') }}</th>
+                    <th class="px-3 py-3 font-medium sm:w-[15%]"></th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-zinc-100 dark:divide-zinc-800">
                 @forelse($visits as $visit)
-                    <tr wire:key="fv-{{ $visit->id }}" class="hover:bg-zinc-50 dark:hover:bg-zinc-800/50 align-top">
+                    @php($open = $expanded === $visit->id)
+                    {{-- الصف المفتوح + صف تفاصيله كتلة واحدة: تظليل ذهبي بلا فاصل — كشاشات نتائج رأي المواطن --}}
+                    <tr wire:key="fv-{{ $visit->id }}" class="align-top transition {{ $open ? 'bg-[#c9a847]/10 dark:bg-[#c9a847]/15' : 'hover:bg-zinc-50 dark:hover:bg-zinc-800/50' }}">
                         <td class="px-3 py-3 max-sm:px-2 text-zinc-700 dark:text-zinc-200 whitespace-nowrap">
                             <span dir="ltr" class="inline-block">{{ $visit->visited_on->format('Y-m-d') }}</span>
                             <p class="text-xs text-zinc-400 max-sm:hidden">{{ __('home.fv_received') }} {{ \App\Support\LocalTime::time($visit->created_at) }}</p>
@@ -115,6 +118,15 @@
                         <td class="px-3 py-3 max-xl:hidden">@include('livewire.offices.field-visits.tone-pill', ['column' => 'structural'])</td>
                         <td class="px-3 py-3 max-md:hidden">@include('livewire.offices.field-visits.tone-pill', ['column' => 'service_level'])</td>
                         <td class="px-3 py-3 max-sm:px-2">
+                            <button type="button" wire:click="toggle({{ $visit->id }})" title="{{ __('home.fv_details') }}"
+                                    class="inline-flex items-center justify-center w-7 h-7 rounded-md border transition
+                                        {{ $open ? 'border-[#c9a847] bg-[#c9a847] text-white' : 'border-zinc-300 dark:border-zinc-600 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-700' }}">
+                                <svg class="w-4 h-4 transition-transform {{ $open ? 'rotate-180' : '' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                                </svg>
+                            </button>
+                        </td>
+                        <td class="px-3 py-3 max-sm:px-2">
                             <div class="flex items-center gap-1.5 max-sm:flex-col max-sm:items-stretch">
                                 <a href="{{ route('offices.field-visits.show', $visit) }}" wire:navigate
                                    class="text-center text-xs px-3 py-1 rounded-full bg-blue-50 text-blue-700 hover:bg-blue-100 dark:bg-blue-900/30 dark:text-blue-300 transition">{{ __('home.fv_open') }}</a>
@@ -125,9 +137,18 @@
                             </div>
                         </td>
                     </tr>
+
+                    @if($open)
+                        {{-- border-t-0!: يلغي فاصل divide-y فيلتحم بالصف الأعلى · border-b-2: يقفل الكتلة --}}
+                        <tr wire:key="fv-details-{{ $visit->id }}" class="bg-[#c9a847]/10 dark:bg-[#c9a847]/15 border-t-0! border-b-2 border-b-zinc-300 dark:border-b-zinc-600">
+                            <td colspan="7" class="px-4 max-sm:px-2 pt-0 pb-5">
+                                @include('livewire.offices.field-visits.details', ['visit' => $visit])
+                            </td>
+                        </tr>
+                    @endif
                 @empty
                     <tr>
-                        <td colspan="6" class="px-3 py-10 text-center text-sm text-zinc-400">
+                        <td colspan="7" class="px-3 py-10 text-center text-sm text-zinc-400">
                             @if($filtered)
                                 {{ __('home.fv_no_match') }}
                                 <button type="button" wire:click="resetFilters" class="block mx-auto mt-3 text-xs px-3 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-600 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800">{{ __('home.reset_filters') }}</button>

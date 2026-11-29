@@ -54,6 +54,14 @@ class FieldVisits extends Component
 
     public bool $confirmRegenerate = false;
 
+    /** الزيارة المفتوح صفّ تفاصيلها تحت سطرها — كشاشات نتائج رأي المواطن */
+    public ?int $expanded = null;
+
+    public function toggle(int $id): void
+    {
+        $this->expanded = $this->expanded === $id ? null : $id;
+    }
+
     public function mount(): void
     {
         abort_unless(FieldVisit::canView(auth()->user()), 403);
@@ -68,6 +76,7 @@ class FieldVisits extends Component
     {
         if (in_array($name, ['search', 'governorate', 'office', 'from', 'to'], true)) {
             $this->resetPage();
+            $this->expanded = null;
         }
     }
 

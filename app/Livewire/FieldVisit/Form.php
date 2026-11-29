@@ -53,6 +53,10 @@ class Form extends Component
 
     public bool $submitted = false;
 
+    /** آخر زيارة عُبّئ منها الفورم (تاريخها · القائم بها) لشريط «راجعها» — null إن لم يُعبَّأ */
+    #[Locked]
+    public ?array $prefilledFrom = null;
+
     public function mount(string $token): void
     {
         abort_unless(FieldVisitLink::accepts($token), 404);
@@ -76,6 +80,36 @@ class Form extends Component
     {
         $this->office_id = null;
         $this->officeSearch = '';
+        $this->prefillFromLastVisit();
+    }
+
+    public function updatedOfficeId(): void
+    {
+        $this->prefillFromLastVisit();
+    }
+
+    /**
+     * طلب العميل 2026-11-29: اختيار المقر يحمل **آخر حالة** من آخر تقرير عنه، أياً كان كاتبه — فيعدّل
+     * المفتش ما تغيّر وحده. البنود والمعاملات وقوة المكتب فقط؛ ⚠️ **النصوص لا تُنقل** (تخصّ زيارتها،
+     * ونقلها يكرّر كلاماً قديماً كأنه جديد) ولا الاسم ولا التاريخ.
+     * مقرٌّ بلا زيارة سابقة (أو لا مقر) يُفرغ ما عُبّئ من مقرٍّ قبله — لا تبقى إجابات مقرٍّ على غيره.
+     */
+    private function prefillFromLastVisit(): void
+    {
+        $last = $this->office_id
+            ? FieldVisit::where('office_id', $this->office_id)->orderByDesc('visited_on')->orderByDesc('id')->first()
+            : null;
+
+        $pick = fn (array $columns) => collect($columns)
+            ->mapWithKeys(fn ($c) => [$c => $last?->{$c} === null ? null : (string) $last->{$c}])
+            ->filter(fn ($v) => $v !== null)
+            ->all();
+
+        $this->choices            = $pick(array_keys(FieldVisit::CHOICES));
+        $this->staff              = $pick(array_keys(FieldVisit::STAFF));
+        $this->daily_transactions = $last?->daily_transactions === null ? '' : (string) $last->daily_transactions;
+        $this->prefilledFrom      = $last ? ['date' => $last->visited_on->format('Y-m-d'), 'name' => $last->visitor_name] : null;
+        $this->resetValidation();
     }
 
     #[Computed]
@@ -155,7 +189,7 @@ class Form extends Component
     /** «تقرير لمقر آخر» — الهوية والمحافظة والتاريخ تبقى (المستشار يزور كذا مقر في اليوم) */
     public function another(): void
     {
-        $this->reset('office_id', 'officeSearch', 'choices', 'daily_transactions', 'staff', 'texts', 'submitted');
+        $this->reset('office_id', 'officeSearch', 'choices', 'daily_transactions', 'staff', 'texts', 'submitted', 'prefilledFrom');
         $this->resetValidation();
     }
 

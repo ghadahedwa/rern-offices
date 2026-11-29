@@ -20,6 +20,9 @@
 .fv-staff input{width:54px;flex:none;text-align:center;padding:8px 6px}
 .fv-total{margin-top:10px;display:flex;justify-content:space-between;background:var(--accent-tint);border-radius:12px;
   padding:10px 14px;font-weight:700;color:var(--accent-strong)}
+.fv-prefill{margin-top:24px;font-size:13.5px;line-height:1.8;color:var(--ink);background:var(--accent-tint);
+  border:1px solid color-mix(in srgb,var(--accent) 40%,var(--line));border-radius:12px;padding:12px 15px}
+.fv-prefill b{color:var(--accent-strong)}
 .fv-closed{text-align:center;padding:34px 24px}
 .fv-closed h2{font-family:'Reem Kufi',sans-serif;font-size:20px;color:var(--ink)}
 .fv-closed p{margin-top:8px;font-size:13.5px;color:var(--ink-soft);line-height:1.8}
@@ -125,6 +128,13 @@
       @error('office_id')<p class="err">{{ $message }}</p>@enderror
     </div>
   </div>
+
+  {{-- عُبّئ من آخر زيارة للمقر — تنبيهٌ لئلا يُرسَل التقرير القديم كما هو بلا مراجعة --}}
+  @if($prefilledFrom)
+    <div class="fv-prefill" wire:key="fv-prefill-{{ $office_id }}">
+      {!! __('home.fv_prefilled', ['date' => '<b dir="ltr">'.e($prefilledFrom['date']).'</b>', 'name' => '<b>'.e($prefilledFrom['name']).'</b>']) !!}
+    </div>
+  @endif
 
   {{-- ===== البنود ===== --}}
   @foreach([

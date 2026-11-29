@@ -168,6 +168,40 @@ it('drops a honeypot submission silently', function () {
     expect(FieldVisit::count())->toBe(0);
 });
 
+it('prefills the items from the latest visit of the chosen office, whoever wrote it — not the texts, name or date', function () {
+    $office = Office::factory()->create();
+    fvVisit($office, ['visited_on' => '2026-11-10', 'visitor_name' => 'قديم', 'cleanliness' => 'bad']);
+    fvVisit($office, ['visited_on' => '2026-11-20', 'visitor_name' => 'منى سعيد', 'cleanliness' => 'average',
+        'daily_transactions' => 70, 'staff_notary' => 3, 'actions_taken' => 'نص زيارة سابقة']);
+
+    Livewire::test(Form::class, ['token' => fvToken()])
+        ->set('name', 'أحمد')
+        ->set('governorate_id', $office->governorate_id)
+        ->set('office_id', $office->id)
+        ->assertSet('choices.cleanliness', 'average')
+        ->assertSet('daily_transactions', '70')
+        ->assertSet('staff.staff_notary', '3')
+        ->assertSet('texts', [])
+        ->assertSet('name', 'أحمد')
+        ->assertSet('visited_on', \App\Support\LocalTime::at(now())->format('Y-m-d'))
+        ->assertSet('prefilledFrom', ['date' => '2026-11-20', 'name' => 'منى سعيد'])
+        ->assertSee('منى سعيد');
+});
+
+it('clears the prefilled answers when switching to an office never visited', function () {
+    $visited = Office::factory()->create();
+    $fresh   = Office::factory()->create(['governorate_id' => $visited->governorate_id]);
+    fvVisit($visited, ['cleanliness' => 'bad']);
+
+    Livewire::test(Form::class, ['token' => fvToken()])
+        ->set('governorate_id', $visited->governorate_id)
+        ->set('office_id', $visited->id)
+        ->assertSet('choices.cleanliness', 'bad')
+        ->set('office_id', $fresh->id)
+        ->assertSet('choices', [])
+        ->assertSet('prefilledFrom', null);
+});
+
 it('keeps the visitor and governorate for another office, clearing the answers', function () {
     $office = Office::factory()->create();
 
@@ -194,6 +228,21 @@ it('shows each user the visits of their governorates only', function () {
 
     $this->actingAs(fvAdmin())->get(route('offices.field-visits'))
         ->assertSee('مكتب داخل النطاق')->assertSee('مكتب خارج النطاق');
+});
+
+it('opens the details row under its line, with the written texts and the items', function () {
+    $office = Office::factory()->create();
+    $visit  = fvVisit($office, ['actions_taken' => 'تم توجيه رئيس الفرع', 'structural' => 'unsuitable']);
+
+    Livewire::actingAs(fvAdmin())->test(FieldVisits::class)
+        ->assertDontSee('تم توجيه رئيس الفرع')
+        ->call('toggle', $visit->id)
+        ->assertSee('تم توجيه رئيس الفرع')
+        ->assertSee(FieldVisit::STAFF['staff_survey_reviewer'])
+        ->assertSee(__('home.fv_full_page'))
+        ->assertSee(__('home.fv_visitor').':')
+        ->call('toggle', $visit->id)
+        ->assertDontSee('تم توجيه رئيس الفرع');
 });
 
 it('forbids the screen without the permission', function () {
