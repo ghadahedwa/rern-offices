@@ -39,6 +39,9 @@
             },
             options: {
                 responsive: true,
+                maintainAspectRatio: false,
+                {{-- بلا touchmove: السكرول بالإصبع فوق الرسم كان يُظهر التلميح الكبير فيغطّيه --}}
+                events: ['mousemove', 'mouseout', 'click'],
                 interaction: { mode: 'index', intersect: false },
                 plugins: {
                     legend: {
@@ -97,7 +100,8 @@
             }
         })
     ">
-        <canvas x-ref="barChart" style="max-height: 350px;"></canvas>
+        {{-- المقاس من CSS لا من Chart.js (نفس الشكل: الطول نصف العرض وحدّه 350) — مقاس الرسم المحسوب كان يتذبذب على الموبايل --}}
+        <div class="relative" style="aspect-ratio: 2 / 1; max-height: 350px;"><canvas x-ref="barChart"></canvas></div>
     </div>
 </div>
 @endif
