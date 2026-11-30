@@ -154,6 +154,6 @@ class Message extends Component
     public function render()
     {
         return view('livewire.feedback.message')
-            ->title(implode(' ', $this->config['title']));
+            ->title(trim(implode(' ', $this->config['title'])));
     }
 }

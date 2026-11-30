@@ -210,7 +210,7 @@ h1 .accent{color:var(--gold-dark)}
     <div class="group-head"><h2 id="group-report">أرسل لنا</h2></div>
     <div class="cards">
 
-    {{-- الإبلاغ عن مشكلة --}}
+    {{-- مشكلة --}}
     <a href="{{ route('feedback.message', 'problem') }}" wire:navigate class="card" style="--c:var(--problem);--tint:var(--problem-tint)">
       <div class="ic">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
@@ -218,7 +218,7 @@ h1 .accent{color:var(--gold-dark)}
         </svg>
       </div>
       <div class="body">
-        <h3>الإبلاغ عن مشكلة</h3>
+        <h3>مشكلة</h3>
         <p>التأخير أو تعطّل الخدمة أو أي مشكلة واجهتك داخل أحد المقرات.</p>
         <span class="go">ابدأ الآن
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
@@ -226,7 +226,7 @@ h1 .accent{color:var(--gold-dark)}
       </div>
     </a>
 
-    {{-- الإبلاغ عن سلوك غير لائق --}}
+    {{-- سلوك غير لائق --}}
     <a href="{{ route('feedback.message', 'behavior') }}" wire:navigate class="card" style="--c:var(--danger);--tint:var(--danger-tint)">
       <div class="ic">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
@@ -234,7 +234,7 @@ h1 .accent{color:var(--gold-dark)}
         </svg>
       </div>
       <div class="body">
-        <h3>الإبلاغ عن سلوك غير لائق</h3>
+        <h3>سلوك غير لائق</h3>
         <p>سوء المعاملة أو طلب مبالغ غير مستحقة أو الوساطة أو استغلال المواطنين أو أي مخالفة، مع إمكانية الإبلاغ بسرية.</p>
         <span class="go">ابدأ الآن
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
@@ -251,7 +251,7 @@ h1 .accent{color:var(--gold-dark)}
       </div>
       <div class="body">
         <h3>إشادة بمتميز</h3>
-        <p>سجّل رسالة شكر لموظف قدّم لك خدمة متميزة.</p>
+        <p>سجّل إشادة بموظف قدّم لك خدمة متميزة.</p>
         <span class="go">ابدأ الآن
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
         </span>

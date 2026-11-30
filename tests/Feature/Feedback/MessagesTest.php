@@ -45,7 +45,7 @@ it('تعرض الصفحة الرئيسية كارت شكر الموظف وتفت
         ->assertSee(route('feedback.message', 'thanks'))
         ->assertSee('إشادة بمتميز');
 
-    $this->get(route('feedback.message', 'thanks'))->assertOk()->assertSee('رسالة الشكر', false);
+    $this->get(route('feedback.message', 'thanks'))->assertOk()->assertSee('لكتابة الإشادة', false);
 });
 
 it('كل فورمات البوابة فيها رابط رجوع إلى الكروت', function (string $route, array $params) {
@@ -121,7 +121,7 @@ it('يحجب رسالة شكر ثانية لنفس المقر خلال الأس�
         'created_at' => now()->subDays(2),
     ]);
 
-    thanksForm($office)->assertSet('gateBlocked', true)->assertDontSee('إرسال رسالة الشكر');
+    thanksForm($office)->assertSet('gateBlocked', true)->assertDontSee('إرسال الإشادة');
 
     expect(FeedbackRejectedAttempt::sole()->type)->toBe('thanks');
 });
