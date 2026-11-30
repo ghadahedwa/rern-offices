@@ -1327,7 +1327,7 @@ return [
     'fr_type_rating'              => 'تقييم',
     'fr_type_suggestion'          => 'اقتراح',
     'fr_type_digital'             => 'الخدمات الإلكترونية',
-    'fr_type_thanks'              => 'شكر موظف',
+    'fr_type_thanks'              => 'إشادة بمتميز',
     'fr_type_needs'               => 'أصحاب الهمم',
     'fr_type_idea'                => 'فكرة تطوير',
     'fr_type_problem'             => 'إبلاغ عن مشكلة',
@@ -1340,7 +1340,7 @@ return [
     'fr_clear_filters'            => 'مسح الفلاتر',
     'fr_all_types_any'            => 'كل الأنواع',
     // رسائل المواطنين النصية (FeedbackMessage::TYPES) — اسم شاشة كل نوع
-    'fr_msg_thanks'               => 'شكر الموظفين',
+    'fr_msg_thanks'               => 'الإشادة بالمتميزين',
     'fr_msg_needs'                => 'احتياجات أصحاب الهمم',
     'fr_msg_idea'                 => 'أفكار التطوير',
     'fr_msg_problem'              => 'البلاغات عن مشكلات',

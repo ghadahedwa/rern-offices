@@ -43,7 +43,7 @@ it('تعرض الصفحة الرئيسية كارت شكر الموظف وتفت
     $this->get(route('feedback'))
         ->assertOk()
         ->assertSee(route('feedback.message', 'thanks'))
-        ->assertSee('شكر موظف أو الإشادة بمتميز');
+        ->assertSee('إشادة بمتميز');
 
     $this->get(route('feedback.message', 'thanks'))->assertOk()->assertSee('رسالة الشكر', false);
 });

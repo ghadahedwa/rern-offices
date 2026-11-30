@@ -205,9 +205,9 @@ h1 .accent{color:var(--gold-dark)}
   </section>
   @endif
 
-  {{-- ===== بلّغ واشكر ===== --}}
+  {{-- ===== أرسل لنا ===== --}}
   <section class="group" style="--n:3" aria-labelledby="group-report">
-    <div class="group-head"><h2 id="group-report">بلّغ واشكر</h2></div>
+    <div class="group-head"><h2 id="group-report">أرسل لنا</h2></div>
     <div class="cards">
 
     {{-- الإبلاغ عن مشكلة --}}
@@ -242,7 +242,7 @@ h1 .accent{color:var(--gold-dark)}
       </div>
     </a>
 
-    {{-- شكر موظف --}}
+    {{-- إشادة بمتميز --}}
     <a href="{{ route('feedback.message', 'thanks') }}" wire:navigate class="card" style="--c:var(--thanks);--tint:var(--thanks-tint)">
       <div class="ic">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
@@ -250,7 +250,7 @@ h1 .accent{color:var(--gold-dark)}
         </svg>
       </div>
       <div class="body">
-        <h3>شكر موظف أو الإشادة بمتميز</h3>
+        <h3>إشادة بمتميز</h3>
         <p>سجّل رسالة شكر لموظف قدّم لك خدمة متميزة.</p>
         <span class="go">ابدأ الآن
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
