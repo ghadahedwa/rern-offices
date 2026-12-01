@@ -187,11 +187,10 @@ it('drops a honeypot submission silently', function () {
     expect(FieldVisit::count())->toBe(0);
 });
 
-it('prefills the items from the latest visit of the chosen office, whoever wrote it — not the texts, name or date', function () {
+it('prefills the visit of the chosen office, whoever wrote it — with its texts, not the name or date', function () {
     $office = Office::factory()->create();
-    fvVisit($office, ['visited_on' => '2026-11-10', 'visitor_name' => 'قديم', 'cleanliness' => 'bad']);
     fvVisit($office, ['visited_on' => '2026-11-20', 'visitor_name' => 'منى سعيد', 'cleanliness' => 'average',
-        'daily_transactions' => 70, 'staff_notary' => 3, 'actions_taken' => 'نص زيارة سابقة']);
+        'daily_transactions' => 70, 'staff_notary' => 3, 'actions_taken' => 'نص الزيارة']);
 
     Livewire::test(Form::class, ['token' => fvToken()])
         ->set('name', 'أحمد')
@@ -200,11 +199,82 @@ it('prefills the items from the latest visit of the chosen office, whoever wrote
         ->assertSet('choices.cleanliness', 'average')
         ->assertSet('daily_transactions', '70')
         ->assertSet('staff.staff_notary', '3')
-        ->assertSet('texts', [])
+        // الإرسال يعدّل الزيارة نفسها — نصٌّ لا يُحمَّل يُمحى بالحفظ
+        ->assertSet('texts', ['actions_taken' => 'نص الزيارة'])
         ->assertSet('name', 'أحمد')
         ->assertSet('visited_on', \App\Support\LocalTime::at(now())->format('Y-m-d'))
         ->assertSet('prefilledFrom', ['date' => '2026-11-20', 'name' => 'منى سعيد'])
         ->assertSee('منى سعيد');
+});
+
+it('edits the visit of an office already visited instead of adding a second one', function () {
+    $office = Office::factory()->create();
+    $visit  = fvVisit($office, ['visited_on' => '2026-11-20', 'visitor_name' => 'منى', 'actions_taken' => 'نص الزيارة']);
+
+    fvFill(Livewire::test(Form::class, ['token' => fvToken()]), $office)
+        ->set('choices.cleanliness', 'bad')
+        ->call('submit')->assertHasNoErrors()->assertSet('submitted', true);
+
+    expect(FieldVisit::count())->toBe(1)
+        ->and($visit->fresh()->cleanliness)->toBe('bad')
+        ->and($visit->fresh()->visitor_name)->toBe('أحمد محمود');
+
+    // والقاعدة نفسها في الداتابيز: لا زيارة ثانية للمقر
+    expect(fn () => fvVisit($office))->toThrow(\Illuminate\Database\QueryException::class);
+});
+
+it('migrates the repeated visits away, keeping the latest of each office', function () {
+    $migration = require database_path('migrations/2026_12_01_000001_one_field_visit_per_office.php');
+    $migration->down();
+
+    $a = Office::factory()->create();
+    $b = Office::factory()->create();
+    fvVisit($a, ['visited_on' => '2026-11-30', 'visitor_name' => 'أول',
+        'actions_taken' => 'إجراء أول', 'citizen_harm' => 'ضرر أول', 'development_proposals' => 'مقترح قديم']);
+    fvVisit($a, ['visited_on' => '2026-11-30', 'visitor_name' => 'ثانٍ', 'actions_taken' => 'إجراء ثانٍ']);
+    $aLast = fvVisit($a, ['visited_on' => '2026-11-30', 'visitor_name' => 'تصحيح', 'development_proposals' => 'مقترح جديد']);
+    fvVisit($a, ['visited_on' => '2026-11-10', 'visitor_name' => 'أقدم وصل آخراً', 'booking_obstacles' => 'عائق']);
+    $bOnly = fvVisit($b);
+
+    $migration->up();
+
+    $kept = $aLast->fresh();
+    expect(FieldVisit::orderBy('id')->pluck('id')->all())->toBe([$aLast->id, $bOnly->id])
+        // نصوص التصحيح الفارغة تُؤخذ من أحدث نسخةٍ كتبتها، والمكتوب فيه لا يُمسّ
+        ->and($kept->actions_taken)->toBe('إجراء ثانٍ')
+        ->and($kept->citizen_harm)->toBe('ضرر أول')
+        ->and($kept->booking_obstacles)->toBe('عائق')
+        ->and($kept->development_proposals)->toBe('مقترح جديد')
+        ->and($kept->visitor_name)->toBe('تصحيح')
+        ->and($bOnly->fresh()->actions_taken)->toBeNull()
+        ->and(fn () => fvVisit($b))->toThrow(\Illuminate\Database\QueryException::class);
+});
+
+it('sorts by office and by visit date — and the PDF follows the screen order', function () {
+    $gov = Governorate::factory()->create();
+    $z = fvVisit(Office::factory()->create(['governorate_id' => $gov->id, 'name' => 'يوسف']), ['visited_on' => '2026-11-05']);
+    $a = fvVisit(Office::factory()->create(['governorate_id' => $gov->id, 'name' => 'أسيوط']), ['visited_on' => '2026-11-25']);
+    $m = fvVisit(Office::factory()->create(['governorate_id' => $gov->id, 'name' => 'منوف']), ['visited_on' => '2026-11-15']);
+
+    $ids = fn (array $input) => FieldVisitsQuery::fromInput($input)->ordered(fvAdmin())->pluck('id')->all();
+
+    expect($ids([]))->toBe([$a->id, $m->id, $z->id])                                  // الافتراضي: الأحدث أولاً
+        ->and($ids(['sort' => 'office']))->toBe([$a->id, $m->id, $z->id])
+        ->and($ids(['sort' => 'office', 'dir' => 'desc']))->toBe([$z->id, $m->id, $a->id])
+        ->and($ids(['sort' => 'visited']))->toBe([$z->id, $m->id, $a->id])
+        ->and($ids(['sort' => 'visitor_name; drop table users']))->toBe([$a->id, $m->id, $z->id]);
+
+    Livewire::actingAs(fvAdmin())->test(FieldVisits::class)
+        ->call('sort', 'office')->call('sort', 'office')
+        ->assertSet('sortBy', 'office')->assertSet('sortDir', 'desc')
+        ->assertViewHas('pdfUrl', fn ($url) => str_contains($url, 'sort=office') && str_contains($url, 'dir=desc'));
+
+    $captured = null;
+    View::composer('print.field-visits-pdf', function ($view) use (&$captured) {
+        $captured = $view->getData();
+    });
+    $this->actingAs(fvAdmin())->get(route('offices.field-visits.pdf', ['sort' => 'office', 'dir' => 'desc']))->assertOk();
+    expect($captured['visits']->pluck('id')->all())->toBe([$z->id, $m->id, $a->id]);
 });
 
 it('starts the staff counts as the eight titles (not an empty list) so the live total follows typing', function () {
@@ -326,10 +396,11 @@ it('deletes with the delete permission only, and never outside the scope', funct
 });
 
 it('filters by governorate and date range, including the end day', function () {
-    $a = Office::factory()->create();
-    $b = Office::factory()->create();
+    $a  = Office::factory()->create();
+    $a2 = Office::factory()->create(['governorate_id' => $a->governorate_id]);
+    $b  = Office::factory()->create();
     fvVisit($a, ['visited_on' => '2026-11-10']);
-    fvVisit($a, ['visited_on' => '2026-11-20']);
+    fvVisit($a2, ['visited_on' => '2026-11-20']);
     fvVisit($b, ['visited_on' => '2026-11-20']);
 
     $q = FieldVisitsQuery::fromInput(['gov' => (string) $a->governorate_id, 'from' => '2026-11-15', 'to' => '2026-11-20']);

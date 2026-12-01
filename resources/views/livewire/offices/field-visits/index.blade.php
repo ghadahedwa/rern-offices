@@ -90,8 +90,8 @@
         <table class="w-full sm:table-fixed text-sm text-right">
             <thead class="bg-zinc-50 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 text-xs">
                 <tr>
-                    <th class="px-3 py-3 font-medium sm:w-[12%]">{{ __('home.fv_visited_on') }}</th>
-                    <th class="px-3 py-3 font-medium sm:w-[25%]">{{ __('home.fv_office') }}</th>
+                    @include('livewire.partials.sortable-th', ['column' => 'visited', 'label' => __('home.fv_visited_on'), 'thClass' => 'sm:w-[12%]'])
+                    @include('livewire.partials.sortable-th', ['column' => 'office', 'label' => __('home.fv_office'), 'thClass' => 'sm:w-[25%]'])
                     <th class="px-3 py-3 font-medium w-[16%] max-sm:hidden">{{ __('home.fv_visitor') }}</th>
                     <th class="px-3 py-3 font-medium w-[13%] max-xl:hidden">{{ \App\Models\FieldVisit::CHOICES['structural'][1] }}</th>
                     <th class="px-3 py-3 font-medium w-[11%] max-md:hidden">{{ __('home.fv_service_short') }}</th>

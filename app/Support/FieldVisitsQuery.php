@@ -23,9 +23,20 @@ class FieldVisitsQuery
         public readonly ?int $officeId = null,
         public readonly ?string $from = null,
         public readonly ?string $to = null,
+        public readonly string $sort = '',
+        public readonly string $dir = 'asc',
     ) {}
 
-    /** @param  array<string, mixed>  $input  q · gov · office · from · to */
+    /** أعمدة الترتيب بالضغط (مفتاح الرابط ← العمود) — قائمةٌ بيضاء: المفتاح يصل من الرابط */
+    public static function sortable(): array
+    {
+        return [
+            'office'  => TableSort::related('offices', 'name', 'field_visits', 'office_id'),
+            'visited' => 'field_visits.visited_on',
+        ];
+    }
+
+    /** @param  array<string, mixed>  $input  q · gov · office · from · to · sort · dir */
     public static function fromInput(array $input): self
     {
         $id = fn ($v) => is_string($v) && ctype_digit($v) ? (int) $v : null;
@@ -42,6 +53,8 @@ class FieldVisitsQuery
             officeId: $id($input['office'] ?? null),
             from: $from,
             to: $to,
+            sort: is_string($input['sort'] ?? null) && array_key_exists($input['sort'], self::sortable()) ? $input['sort'] : '',
+            dir: ($input['dir'] ?? null) === 'desc' ? 'desc' : 'asc',
         );
     }
 
@@ -65,12 +78,21 @@ class FieldVisitsQuery
             });
     }
 
-    /** الأحدث أولاً — ثم وقت الوصول (زيارتان في اليوم نفسه) */
+    /** ترتيب الرابط (المقر · تاريخ الزيارة) أو الافتراضي: الأحدث أولاً — للشاشة والـPDF والـExcel معاً */
     public function ordered(?User $user): Builder
     {
-        return $this->query($user)
-            ->with(['office:id,name,type_id', 'office.officeType:id,name', 'governorate:id,name'])
-            ->orderByDesc('field_visits.visited_on')->orderByDesc('field_visits.id');
+        return TableSort::apply(
+            $this->query($user)->with(['office:id,name,type_id', 'office.officeType:id,name', 'governorate:id,name']),
+            $this->sort, $this->dir, self::sortable(),
+            fn (Builder $q) => self::defaultOrder($q),
+            'field_visits.id', 'desc',
+        );
+    }
+
+    /** الأحدث أولاً — ثم وقت الوصول */
+    public static function defaultOrder(Builder $query): Builder
+    {
+        return $query->orderByDesc('field_visits.visited_on')->orderByDesc('field_visits.id');
     }
 
     public function isFiltered(): bool
@@ -87,6 +109,8 @@ class FieldVisitsQuery
             'office' => $this->officeId,
             'from'   => $this->from,
             'to'     => $this->to,
+            'sort'   => $this->sort,
+            'dir'    => $this->sort !== '' && $this->dir === 'desc' ? 'desc' : null,
         ], fn ($v) => $v !== null && $v !== '');
     }
 

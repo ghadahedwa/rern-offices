@@ -5,6 +5,7 @@ namespace App\Livewire\Offices;
 use App\Exports\FieldVisitsExport;
 use App\Livewire\Concerns\RemembersListUrl;
 use App\Livewire\Concerns\WithPerPage;
+use App\Livewire\Concerns\WithTableSorting;
 use App\Models\FieldVisit;
 use App\Models\Governorate;
 use App\Models\Office;
@@ -13,6 +14,7 @@ use App\Support\FieldVisitLink;
 use App\Support\FieldVisitsQuery;
 use App\Support\OfficeScope;
 use Flux\Flux;
+use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
@@ -28,7 +30,7 @@ use Maatwebsite\Excel\Facades\Excel;
 #[Title('الزيارات الميدانية')]
 class FieldVisits extends Component
 {
-    use WithPagination, WithPerPage, RemembersListUrl;
+    use WithPagination, WithPerPage, WithTableSorting, RemembersListUrl;
 
     #[Url(as: 'q', except: '')]
     public string $search = '';
@@ -102,8 +104,19 @@ class FieldVisits extends Component
     {
         return FieldVisitsQuery::fromInput([
             'q' => $this->search, 'gov' => $this->governorate, 'office' => $this->office,
-            'from' => $this->from, 'to' => $this->to,
+            'from' => $this->from, 'to' => $this->to, 'sort' => $this->sortBy, 'dir' => $this->sortDir,
         ]);
+    }
+
+    /** الترتيب يطبّقه FieldVisitsQuery (فيصل للـPDF والـExcel) — هنا للدورة والرؤوس وحدها */
+    protected function sortableColumns(): array
+    {
+        return FieldVisitsQuery::sortable();
+    }
+
+    protected function defaultOrder(Builder $query): Builder
+    {
+        return FieldVisitsQuery::defaultOrder($query);
     }
 
     /** محافظات المستخدم (السوبر أدمن: الكل) — قائمة الفلتر لا تسرّب ما ليس له */

@@ -8,6 +8,7 @@ use App\Models\Office;
 use App\Support\ArabicText;
 use App\Support\FieldVisitLink;
 use App\Support\LocalTime;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
@@ -99,9 +100,9 @@ class Form extends Component
     }
 
     /**
-     * طلب العميل 2026-11-29: اختيار المقر يحمل **آخر حالة** من آخر تقرير عنه، أياً كان كاتبه — فيعدّل
-     * المفتش ما تغيّر وحده. البنود والمعاملات وقوة المكتب فقط؛ ⚠️ **النصوص لا تُنقل** (تخصّ زيارتها،
-     * ونقلها يكرّر كلاماً قديماً كأنه جديد) ولا الاسم ولا التاريخ.
+     * طلب العميل 2026-11-29: اختيار المقر يحمل **زيارته** (واحدةٌ للمقر)، أياً كان كاتبها — فيعدّل
+     * المفتش ما تغيّر وحده. البنود والمعاملات وقوة المكتب **والنصوص** (الإرسال يعدّل الزيارة نفسها،
+     * فنصٌّ لا يُحمَّل يُمحى بالحفظ)؛ لا الاسم ولا التاريخ.
      * مقرٌّ بلا زيارة سابقة (أو لا مقر) يُفرغ ما عُبّئ من مقرٍّ قبله — لا تبقى إجابات مقرٍّ على غيره.
      */
     private function prefillFromLastVisit(): void
@@ -116,6 +117,7 @@ class Form extends Component
             ->all();
 
         $this->choices            = $pick(array_keys(FieldVisit::CHOICES));
+        $this->texts              = $pick(array_keys(FieldVisit::TEXTS));
         $this->staff              = array_replace($this->emptyStaff(), $pick(array_keys(FieldVisit::STAFF)));
         $this->daily_transactions = $last?->daily_transactions === null ? '' : (string) $last->daily_transactions;
         $this->prefilledFrom      = $last ? ['date' => $last->visited_on->format('Y-m-d'), 'name' => $last->visitor_name] : null;
@@ -180,7 +182,20 @@ class Form extends Component
 
         $office = Office::findOrFail($this->office_id);
 
-        FieldVisit::create([
+        // زيارةٌ واحدة للمقر (قرار المستخدمة 2026-12-01): الإرسال لمقرٍّ له زيارة يعدّلها ولا يضيف ثانية —
+        // كانت التصحيحات تُرسَل زياراتٍ جديدة (٦٩ زيارة لـ٥٥ مقراً). والفهرس الفريد على office_id حارسُ التزامن.
+        DB::transaction(function () use ($office) {
+            $visit = FieldVisit::where('office_id', $office->id)->lockForUpdate()->first() ?? new FieldVisit;
+            $visit->fill($this->attributesFor($office))->save();
+        });
+
+        $this->submitted = true;
+    }
+
+    /** ما يُحفظ من الفورم — للزيارة الجديدة وللتعديل معاً */
+    private function attributesFor(Office $office): array
+    {
+        return [
             'governorate_id'      => $office->governorate_id,
             'office_id'           => $office->id,
             'visited_on'          => $this->visited_on,
@@ -191,9 +206,7 @@ class Form extends Component
             ...array_map(fn ($c) => trim($this->texts[$c] ?? '') ?: null, array_combine(array_keys(FieldVisit::TEXTS), array_keys(FieldVisit::TEXTS))),
             'ip_address'          => request()->ip(),
             'user_agent'          => mb_substr((string) request()->userAgent(), 0, 255),
-        ]);
-
-        $this->submitted = true;
+        ];
     }
 
     /** «تقرير لمقر آخر» — الهوية والمحافظة والتاريخ تبقى (المستشار يزور كذا مقر في اليوم) */
