@@ -2,11 +2,13 @@
 
 namespace App\Livewire\Offices;
 
+use App\Models\FieldVisit;
 use App\Models\Office;
 use App\Support\OfficeScope;
 use App\Support\OfficeVisitReports;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 
 #[Layout('layouts.app')]
@@ -14,6 +16,8 @@ use Livewire\Component;
 class Show extends Component
 {
     public Office $office;
+    // في الرابط: صفحة تعديل الزيارة الميدانية ترجع إلى تابها
+    #[Url(as: 'tab', except: 'basic')]
     public string $activeTab = 'basic';
     public bool $canEdit = false;
 
@@ -55,13 +59,14 @@ class Show extends Component
         ]);
     }
 
-    /** التابات: مفتاحها => عنوانها. تقريرا الزيارة صفحتان مستقلتان بزرّين في الرأس. */
+    /** التابات: مفتاحها => عنوانها. تقريرا الزيارة صفحتان مستقلتان بزرّين في الرأس، والزيارة الميدانية تابٌ رابع. */
     public function tabs(): array
     {
         return [
             'basic'    => __('home.step_1_label'),
             'services' => __('home.step_2_label'),
             'media'    => __('home.step_4_label'),
+            'field-visit' => __('home.fv_tab'),
         ];
     }
 
@@ -77,6 +82,11 @@ class Show extends Component
             'tabs'    => $tabs,
             // زرّ لكل تقريرٍ يملك المستخدم عرضه — الصفحة نفسها تحرس نفسها
             'reports' => OfficeVisitReports::viewable(auth()->user()),
+            // الزيارة الواحدة للمقر تُقرأ حين يُفتح تابها وحده
+            'fieldVisit'   => $this->activeTab === 'field-visit'
+                ? FieldVisit::where('office_id', $this->office->id)->with('updatedBy:id,name')->first()
+                : null,
+            'canEditVisit' => FieldVisit::canEditFor(auth()->user(), $this->office),
         ]);
     }
 }

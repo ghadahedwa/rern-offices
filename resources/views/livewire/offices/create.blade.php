@@ -116,6 +116,10 @@
             <div wire:key="office-step-media">
                 @include('livewire.offices.includes.create-step4')
             </div>
+        @elseif ($step === \App\Livewire\Offices\Create::STEP_FIELD_VISIT)
+            <div wire:key="office-step-field-visit">
+                @include('livewire.offices.includes.create-step-field-visit')
+            </div>
         @endif
     </div>
 

@@ -6,6 +6,7 @@ use App\Models\FieldVisit;
 use App\Models\Governorate;
 use App\Models\Office;
 use App\Support\ArabicText;
+use App\Support\FieldVisitFields;
 use App\Support\FieldVisitLink;
 use App\Support\LocalTime;
 use Illuminate\Support\Facades\DB;
@@ -73,7 +74,7 @@ class Form extends Component
      */
     private function emptyStaff(): array
     {
-        return array_fill_keys(array_keys(FieldVisit::STAFF), '');
+        return FieldVisitFields::emptyStaff();
     }
 
     /** «اليوم» بتوقيت القاهرة — `now()` بـUTC يعطي الأمس بين ١٢ و٣ فجراً */
@@ -111,15 +112,12 @@ class Form extends Component
             ? FieldVisit::where('office_id', $this->office_id)->orderByDesc('visited_on')->orderByDesc('id')->first()
             : null;
 
-        $pick = fn (array $columns) => collect($columns)
-            ->mapWithKeys(fn ($c) => [$c => $last?->{$c} === null ? null : (string) $last->{$c}])
-            ->filter(fn ($v) => $v !== null)
-            ->all();
+        $state = FieldVisitFields::stateOf($last);
 
-        $this->choices            = $pick(array_keys(FieldVisit::CHOICES));
-        $this->texts              = $pick(array_keys(FieldVisit::TEXTS));
-        $this->staff              = array_replace($this->emptyStaff(), $pick(array_keys(FieldVisit::STAFF)));
-        $this->daily_transactions = $last?->daily_transactions === null ? '' : (string) $last->daily_transactions;
+        $this->choices            = $state['choices'];
+        $this->texts              = $state['texts'];
+        $this->staff              = $state['staff'];
+        $this->daily_transactions = $state['daily_transactions'];
         $this->prefilledFrom      = $last ? ['date' => $last->visited_on->format('Y-m-d'), 'name' => $last->visitor_name] : null;
         $this->resetValidation();
     }
@@ -200,12 +198,12 @@ class Form extends Component
             'office_id'           => $office->id,
             'visited_on'          => $this->visited_on,
             'visitor_name'        => trim($this->name),
-            ...array_map(fn ($c) => $this->choices[$c], array_combine(array_keys(FieldVisit::CHOICES), array_keys(FieldVisit::CHOICES))),
-            'daily_transactions'  => (int) $this->daily_transactions,
-            ...array_map(fn ($c) => (int) $this->staff[$c], array_combine(array_keys(FieldVisit::STAFF), array_keys(FieldVisit::STAFF))),
-            ...array_map(fn ($c) => trim($this->texts[$c] ?? '') ?: null, array_combine(array_keys(FieldVisit::TEXTS), array_keys(FieldVisit::TEXTS))),
+            ...FieldVisitFields::values($this->choices, $this->daily_transactions, $this->staff, $this->texts),
             'ip_address'          => request()->ip(),
             'user_agent'          => mb_substr((string) request()->userAgent(), 0, 255),
+            // بلا حساب — سطر «آخر تعديل» في صفحة المقر يقول «من الرابط»
+            'updated_via'         => 'link',
+            'updated_by'          => null,
         ];
     }
 
@@ -225,20 +223,9 @@ class Form extends Component
             'governorate_id'     => ['required', 'exists:governorates,id'],
             // المقر داخل المحافظة المختارة — رقمٌ مدسوس من محافظةٍ أخرى يُرفض
             'office_id'          => ['required', Rule::exists('offices', 'id')->where('governorate_id', $this->governorate_id)],
-            'daily_transactions' => ['required', 'integer', 'min:0', 'max:100000'],
         ];
 
-        foreach (FieldVisit::CHOICES as $column => [, , $options]) {
-            $rules["choices.$column"] = ['required', Rule::in(array_keys($options))];
-        }
-        foreach (array_keys(FieldVisit::STAFF) as $column) {
-            $rules["staff.$column"] = ['required', 'integer', 'min:0', 'max:'.FieldVisit::MAX_STAFF];
-        }
-        foreach (array_keys(FieldVisit::TEXTS) as $column) {
-            $rules["texts.$column"] = ['nullable', 'string', 'max:3000'];
-        }
-
-        return $rules;
+        return $rules + FieldVisitFields::rules();
     }
 
     protected function validationAttributes(): array
@@ -248,20 +235,9 @@ class Form extends Component
             'visited_on'         => __('home.fv_visited_on'),
             'governorate_id'     => __('home.fv_governorate'),
             'office_id'          => __('home.fv_office'),
-            'daily_transactions' => FieldVisit::DAILY_TRANSACTIONS[1],
         ];
 
-        foreach (FieldVisit::CHOICES as $column => [, $label]) {
-            $attributes["choices.$column"] = $label;
-        }
-        foreach (FieldVisit::STAFF as $column => $label) {
-            $attributes["staff.$column"] = $label;
-        }
-        foreach (FieldVisit::TEXTS as $column => $label) {
-            $attributes["texts.$column"] = $label;
-        }
-
-        return $attributes;
+        return $attributes + FieldVisitFields::attributes();
     }
 
     public function render()

@@ -315,20 +315,21 @@ it('drops report tabs from the show page and shows a header button per viewable 
 
     $component = Livewire::actingAs($user)->test(Show::class, ['office' => $office]);
 
-    expect(array_keys($component->instance()->tabs()))->toBe(['basic', 'services', 'media']);
+    expect(array_keys($component->instance()->tabs()))->toBe(['basic', 'services', 'media', 'field-visit']);
     $component->assertSee(route('offices.visit-report', [$office->id, 'inspector']), false)
         ->assertDontSee(route('offices.visit-report', [$office->id, 'counselor']), false)
         ->assertDontSee('نص المفتش السري');
 });
 
-it('keeps the edit form to basic, services and media', function () {
+// الخطوة ٤ صارت «الزيارة الميدانية» (2026-12-02) — والرابط القديم بخطوة ٥ يُردّ للأولى
+it('keeps the edit form free of the visit reports', function () {
     $office = vrOffice();
     $user   = vrUser($office->governorate, ['offices.edit', 'offices.inspector-report.edit']);
 
-    $component = Livewire::withQueryParams(['step' => 4])
+    $component = Livewire::withQueryParams(['step' => 5])
         ->actingAs($user)->test(Create::class, ['office' => $office]);
 
-    expect(array_keys($component->instance()->steps()))->toBe([1, 2, 3]);
+    expect(array_keys($component->instance()->steps()))->toBe([1, 2, 3, Create::STEP_FIELD_VISIT]);
     $component->assertSet('step', Create::STEP_BASIC)
         ->assertDontSee('نص المفتش السري');
 });

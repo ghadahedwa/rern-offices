@@ -92,6 +92,9 @@
 
             @elseif($activeTab === 'media')
                 @include('livewire.offices.includes.show-tab-media')
+
+            @elseif($activeTab === 'field-visit')
+                @include('livewire.offices.includes.show-tab-field-visit')
             @endif
 
         </div>

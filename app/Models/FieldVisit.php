@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * البنود ومسمّياتها هنا **مصدرٌ واحد** يقرأ منه الفورم العام وشاشة النتائج والـPDF والـExcel
  * (بيانات لا واجهة، كـOffice::CLEANLINESS_RATINGS). الرقم = رقم البند في ورقة العميل.
  * ⚠️ مستقل عن تقريري المفتش والمستشار (OfficeVisitReports) — الدمج لاحقاً بقرار العميل.
+ * تُعدَّل من الرابط (FieldVisit\Form) ومن داخل النظام (خطوة في فورم المقر — Offices\Concerns\EditsFieldVisit)، و`updated_via` يقول من أين.
  */
 class FieldVisit extends Model
 {
@@ -114,6 +115,17 @@ class FieldVisit extends Model
         return (bool) $user?->hasRole('super-admin');
     }
 
+    /**
+     * إضافة زيارة المقر أو تعديلها من داخل النظام (تاب «الزيارة الميدانية») — لمن يعدّل المقر نفسه
+     * (قرار المستخدمة 2026-12-02) وفي نطاقه، والرابط موقوفاً أو مفتوحاً.
+     */
+    public static function canEditFor(?User $user, Office $office): bool
+    {
+        return (bool) $user
+            && ($user->hasRole('super-admin') || $user->can('offices.edit'))
+            && \App\Support\OfficeScope::allows($user, $office);
+    }
+
     /** هل تقع الزيارة في نطاق المستخدم؟ — زيارةٌ حُذف مقرها يراها السوبر أدمن وحده */
     public function inScopeOf(?User $user): bool
     {
@@ -136,6 +148,12 @@ class FieldVisit extends Model
     public function office(): BelongsTo
     {
         return $this->belongsTo(Office::class);
+    }
+
+    /** آخر مَن عدّل من داخل النظام — null لما جاء من الرابط */
+    public function updatedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'updated_by');
     }
 
     /** مسمّى إجابة بندٍ مخزَّنة — «—» لما لم يُجَب */
