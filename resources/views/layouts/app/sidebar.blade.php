@@ -107,6 +107,11 @@
                         {{ __('home.fv_title') }}
                     </flux:sidebar.item>
                     @endif
+                    @if(Route::has('offices.needs') && \App\Models\OfficeNeed::canView(auth()->user()))
+                    <flux:sidebar.item icon="clipboard-document-list" :href="route('offices.needs')" :current="request()->routeIs('offices.needs*')" wire:navigate>
+                        {{ __('home.nd_title') }}
+                    </flux:sidebar.item>
+                    @endif
                     @if(auth()->user()?->hasRole('super-admin') || auth()->user()?->can('vehicles.index'))
                     <flux:sidebar.item icon="truck" :href="route('vehicles.index')" :current="request()->routeIs('vehicles.*')" wire:navigate>
                         {{ __('home.vehicles_title') }}

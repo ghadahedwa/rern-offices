@@ -79,6 +79,8 @@ class PermissionGroups
         'offices.counselor-report.edit',
         'offices.field-visits.view',
         'offices.field-visits.delete',
+        'offices.needs.view',
+        'offices.needs.delete',
 
         'correspondence.index',
         'correspondence.view',

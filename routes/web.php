@@ -22,6 +22,11 @@ Route::livewire('field-visit/{token}', \App\Livewire\FieldVisit\Form::class)
     ->where('token', '[A-Za-z0-9]{'.\App\Support\FieldVisitLink::TOKEN_LENGTH.'}')
     ->name('field-visit.form');
 
+// احتياجات المقرات — استبيانٌ ثانٍ برابطه السرّي (OfficeNeedsLink)، على نمط البحث الميداني
+Route::livewire('office-needs/{token}', \App\Livewire\OfficeNeeds\Form::class)
+    ->where('token', '[A-Za-z0-9]{'.\App\Support\OfficeNeedsLink::TOKEN_LENGTH.'}')
+    ->name('office-needs.form');
+
 Route::middleware(['auth', 'verified'])->group(function () {
     //Route::view('dashboard', 'dashboard')->name('dashboard');
     Route::livewire('dashboard', \App\Livewire\Dashboard::class)->name('dashboard');
@@ -55,6 +60,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('field-visits/pdf', \App\Http\Controllers\FieldVisitsPdfController::class)->name('offices.field-visits.pdf');
     Route::livewire('field-visits/{fieldVisit}', \App\Livewire\Offices\FieldVisitShow::class)
         ->whereNumber('fieldVisit')->name('offices.field-visits.show');
+
+    // احتياجات المقرات — ما وصل من رابطها العام · الحارس في mount() والكنترولر (offices.needs.view)
+    Route::livewire('office-needs', \App\Livewire\Offices\OfficeNeeds::class)->name('offices.needs');
+    Route::get('office-needs-pdf', \App\Http\Controllers\OfficeNeedsPdfController::class)->name('offices.needs.pdf');
 
     // Vehicles — access controlled per-permission inside component mount()
     Route::livewire('vehicles', \App\Livewire\Vehicles\Index::class)->name('vehicles.index');

@@ -23,13 +23,16 @@ class FieldVisitLink
 
     public const TOKEN_LENGTH = 24;
 
+    /** راوت الفورم العام — رابط احتياجات المقرات (OfficeNeedsLink) يرثه بمفاتيحه وراوته */
+    public const ROUTE = 'field-visit.form';
+
     /** الرمز الحالي — يُنشأ أول مرة يطلبه السوبر أدمن */
     public static function token(?User $by = null): string
     {
-        $token = SystemSettings::get(self::KEY_TOKEN);
+        $token = SystemSettings::get(static::KEY_TOKEN);
 
         if (! $token) {
-            $token = self::regenerate($by);
+            $token = static::regenerate($by);
         }
 
         return $token;
@@ -38,33 +41,33 @@ class FieldVisitLink
     public static function isActive(): bool
     {
         // بلا قيمة = مفتوح: الرابط يُنشأ مفتوحاً، والإيقاف قرارٌ صريح
-        return SystemSettings::get(self::KEY_ACTIVE) !== '0';
+        return SystemSettings::get(static::KEY_ACTIVE) !== '0';
     }
 
     /** هل يفتح هذا الرمز الفورم الآن؟ المقارنة بزمنٍ ثابت (hash_equals) */
     public static function accepts(?string $token): bool
     {
-        $current = SystemSettings::get(self::KEY_TOKEN);
+        $current = SystemSettings::get(static::KEY_TOKEN);
 
         return $current && is_string($token) && hash_equals($current, $token);
     }
 
     public static function setActive(bool $active, User $by): void
     {
-        SystemSettings::put(self::KEY_ACTIVE, $active ? '1' : '0', $by);
+        SystemSettings::put(static::KEY_ACTIVE, $active ? '1' : '0', $by);
     }
 
     public static function regenerate(?User $by): string
     {
-        $token = Str::random(self::TOKEN_LENGTH);
-        SystemSettings::put(self::KEY_TOKEN, $token, $by);
+        $token = Str::random(static::TOKEN_LENGTH);
+        SystemSettings::put(static::KEY_TOKEN, $token, $by);
 
         return $token;
     }
 
     public static function url(?User $by = null): string
     {
-        return route('field-visit.form', self::token($by));
+        return route(static::ROUTE, static::token($by));
     }
 
     /** الـQR بصيغة SVG — يُعرض في الشاشة ويُنزَّل للطباعة */

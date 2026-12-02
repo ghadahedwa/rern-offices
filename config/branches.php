@@ -45,6 +45,9 @@ return [
             // البحث الميداني — صاحبه وحده يدخل الفرع ليصل إلى الزيارات من المنيو
             'offices.field-visits.view',
             'offices.field-visits.delete',
+            // احتياجات المقرات — صاحبها وحده يدخل الفرع ليصل إلى شاشتها من المنيو
+            'offices.needs.view',
+            'offices.needs.delete',
             'vehicles.index',
             'vehicles.export',
             'claims.index',
