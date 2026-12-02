@@ -180,3 +180,16 @@ it('re-checks the scope on save — governorate removed while the form is open',
     $component->call('save')->assertForbidden();
     expect(FieldVisit::count())->toBe(0);
 });
+
+it('filters the offices list to the field-visited ones', function () {
+    $visited = Office::factory()->create(['name' => 'مقر تمت زيارته']);
+    $other   = Office::factory()->create(['name' => 'مقر لم يزر', 'governorate_id' => $visited->governorate_id]);
+    fvVisit($visited);
+
+    Livewire::actingAs(fvAdmin())->withQueryParams(['fv' => 1])->test(\App\Livewire\Offices\Index::class)
+        ->assertSet('field_visited', true)
+        ->assertSee('مقر تمت زيارته')
+        ->assertDontSee('مقر لم يزر')
+        ->set('field_visited', false)
+        ->assertSee('مقر لم يزر');
+});

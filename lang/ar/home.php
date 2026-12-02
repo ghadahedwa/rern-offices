@@ -2343,6 +2343,7 @@ return [
     'fv_details'               => 'التفاصيل',
     'fv_full_page'             => 'الصفحة الكاملة',
     'fv_tab'                   => 'الزيارة الميدانية',
+    'fv_visited_filter'        => 'تمت زيارته ميدانياً',
     'fv_last_update'           => 'آخر تعديل',
     'fv_via_link'              => 'من الرابط',
     'fv_via_app'               => ':name — من داخل النظام',

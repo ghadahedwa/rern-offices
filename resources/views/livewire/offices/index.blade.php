@@ -71,6 +71,18 @@
                 @endif
             </button>
 
+            <button wire:click="$toggle('field_visited')"
+                class="inline-flex items-center gap-2 text-sm px-4 py-2 rounded-lg border transition
+                    {{ $field_visited
+                        ? 'bg-[#c9a847] border-[#c9a847] text-white shadow-sm'
+                        : 'bg-white border-zinc-300 text-zinc-600 dark:bg-zinc-800 dark:border-zinc-600 dark:text-zinc-400 hover:border-[#c9a847] hover:text-[#b8962e]' }}">
+                <flux:icon.map-pin variant="outline" class="w-4 h-4" />
+                {{ __('home.fv_visited_filter') }}
+                @if($field_visited)
+                    <span class="w-2 h-2 rounded-full bg-white"></span>
+                @endif
+            </button>
+
             <button wire:click="$toggle('public_only')"
                 class="inline-flex items-center gap-2 text-sm px-4 py-2 rounded-lg border transition
                     {{ $public_only

@@ -56,6 +56,10 @@ class Index extends Component
     #[Url]
     public bool $is_vip = false;
 
+    /** المقرات التي لها زيارة ميدانية (toggle مثل VIP — طلب المستخدمة 2026-12-02) */
+    #[Url(as: 'fv')]
+    public bool $field_visited = false;
+
     /** لوحة البحث المتقدم — مقفولة افتراضياً، خياراتها لا تُحمَّل إلا عند فتحها */
     public bool $showAdvanced = false;
 
@@ -174,6 +178,7 @@ class Index extends Component
     public function updatingLocationDescriptionId(): void { $this->resetPage(); }
     public function updatingPublicOnly(): void { $this->resetPage(); }
     public function updatingNeedsVisit(): void { $this->resetPage(); }
+    public function updatingFieldVisited(): void { $this->resetPage(); }
     public function updatingWorkSystemId(): void { $this->resetPage(); }
     public function updatingWorkingHoursId(): void { $this->resetPage(); }
     public function updatingWorkingDays(): void { $this->resetPage(); }
@@ -245,6 +250,7 @@ class Index extends Component
                 ->orWhere('visited_at', '<', now()->subMonths(6))
             ))
             ->when($this->is_vip, fn($q) => $q->where('is_vip', true))
+            ->when($this->field_visited, fn($q) => $q->whereIn('offices.id', \App\Models\FieldVisit::select('office_id')))
             // ── فلاتر البحث المتقدم ──
             ->when($this->work_system_id, fn($q) => $q->where('work_system_id', $this->work_system_id))
             ->when($this->working_hours_id, fn($q) => $q->where('working_hours_id', $this->working_hours_id))
