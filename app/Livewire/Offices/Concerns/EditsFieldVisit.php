@@ -39,15 +39,32 @@ trait EditsFieldVisit
         return LocalTime::at(now())->format('Y-m-d');
     }
 
-    /** يُعبّئ الخطوة بزيارة المقر (أو فارغة) — القائم بالزيارة يبدأ باسم المستخدم، والتاريخ تاريخ الزيارة أو اليوم */
+    /** الزيارة المحفوظة كما تُعرض فوق الخطوة (تاريخها · القائم بها · آخر تعديل) — null بلا زيارة */
+    #[Locked]
+    public ?array $visitSaved = null;
+
+    /**
+     * يُعبّئ الخطوة بزيارة المقر — القائم بالزيارة وتاريخها **كما حُفظا** (طلب المستخدمة 2026-12-02: كان
+     * الاسم يُستبدل باسم مَن فتح الفورم)، وبلا زيارة: اسم المستخدم واليوم.
+     */
     protected function loadVisit(): void
     {
-        $saved = FieldVisit::where('office_id', $this->office_id)->first();
+        $saved = FieldVisit::where('office_id', $this->office_id)->with('updatedBy:id,name')->first();
 
         $this->visit = [
-            'name'       => auth()->user()->name,
+            'name'       => $saved?->visitor_name ?? auth()->user()->name,
             'visited_on' => $saved?->visited_on->format('Y-m-d') ?? $this->visitToday(),
         ] + FieldVisitFields::stateOf($saved);
+
+        $this->visitSaved = $saved ? [
+            'date'    => $saved->visited_on->format('Y-m-d'),
+            'name'    => $saved->visitor_name,
+            'via'     => $saved->updated_via === 'app'
+                ? __('home.fv_via_app', ['name' => $saved->updatedBy?->name ?? '—'])
+                : __('home.fv_via_link'),
+            'at_date' => LocalTime::date($saved->updated_at),
+            'at_time' => LocalTime::time($saved->updated_at),
+        ] : null;
 
         $this->visitLoaded = $this->visitFingerprint();
         $this->resetValidation();

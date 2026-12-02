@@ -144,9 +144,13 @@ it('requires completing the items once filling starts', function () {
 
 it('edits the single visit loaded with its values, and the link edits it back', function () {
     $office = Office::factory()->create();
-    fvVisit($office, ['visited_on' => '2026-11-20', 'development_proposals' => 'نص قديم', 'daily_transactions' => 70]);
+    fvVisit($office, ['visited_on' => '2026-11-20', 'visitor_name' => 'أحمد محمود', 'development_proposals' => 'نص قديم', 'daily_transactions' => 70]);
 
+    // القائم بالزيارة كما حُفظ لا اسم مَن فتح الفورم، وسطر الزيارة المحفوظة فوق الخطوة
     $component = fvWizard(fvUser($office->governorate, ['offices.edit']), $office)
+        ->assertSet('visit.name', 'أحمد محمود')
+        ->assertSee(__('home.fv_last_update'))
+        ->assertSee(__('home.fv_via_link'))
         ->assertSet('visit.visited_on', '2026-11-20')
         ->assertSet('visit.texts.development_proposals', 'نص قديم')
         ->assertSet('visit.daily_transactions', '70');

@@ -5,6 +5,18 @@
 
 <div class="space-y-8">
 
+    {{-- الزيارة المحفوظة كما في تاب العرض — مَن قام بها ومتى وآخر تعديل (الزيارة واحدة وآخر تقرير يكتب فوق السابق) --}}
+    @if ($visitSaved)
+        <div class="flex flex-wrap gap-x-6 gap-y-1 rounded-lg bg-zinc-50 dark:bg-zinc-800/60 px-4 py-3 text-sm">
+            <span><span class="text-zinc-400">{{ __('home.fv_visited_on') }}:</span> <b class="text-zinc-800 dark:text-zinc-100" dir="ltr">{{ $visitSaved['date'] }}</b></span>
+            <span><span class="text-zinc-400">{{ __('home.fv_visitor') }}:</span> <b class="text-zinc-800 dark:text-zinc-100">{{ $visitSaved['name'] }}</b></span>
+            <span class="text-zinc-400">{{ __('home.fv_last_update') }}:
+                <b class="text-zinc-600 dark:text-zinc-300">{{ $visitSaved['via'] }}</b>
+                · <span dir="ltr" class="inline-block">{{ $visitSaved['at_date'] }}</span> {{ $visitSaved['at_time'] }}
+            </span>
+        </div>
+    @endif
+
     @if ($errors->any())
         <div class="rounded-lg border border-red-200 bg-red-50 dark:bg-red-900/20 dark:border-red-800 px-4 py-3 text-sm text-red-700 dark:text-red-400">
             <p class="font-medium">{{ __('home.fv_fix_errors') }}</p>
