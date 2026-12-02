@@ -80,7 +80,8 @@ class FieldVisit extends Model
 
     /** النصوص الحرّة (اختيارية) */
     public const TEXTS = [
-        'development_proposals' => 'مقترحات التطوير',
+        // كانت «مقترحات التطوير» — ضمّت إليها المستخدمة احتياجات المقر 2026-12-02 (بديل خانة تقرير المفتش)
+        'development_proposals' => 'مقترحات التطوير واحتياجات المقر',
         'citizen_harm'          => 'رصد أي تلاعب بشأن الإضرار بالمواطنين',
         'booking_obstacles'     => 'معوقات الحجز الإلكتروني',
         'unjustified_obstacles' => 'معوقات غير مبررة',
