@@ -416,6 +416,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::livewire('surveys/create', \App\Livewire\Surveys\Builder::class)->name('surveys.create');
     Route::livewire('surveys/{survey}/edit', \App\Livewire\Surveys\Builder::class)->whereNumber('survey')->name('surveys.edit');
     Route::livewire('surveys/{survey}/fill', \App\Livewire\Surveys\Fill::class)->whereNumber('survey')->name('surveys.fill');
+    // «استبيانات مطلوبة منك» لكل داخل — ⚠️ الاسم خارج نمط 'surveys.*' (فرع إدارة النظام) فيبقى المستخدم في فرعه
+    Route::livewire('my-surveys', \App\Livewire\Surveys\Mine::class)->name('my-surveys');
     // الردود — الحارس Survey::canViewResponses في mount والتصدير والكنترولر
     Route::livewire('surveys/{survey}/responses', \App\Livewire\Surveys\Responses::class)->whereNumber('survey')->name('surveys.responses');
     Route::get('surveys/{survey}/responses/pdf', \App\Http\Controllers\SurveyResponsesPdfController::class)->whereNumber('survey')->name('surveys.responses.pdf');

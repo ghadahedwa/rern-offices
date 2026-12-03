@@ -77,13 +77,16 @@
     </div>
     <h2>{{ $preview ? __('home.sv_fill_preview_ok') : __('home.sv_fill_thanks') }}</h2>
     <p>{{ $preview ? __('home.sv_fill_preview_ok_text') : __('home.sv_fill_thanks_text') }}</p>
-    @if($preview || $survey->dedupe !== 'device')
-      <div class="actions">
+    <div class="actions">
+      @if($preview || $survey->dedupe !== 'device')
         <button type="button" wire:click="another" class="also" style="cursor:pointer">
           {{ $survey->dedupe === 'office' ? __('home.sv_fill_another_office') : __('home.sv_fill_another') }}
         </button>
-      </div>
-    @endif
+      @endif
+      @if(! $public && ! $preview)
+        <a href="{{ route('my-surveys') }}" class="back">{{ __('home.sv_back_to_mine') }}</a>
+      @endif
+    </div>
   </div>
 
 @elseif($this->alreadySubmitted())

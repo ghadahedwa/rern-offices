@@ -128,6 +128,23 @@
                     <p class="text-xs text-zinc-500 mt-1">{{ __('home.sv_audience_hint_'.$audience) }}</p>
                 </div>
 
+                @if($audience === 'internal')
+                    <div>
+                        <label class="{{ $lbl }}">{{ __('home.sv_f_fillers') }}</label>
+                        <p class="text-xs text-zinc-500 mb-2">{{ __('home.sv_f_fillers_hint') }}</p>
+                        <div class="grid grid-cols-2 gap-1.5 max-h-48 overflow-y-auto">
+                            @forelse($this->roles as $role)
+                                <label class="flex items-center gap-2 text-sm text-zinc-700 dark:text-zinc-300" wire:key="sv-filler-{{ $role->id }}">
+                                    <input type="checkbox" wire:model="fillerRoleIds" value="{{ $role->id }}" class="rounded border-zinc-300 text-[#c9a847] focus:ring-[#c9a847]" />
+                                    <span class="truncate" title="{{ $role->name }}">{{ $role->name }}</span>
+                                </label>
+                            @empty
+                                <p class="text-xs text-zinc-400 col-span-2">—</p>
+                            @endforelse
+                        </div>
+                    </div>
+                @endif
+
                 <div>
                     <label class="{{ $lbl }}">{{ __('home.sv_f_dedupe') }}</label>
                     <div class="grid grid-cols-3 gap-2">

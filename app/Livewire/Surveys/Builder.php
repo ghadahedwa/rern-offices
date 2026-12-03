@@ -45,6 +45,9 @@ class Builder extends Component
     /** @var list<int|string> الأدوار التي ترى الردود */
     public array $roleIds = [];
 
+    /** @var list<int|string> الأدوار التي يُطلب منها ملء الاستبيان الداخلي — الفارغ = الكل */
+    public array $fillerRoleIds = [];
+
     /**
      * @var list<array{uid: string, id: ?int, type: string, label: string, help: string, required: bool,
      *                  options: list<array{key: string, label: string}>, min: string, max: string}>
@@ -75,6 +78,7 @@ class Builder extends Component
         $this->dedupe      = $survey->dedupe;
         $this->asks_office = $survey->asks_office;
         $this->roleIds     = $survey->roles()->pluck('roles.id')->map(fn ($id) => (string) $id)->all();
+        $this->fillerRoleIds = $survey->fillerRoles()->pluck('roles.id')->map(fn ($id) => (string) $id)->all();
 
         foreach ($survey->questions as $question) {
             $this->questions[] = [
@@ -344,6 +348,8 @@ class Builder extends Component
             'asks_office'            => ['boolean'],
             'roleIds'                => ['array'],
             'roleIds.*'              => [Rule::exists('roles', 'id')->whereNot('name', 'super-admin')],
+            'fillerRoleIds'          => ['array'],
+            'fillerRoleIds.*'        => [Rule::exists('roles', 'id')->whereNot('name', 'super-admin')],
             'questions'              => ['array', 'max:'.self::MAX_QUESTIONS],
             'questions.*.type'       => ['required', Rule::in(QuestionTypes::keys())],
             'questions.*.label'      => ['required', 'string', 'max:500'],
@@ -418,6 +424,8 @@ class Builder extends Component
             abort_unless($survey->isDraft(), 403);
 
             $survey->roles()->sync(array_map('intval', $this->roleIds));
+            // «مَن يملأ» للداخلي وحده — العام يملؤه حامل الرابط، فلا تبقى أدوارٌ لا معنى لها
+            $survey->fillerRoles()->sync($this->audience === Survey::AUDIENCE_INTERNAL ? array_map('intval', $this->fillerRoleIds) : []);
 
             $keptIds = [];
             foreach (array_values($this->questions) as $position => $question) {

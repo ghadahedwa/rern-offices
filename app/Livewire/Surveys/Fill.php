@@ -72,9 +72,13 @@ class Fill extends Component
         } else {
             abort_unless($survey?->exists && Auth::check(), 404);
             $manager = Survey::canManage(Auth::user());
-            // الداخلي المنشور لكل داخل · والمسودّة والعام عبر هذا الرابط معاينةٌ للمدير وحده
+            // الداخلي لمن وُجِّه إليه (canFill — أدوار «مَن يملأ») · والمسودّة والعام عبر هذا الرابط،
+            // والداخلي لمديرٍ لم يُوجَّه إليه: معاينةٌ للمدير وحده
             if ($survey->isPublic() || $survey->isDraft()) {
                 abort_unless($manager, 404);
+                $this->preview = true;
+            } elseif (! $survey->canFill(Auth::user())) {
+                abort_unless($manager, 403);
                 $this->preview = true;
             }
         }
@@ -236,6 +240,13 @@ class Fill extends Component
             return;
         }
 
+        // ⚠️ يُعاد الفحص: دورٌ سُحب أو أدوار «مَن يملأ» تغيّرت والصفحة مفتوحة
+        if (! $this->public && ! $this->preview && ! $this->survey->canFill(Auth::user())) {
+            $this->addError('form', __('home.sv_fill_not_for_you'));
+
+            return;
+        }
+
         if ($this->alreadySubmitted()) {
             $this->addError('form', __('home.sv_fill_already'));
 
@@ -390,7 +401,12 @@ class Fill extends Component
     {
         return view('livewire.surveys.fill')
             ->layout('components.layouts.feedback', [
-                'brandUrl' => $this->public ? route('surveys.public', $this->survey->token) : route('surveys.fill', $this->survey),
+                // الداخلي يرجع شعاره إلى «استبيانات مطلوبة منك» (والمعاينة إلى صفحة البناء)
+                'brandUrl' => match (true) {
+                    $this->public  => route('surveys.public', $this->survey->token),
+                    $this->preview => route('surveys.edit', $this->survey),
+                    default        => route('my-surveys'),
+                },
                 'title'    => $this->survey->title,
             ]);
     }

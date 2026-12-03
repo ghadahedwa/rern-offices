@@ -107,9 +107,68 @@ class Survey extends Model
         return $this->hasMany(SurveyResponse::class);
     }
 
+    /** الأدوار التي ترى الردود */
     public function roles(): BelongsToMany
     {
         return $this->belongsToMany(Role::class, 'survey_role');
+    }
+
+    /** الأدوار التي يُطلب منها ملء الاستبيان الداخلي — الفارغ = كل مستخدمي النظام */
+    public function fillerRoles(): BelongsToMany
+    {
+        return $this->belongsToMany(Role::class, 'survey_filler_role');
+    }
+
+    /**
+     * هل الاستبيان الداخلي موجَّهٌ لهذا المستخدم؟ (منشوراً كان أو مغلقاً — المغلق يُعرض «انتهى الاستقبال»)
+     * ⚠️ المصدر الواحد لصفحة التعبئة وصفحة «استبيانات مطلوبة منك» وأيقونة الشريط.
+     */
+    public function canFill(?User $user): bool
+    {
+        if (! $user || $this->isPublic() || $this->isDraft()) {
+            return false;
+        }
+
+        $roleIds = $this->fillerRoles()->pluck('roles.id');
+
+        return $roleIds->isEmpty() || $user->roles()->whereIn('roles.id', $roleIds)->exists();
+    }
+
+    /** الاستبيانات الداخلية **المنشورة** الموجَّهة للمستخدم — نفس قاعدة canFill استعلاماً */
+    public function scopeFillableBy(Builder $query, ?User $user): Builder
+    {
+        if (! $user) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        $userRoles = $user->roles()->pluck('roles.id');
+
+        return $query->where('status', self::STATUS_PUBLISHED)
+            ->where('audience', self::AUDIENCE_INTERNAL)
+            ->where(fn ($q) => $q->doesntHave('fillerRoles')
+                ->orWhereHas('fillerRoles', fn ($r) => $r->whereIn('roles.id', $userRoles)));
+    }
+
+    /**
+     * عدد ما ينتظر المستخدم: الاستبيانات الموجَّهة له التي لم يرسل فيها رداً بعد.
+     * ⚠️ يُقرأ في الشريط العلوي مع كل صفحة — استعلامٌ واحد يُحفظ للطلب.
+     */
+    public static function pendingCountFor(?User $user): int
+    {
+        if (! $user) {
+            return 0;
+        }
+
+        // once(): للطلب الواحد، ويُفرَّغ بين الاختبارات (static يبقى فيُرجع رقم مستخدمٍ سابق بالمعرّف نفسه)
+        return once(fn () => self::fillableBy($user)
+            ->whereDoesntHave('responses', fn ($q) => $q->where('user_id', $user->id))
+            ->count());
+    }
+
+    /** هل للمستخدم أي استبيانٍ موجَّه (لإظهار الأيقونة أصلاً)؟ */
+    public static function hasFillableFor(?User $user): bool
+    {
+        return $user ? once(fn () => self::fillableBy($user)->exists()) : false;
     }
 
     public function creator(): BelongsTo
@@ -183,6 +242,7 @@ class Survey extends Model
                 'created_by'     => $by->id,
             ]);
             $copy->roles()->sync($this->roles()->pluck('roles.id'));
+            $copy->fillerRoles()->sync($this->fillerRoles()->pluck('roles.id'));
 
             $map = [];
             foreach ($this->questions as $question) {
