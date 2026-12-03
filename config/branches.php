@@ -254,6 +254,7 @@ return [
             'correspondence.settings',
             'contractors.settings',
             'surveys.manage',
+            'surveys.responses',
         ],
     ],
 

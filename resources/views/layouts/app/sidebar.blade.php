@@ -485,7 +485,7 @@
                     @endif
 
                     {{-- منشئ الاستبيانات — ⚠️ Route::has: الرابط في الـlayout يُطلب من كل صفحة --}}
-                    @if(Route::has('surveys.index') && \App\Models\Survey::canManage(auth()->user()))
+                    @if(Route::has('surveys.index') && \App\Models\Survey::canOpenList(auth()->user()))
                     <flux:sidebar.item icon="clipboard-document-list" :href="route('surveys.index')" :current="request()->routeIs('surveys.*')" wire:navigate>
                         {{ __('home.sv_title') }}
                     </flux:sidebar.item>

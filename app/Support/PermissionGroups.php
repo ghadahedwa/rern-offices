@@ -144,6 +144,14 @@ class PermissionGroups
         'home.branch_contractors',
     ];
 
+    /**
+     * صلاحياتٌ بعينها نطاقها محافظة وعنوانها ليس كذلك — ردود الاستبيانات تحت «إدارة النظام»
+     * (حيث `offices.settings` بلا نطاق)، لكن صاحبها يرى ردود مقرات محافظاته وحدها.
+     */
+    public const GOVERNORATE_PERMISSIONS = [
+        'surveys.responses',
+    ];
+
     /** العنوان الذي يستلزم اختيار طرف ومسمّى وظيفي (نطاقه جهة). */
     public const ENTITY_BRANCH = 'home.branch_correspondence';
 
@@ -211,7 +219,7 @@ class PermissionGroups
             }
         }
 
-        return false;
+        return (bool) array_intersect($names, self::GOVERNORATE_PERMISSIONS);
     }
 
     /** هل يستلزم هذا الدور اختيار طرف ومسمّى وظيفي؟ */

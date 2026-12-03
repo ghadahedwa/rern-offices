@@ -59,6 +59,44 @@ class Survey extends Model
         return (bool) $user && ($user->hasRole('super-admin') || $user->can(self::MANAGE_PERMISSION));
     }
 
+    /** يدخل شاشة الاستبيانات أصلاً؟ — المدير يبني، وصاحب الردود يطالع ما أُسند لأدواره */
+    public static function canOpenList(?User $user): bool
+    {
+        return self::canManage($user) || (bool) $user?->can(self::RESPONSES_PERMISSION);
+    }
+
+    /**
+     * يرى ردود هذا الاستبيان؟ السوبر أدمن دائماً · وغيره بصلاحية `surveys.responses` **و**دورٍ من أدوار
+     * الاستبيان (`survey_role`). والمسودّة لا ردود لها. ونطاق المحافظات يُطبَّق فوق هذا (SurveyResponsesQuery).
+     */
+    public function canViewResponses(?User $user): bool
+    {
+        if (! $user || $this->isDraft()) {
+            return false;
+        }
+        if ($user->hasRole('super-admin')) {
+            return true;
+        }
+
+        return $user->can(self::RESPONSES_PERMISSION)
+            && $this->roles()->whereIn('roles.id', $user->roles()->pluck('roles.id'))->exists();
+    }
+
+    /** الاستبيانات التي يرى المستخدم ردودها — نفس قاعدة canViewResponses استعلاماً (للقائمة) */
+    public function scopeResponsesViewableBy(Builder $query, ?User $user): Builder
+    {
+        $query->where('status', '!=', self::STATUS_DRAFT);
+
+        if ($user?->hasRole('super-admin')) {
+            return $query;
+        }
+        if (! $user?->can(self::RESPONSES_PERMISSION)) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        return $query->whereHas('roles', fn ($q) => $q->whereIn('roles.id', $user->roles()->pluck('roles.id')));
+    }
+
     public function questions(): HasMany
     {
         return $this->hasMany(SurveyQuestion::class)->orderBy('position')->orderBy('id');

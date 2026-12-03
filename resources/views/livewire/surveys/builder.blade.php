@@ -43,6 +43,12 @@
                     {{ __('home.sv_publish') }}
                 </button>
             @else
+                @if($survey->canViewResponses(auth()->user()))
+                    <a href="{{ route('surveys.responses', $survey) }}" wire:navigate
+                       class="border border-[#c9a847] text-[#c9a847] hover:bg-[#c9a847]/10 text-sm font-semibold rounded-lg px-4 py-2 transition">
+                        {{ __('home.sv_responses_btn') }} ({{ \App\Support\Surveys\SurveyResponsesQuery::fromInput($survey, [])->query(auth()->user())->count() }})
+                    </a>
+                @endif
                 <button type="button" wire:click="newCopy"
                         class="border border-[#c9a847] text-[#c9a847] hover:bg-[#c9a847]/10 text-sm font-semibold rounded-lg px-4 py-2 transition">
                     {{ __('home.sv_new_copy') }}

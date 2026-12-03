@@ -4,6 +4,7 @@ namespace App\Livewire\Surveys;
 
 use App\Models\Survey;
 use App\Support\ArabicText;
+use App\Support\Surveys\SurveyResponsesQuery;
 use Flux\Flux;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
@@ -32,7 +33,8 @@ class Index extends Component
 
     public function mount(): void
     {
-        $this->guard();
+        // المدير يبني، وصاحب الردود يطالع استبيانات أدواره — والإجراءات (نسخ · حذف) للمدير وحده بـguard()
+        abort_unless(Survey::canOpenList(Auth::user()), 403);
     }
 
     /** الحارس في كل إجراء لا في `mount` وحدها — النداء يصل في طلب مستقل */
@@ -91,7 +93,12 @@ class Index extends Component
 
     public function render()
     {
+        $user    = Auth::user();
+        $manager = Survey::canManage($user);
+
         $surveys = Survey::query()
+            // غير المدير يرى ما أُسند لأدواره وحده
+            ->when(! $manager, fn ($q) => $q->responsesViewableBy($user))
             ->withCount(['questions', 'responses'])
             ->withMax('responses', 'created_at')
             ->when($this->search, fn ($q) => $q->whereRaw(
@@ -102,6 +109,14 @@ class Index extends Component
             ->latest('id')
             ->paginate(25);
 
-        return view('livewire.surveys.index', ['surveys' => $surveys]);
+        // ⚠️ العدد للسوبر أدمن كما هو، ولغيره بنطاقه (SurveyResponsesQuery) — العدد الكلّي يكشف ردود محافظاتٍ ليست له
+        if (! $user->hasRole('super-admin')) {
+            $surveys->getCollection()->each(function (Survey $survey) use ($user) {
+                $survey->responses_count = $survey->isDraft() ? 0
+                    : SurveyResponsesQuery::fromInput($survey, [])->query($user)->count();
+            });
+        }
+
+        return view('livewire.surveys.index', ['surveys' => $surveys, 'manager' => $manager]);
     }
 }

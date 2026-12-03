@@ -2558,4 +2558,22 @@ return [
     'sv_no_office_match'       => 'لا مقرات مطابقة',
     'sv_scale_low'             => '0 = أقل درجة',
     'sv_scale_high'            => '10 = أعلى درجة',
+
+    // ── منشئ الاستبيانات (المرحلة ب: الردود والتصدير) ──
+    'sv_responses_btn'         => 'الردود',
+    'sv_responses_title'       => 'الردود',
+    'sv_responses_count'       => 'عدد الردود: :n',
+    'sv_responses_search_ph'   => 'بحث في الإجابات أو المقر أو اسم المستخدم...',
+    'sv_responses_empty'       => 'لم يصل أي رد بعد.',
+    'sv_responses_no_match'    => 'لا ردود مطابقة للفلاتر المختارة.',
+    'sv_col_number'            => 'رقم الرد',
+    'sv_col_date'              => 'التاريخ',
+    'sv_col_filler'            => 'المستخدم',
+    'sv_col_answered'          => 'الإجابات',
+    'sv_col_question'          => 'السؤال',
+    'sv_col_answer'            => 'الإجابة',
+    'sv_edited_on'             => 'عُدِّل',
+    'sv_data_sheet'            => 'البيانات',
+    'sv_n_of'                  => ':n من :max',
+    'sv_pdf_truncated'         => 'يعرض التقرير أحدث :max رد من :total — للكل استخدم Excel.',
 ];

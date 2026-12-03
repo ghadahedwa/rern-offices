@@ -6,6 +6,7 @@
             <h1 class="text-2xl font-semibold text-zinc-800 dark:text-zinc-100">{{ __('home.sv_title') }}</h1>
             <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1">{{ __('home.sv_subtitle') }}</p>
         </div>
+        @if($manager)
         <a href="{{ route('surveys.create') }}" wire:navigate
            class="inline-flex items-center gap-2 bg-[#c9a847] hover:bg-[#b8962e] text-white text-sm font-medium px-4 py-2 rounded-lg transition shrink-0">
             <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -13,6 +14,7 @@
             </svg>
             {{ __('home.sv_add') }}
         </a>
+        @endif
     </div>
 
     <input wire:model.live.debounce.300ms="search" type="text"
@@ -55,11 +57,20 @@
                         <td class="px-4 py-3 text-zinc-500 max-sm:hidden"><span dir="ltr">{{ $last ? \App\Support\LocalTime::date($last) : '—' }}</span></td>
                         <td class="px-4 py-3">
                             <div class="flex max-sm:flex-col max-sm:items-stretch items-center gap-1.5 flex-wrap">
+                                @if($survey->canViewResponses(auth()->user()))
+                                    <a href="{{ route('surveys.responses', $survey) }}" wire:navigate
+                                       class="text-center text-xs px-2.5 py-1 rounded-full bg-[#c9a847]/15 text-[#8a6f1f] hover:bg-[#c9a847]/25 dark:text-[#e0c56a] transition">
+                                        {{ __('home.sv_responses_btn') }}
+                                    </a>
+                                @endif
+                                @if($manager)
                                 <a href="{{ route('surveys.edit', $survey) }}" wire:navigate
                                    class="text-center text-xs px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 hover:bg-blue-100 dark:bg-blue-900/30 dark:text-blue-300 transition">
                                     {{ $survey->isDraft() ? __('home.edit') : __('home.sv_open') }}
                                 </a>
-                                @unless($survey->isDraft())
+                                @endif
+                                @if(! $manager)
+                                @elseif(! $survey->isDraft())
                                     <button type="button" wire:click="duplicate({{ $survey->id }})"
                                             class="text-xs px-2.5 py-1 rounded-full bg-zinc-200 text-zinc-700 hover:bg-zinc-300 dark:bg-zinc-700 dark:text-zinc-200 transition">
                                         {{ __('home.sv_new_copy') }}
@@ -69,7 +80,7 @@
                                             class="text-xs px-2.5 py-1 rounded-full bg-red-50 text-red-700 hover:bg-red-100 dark:bg-red-900/30 dark:text-red-300 transition">
                                         {{ __('home.delete') }}
                                     </button>
-                                @endunless
+                                @endif
                             </div>
                         </td>
                     </tr>
