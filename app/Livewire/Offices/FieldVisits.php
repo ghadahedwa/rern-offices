@@ -16,6 +16,7 @@ use App\Support\OfficeScope;
 use Flux\Flux;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -157,11 +158,18 @@ class FieldVisits extends Component
         abort_unless(FieldVisit::canManageLink(auth()->user()), 403);
     }
 
+    /** كارت البوابة غيّر حالة لينك استبيانٍ — يُعاد رسم كارت لينك الشاشة */
+    #[On('survey-links-changed')]
+    public function refreshLinks(): void
+    {
+    }
+
     public function toggleLink(): void
     {
         $this->guardLink();
         FieldVisitLink::setActive(! FieldVisitLink::isActive(), auth()->user());
         Flux::toast(FieldVisitLink::isActive() ? __('home.fv_link_opened') : __('home.fv_link_stopped'));
+        $this->dispatch('survey-links-changed');
     }
 
     public function regenerateLink(): void

@@ -2,6 +2,7 @@
 
 namespace App\Livewire\OfficeNeeds;
 
+use App\Livewire\OfficesPortal\Concerns\JoinsOfficesPortal;
 use App\Models\Governorate;
 use App\Models\Office;
 use App\Models\OfficeNeed;
@@ -9,6 +10,7 @@ use App\Support\ArabicDigits;
 use App\Support\ArabicText;
 use App\Support\LocalTime;
 use App\Support\OfficeNeedsLink;
+use App\Support\OfficesPortal;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
@@ -27,6 +29,8 @@ use Livewire\Component;
 #[Layout('components.layouts.feedback')]
 class Form extends Component
 {
+    use JoinsOfficesPortal;
+
     /** محاولات الإرسال لكل IP في الساعة — صمّامٌ ضد العبث (فرق الشبكة الواحدة تتشارك IP) */
     public const IP_MAX_PER_HOUR = 40;
 
@@ -67,6 +71,17 @@ class Form extends Component
         $this->token = $token;
         $this->reported_on = $this->today();
         $this->fillFrom(null);
+        $this->resumeFromPortal();
+    }
+
+    protected function portalSurvey(): string
+    {
+        return 'office-needs';
+    }
+
+    protected function portalOther(): string
+    {
+        return 'field-visit';
     }
 
     /** «اليوم» بتوقيت القاهرة — `now()` بـUTC يعطي الأمس بين ١٢ و٣ فجراً */
@@ -255,7 +270,7 @@ class Form extends Component
     public function render()
     {
         return view('livewire.office-needs.form')
-            ->layoutData(['brandUrl' => route('office-needs.form', $this->token)])
+            ->layoutData(['brandUrl' => OfficesPortal::url() ?? route('office-needs.form', $this->token)])
             ->title(__('home.nd_form_title'));
     }
 }

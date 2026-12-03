@@ -24,6 +24,8 @@
 <main class="fb-main">
 <div class="fb-wrap">
 
+  @include('livewire.offices-portal.back-link')
+
   <div class="fb-hero">
     <div class="eyebrow">{{ __('home.nd_eyebrow') }}</div>
     <h1>{{ __('home.nd_form_title') }}</h1>
@@ -43,9 +45,7 @@
     </div>
     <h2>{{ __('home.nd_thanks_title') }}</h2>
     <p>{{ __('home.nd_thanks_text') }}</p>
-    <div class="actions">
-      <button type="button" wire:click="another" class="also" style="cursor:pointer">{{ __('home.nd_another') }}</button>
-    </div>
+    @include('livewire.offices-portal.thanks-actions', ['otherLabel' => __('home.op_go_field_visit'), 'anotherLabel' => __('home.nd_another')])
   </div>
 
 @else
