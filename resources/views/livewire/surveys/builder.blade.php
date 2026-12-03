@@ -1,0 +1,313 @@
+@php
+    use App\Support\Surveys\QuestionTypes;
+    $survey   = $this->survey;
+    $editable = $this->isEditable();
+    $inp = 'w-full border border-zinc-300 dark:border-zinc-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#c9a847] disabled:bg-zinc-50 disabled:text-zinc-500 dark:disabled:bg-zinc-800/60';
+    $lbl = 'block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1';
+    // زرّ اختيارٍ ظاهر (قطعة ٤ في دليل التصميم): ذهبيّ حين يكون مختاراً
+    $seg = fn (bool $on) => 'rounded-lg px-2 py-2 text-sm text-center transition border '.($on
+        ? 'border-2 border-[#c9a847] bg-[#c9a847]/10 text-zinc-800 dark:text-zinc-100 font-semibold'
+        : 'border-zinc-300 dark:border-zinc-600 text-zinc-600 dark:text-zinc-300 hover:border-[#c9a847]');
+@endphp
+
+<div class="p-6 space-y-6">
+
+    {{-- Header --}}
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-4 min-w-0">
+            <a href="{{ route('surveys.index') }}" wire:navigate
+               class="w-8 h-8 shrink-0 rounded-lg border border-zinc-300 dark:border-zinc-600 flex items-center justify-center text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-100 transition">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+            </a>
+            <h1 class="text-2xl font-semibold text-zinc-800 dark:text-zinc-100 truncate">{{ $survey ? $survey->title : __('home.sv_new') }}</h1>
+            <span class="shrink-0 text-xs px-2.5 py-0.5 rounded-full font-medium {{ match ($survey?->status) {
+                'published' => 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400',
+                'closed'    => 'bg-zinc-300 text-zinc-700 dark:bg-zinc-700 dark:text-zinc-300',
+                default     => 'bg-zinc-200 text-zinc-600 dark:bg-zinc-700 dark:text-zinc-300',
+            } }}">{{ __('home.sv_status_'.($survey?->status ?? 'draft')) }}</span>
+        </div>
+        <div class="flex flex-wrap gap-2">
+            @if($survey)
+                <a href="{{ $survey->isDraft() ? route('surveys.fill', $survey) : $survey->fillUrl() }}" target="_blank"
+                   class="border border-zinc-300 dark:border-zinc-600 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-sm rounded-lg px-4 py-2 transition">
+                    {{ $survey->isDraft() ? __('home.sv_preview') : __('home.sv_open_form') }}
+                </a>
+            @endif
+            @if($editable)
+                <button type="button" wire:click="saveDraft" wire:loading.attr="disabled"
+                        class="border border-[#c9a847] text-[#c9a847] hover:bg-[#c9a847]/10 text-sm font-semibold rounded-lg px-4 py-2 transition">
+                    {{ __('home.sv_save_draft') }}
+                </button>
+                <button type="button" @click="$wire.confirmingPublish = true"
+                        class="bg-[#c9a847] hover:bg-[#b8962e] text-white text-sm font-semibold rounded-lg px-4 py-2 transition">
+                    {{ __('home.sv_publish') }}
+                </button>
+            @else
+                <button type="button" wire:click="newCopy"
+                        class="border border-[#c9a847] text-[#c9a847] hover:bg-[#c9a847]/10 text-sm font-semibold rounded-lg px-4 py-2 transition">
+                    {{ __('home.sv_new_copy') }}
+                </button>
+                @if($survey->isPublished())
+                    <button type="button" wire:click="close"
+                            class="border border-zinc-300 dark:border-zinc-600 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-sm rounded-lg px-4 py-2 transition">
+                        {{ __('home.sv_close') }}
+                    </button>
+                @else
+                    <button type="button" wire:click="reopen"
+                            class="bg-[#c9a847] hover:bg-[#b8962e] text-white text-sm font-semibold rounded-lg px-4 py-2 transition">
+                        {{ __('home.sv_reopen') }}
+                    </button>
+                @endif
+            @endif
+        </div>
+    </div>
+
+    @unless($editable)
+        <div class="rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-900/20 dark:border-amber-700 px-4 py-3 text-sm text-amber-800 dark:text-amber-300">
+            {{ __('home.sv_locked_note') }}
+        </div>
+    @endunless
+
+    @error('questions')
+        <div class="rounded-lg border border-red-300 bg-red-50 dark:bg-red-900/20 px-4 py-3 text-sm text-red-700 dark:text-red-300">{{ $message }}</div>
+    @enderror
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+        {{-- ===== الإعدادات ===== --}}
+        <div class="lg:col-span-4 space-y-4">
+            @if($this->shareLink)
+                <div class="rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-sm p-5 space-y-3"
+                     x-data="{ copied: false }">
+                    <div class="flex items-center gap-3"><div class="w-1 h-5 bg-[#c9a847] rounded-full"></div>
+                        <h3 class="text-sm font-semibold text-zinc-600 dark:text-zinc-400">{{ $survey->isPublic() ? __('home.sv_public_link') : __('home.sv_internal_link') }}</h3></div>
+                    <div class="flex gap-2">
+                        <input type="text" readonly value="{{ $this->shareLink['url'] }}" dir="ltr" class="{{ $inp }} text-xs" x-ref="link" />
+                        <button type="button" @click="navigator.clipboard.writeText($refs.link.value); copied = true; setTimeout(() => copied = false, 1500)"
+                                class="shrink-0 border border-[#c9a847] text-[#c9a847] hover:bg-[#c9a847]/10 text-xs font-semibold rounded-lg px-3">
+                            <span x-show="! copied">{{ __('home.sv_copy') }}</span><span x-show="copied" style="display:none">✓</span>
+                        </button>
+                    </div>
+                    @if($this->shareLink['qr'])
+                        <div class="flex justify-center">{!! $this->shareLink['qr'] !!}</div>
+                    @endif
+                    @if($survey->isClosed())
+                        <p class="text-xs text-zinc-500">{{ __('home.sv_closed_link_note') }}</p>
+                    @endif
+                </div>
+            @endif
+
+            <fieldset @disabled(! $editable) class="rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-sm p-5 space-y-4">
+                <div class="flex items-center gap-3"><div class="w-1 h-5 bg-[#c9a847] rounded-full"></div>
+                    <h3 class="text-sm font-semibold text-zinc-600 dark:text-zinc-400">{{ __('home.sv_settings') }}</h3></div>
+
+                <div>
+                    <label class="{{ $lbl }}">{{ __('home.sv_f_title') }} <span class="text-red-500">*</span></label>
+                    <input type="text" wire:model="title" class="{{ $inp }}" maxlength="200" />
+                    @error('title')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="{{ $lbl }}">{{ __('home.sv_f_intro') }}</label>
+                    <textarea wire:model="intro" rows="3" class="{{ $inp }}" placeholder="{{ __('home.sv_f_intro_ph') }}"></textarea>
+                    @error('intro')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
+                </div>
+
+                <div>
+                    <label class="{{ $lbl }}">{{ __('home.sv_f_audience') }}</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        @foreach(\App\Models\Survey::AUDIENCES as $value)
+                            <button type="button" wire:click="$set('audience', '{{ $value }}')" class="{{ $seg($audience === $value) }}">{{ __('home.sv_audience_'.$value) }}</button>
+                        @endforeach
+                    </div>
+                    <p class="text-xs text-zinc-500 mt-1">{{ __('home.sv_audience_hint_'.$audience) }}</p>
+                </div>
+
+                <div>
+                    <label class="{{ $lbl }}">{{ __('home.sv_f_dedupe') }}</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        @foreach(\App\Models\Survey::DEDUPES as $value)
+                            <button type="button" wire:click="$set('dedupe', '{{ $value }}')" class="{{ $seg($dedupe === $value) }}">{{ __('home.sv_dedupe_'.$value) }}</button>
+                        @endforeach
+                    </div>
+                    <p class="text-xs text-zinc-500 mt-1">{{ __('home.sv_dedupe_hint_'.$dedupe) }}</p>
+                </div>
+
+                <label class="flex items-start gap-2 text-sm text-zinc-700 dark:text-zinc-300">
+                    @if($dedupe === 'office')
+                        <input type="checkbox" checked disabled class="mt-0.5 rounded border-zinc-300 text-[#c9a847]" />
+                    @else
+                        <input type="checkbox" wire:model.live="asks_office" class="mt-0.5 rounded border-zinc-300 text-[#c9a847] focus:ring-[#c9a847]" />
+                    @endif
+                    <span>{{ __('home.sv_f_asks_office') }}
+                        @if($dedupe === 'office')<span class="block text-xs text-zinc-500">{{ __('home.sv_asks_office_forced') }}</span>@endif
+                    </span>
+                </label>
+
+                <div>
+                    <label class="{{ $lbl }}">{{ __('home.sv_f_roles') }}</label>
+                    <p class="text-xs text-zinc-500 mb-2">{{ __('home.sv_f_roles_hint') }}</p>
+                    <div class="grid grid-cols-2 gap-1.5 max-h-48 overflow-y-auto">
+                        @forelse($this->roles as $role)
+                            <label class="flex items-center gap-2 text-sm text-zinc-700 dark:text-zinc-300" wire:key="sv-role-{{ $role->id }}">
+                                <input type="checkbox" wire:model="roleIds" value="{{ $role->id }}" class="rounded border-zinc-300 text-[#c9a847] focus:ring-[#c9a847]" />
+                                <span class="truncate" title="{{ $role->name }}">{{ $role->name }}</span>
+                            </label>
+                        @empty
+                            <p class="text-xs text-zinc-400 col-span-2">—</p>
+                        @endforelse
+                    </div>
+                </div>
+            </fieldset>
+        </div>
+
+        {{-- ===== الأسئلة ===== --}}
+        <div class="lg:col-span-8 space-y-3">
+
+            @if($asks_office || $dedupe === 'office')
+                <div class="rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/60 px-4 py-3 text-sm text-zinc-500 dark:text-zinc-400">
+                    <span class="font-semibold text-zinc-700 dark:text-zinc-200">{{ __('home.sv_office_question') }}</span> — {{ __('home.sv_office_question_auto') }}
+                </div>
+            @endif
+
+            @forelse($questions as $i => $q)
+                @php($isOpen = $editable && $editing === $q['uid'])
+                @php($isSection = $q['type'] === QuestionTypes::SECTION)
+                <div wire:key="sv-q-{{ $q['uid'] }}"
+                     class="rounded-xl border bg-white dark:bg-zinc-900 shadow-sm {{ $isOpen ? 'border-2 border-[#c9a847] p-4 space-y-3' : 'border-zinc-200 dark:border-zinc-700 p-4' }}
+                            {{ $errors->has('questions.'.$i.'.*') && ! $isOpen ? 'border-red-400' : '' }}">
+
+                    @if($isOpen)
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-sm font-semibold text-[#b8962e]">{{ $i + 1 }} · {{ QuestionTypes::icon($q['type']) }} {{ QuestionTypes::label($q['type']) }}</span>
+                            <button type="button" wire:click="doneEditing" class="text-xs px-3 py-1 rounded-full bg-zinc-200 text-zinc-700 hover:bg-zinc-300 dark:bg-zinc-700 dark:text-zinc-200">{{ __('home.sv_done') }}</button>
+                        </div>
+                        <div>
+                            <label class="text-xs text-zinc-500">{{ $isSection ? __('home.sv_section_title') : __('home.sv_q_label') }}</label>
+                            <input type="text" wire:model.blur="questions.{{ $i }}.label" class="{{ $inp }}" maxlength="500" />
+                            @error('questions.'.$i.'.label')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
+                        </div>
+                        <div>
+                            <label class="text-xs text-zinc-500">{{ __('home.sv_q_help') }}</label>
+                            <input type="text" wire:model.blur="questions.{{ $i }}.help" class="{{ $inp }}" maxlength="500" />
+                        </div>
+
+                        @if(QuestionTypes::hasOptions($q['type']))
+                            <div>
+                                <label class="text-xs text-zinc-500">{{ __('home.sv_q_options') }}</label>
+                                <div class="space-y-1.5 mt-1">
+                                    @foreach($q['options'] as $j => $option)
+                                        <div class="flex items-center gap-2" wire:key="sv-q-{{ $q['uid'] }}-o-{{ $option['key'] }}">
+                                            <span class="text-zinc-300">{{ $q['type'] === 'multi' ? '☐' : '○' }}</span>
+                                            <input type="text" wire:model.blur="questions.{{ $i }}.options.{{ $j }}.label" class="{{ $inp }} py-1.5" maxlength="200"
+                                                   placeholder="{{ __('home.sv_option_n', ['n' => $j + 1]) }}" />
+                                            <button type="button" wire:click="removeOption('{{ $q['uid'] }}', {{ $j }})" class="text-zinc-400 hover:text-red-600 px-1" title="{{ __('home.delete') }}">✕</button>
+                                        </div>
+                                        @error('questions.'.$i.'.options.'.$j.'.label')<p class="text-xs text-red-600">{{ $message }}</p>@enderror
+                                    @endforeach
+                                    <button type="button" wire:click="addOption('{{ $q['uid'] }}')"
+                                            class="w-full text-start text-sm border border-dashed border-zinc-300 dark:border-zinc-600 rounded-lg px-3 py-1.5 text-zinc-500 hover:border-[#c9a847] hover:text-[#b8962e]">
+                                        + {{ __('home.sv_add_option') }}
+                                    </button>
+                                </div>
+                                @error('questions.'.$i.'.options')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
+                            </div>
+                        @endif
+
+                        @if($q['type'] === QuestionTypes::NUMBER)
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="text-xs text-zinc-500">{{ __('home.sv_q_min') }}</label>
+                                    <input type="text" inputmode="decimal" wire:model.blur="questions.{{ $i }}.min" class="{{ $inp }}" />
+                                    @error('questions.'.$i.'.min')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
+                                </div>
+                                <div>
+                                    <label class="text-xs text-zinc-500">{{ __('home.sv_q_max') }}</label>
+                                    <input type="text" inputmode="decimal" wire:model.blur="questions.{{ $i }}.max" class="{{ $inp }}" />
+                                    @error('questions.'.$i.'.max')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
+                                </div>
+                            </div>
+                        @endif
+
+                        @unless($isSection)
+                            <label class="flex items-center gap-2 text-sm text-zinc-700 dark:text-zinc-300 border-t border-zinc-200 dark:border-zinc-700 pt-3">
+                                <input type="checkbox" wire:model="questions.{{ $i }}.required" class="rounded border-zinc-300 text-[#c9a847] focus:ring-[#c9a847]" />
+                                {{ __('home.sv_q_required') }}
+                            </label>
+                        @endunless
+
+                    @else
+                        <div class="flex items-start gap-3">
+                            <button type="button" @if($editable) wire:click="edit('{{ $q['uid'] }}')" @endif
+                                    class="flex-1 min-w-0 text-start {{ $editable ? 'cursor-pointer' : 'cursor-default' }}">
+                                @if($isSection)
+                                    <div class="flex items-center gap-2">
+                                        <div class="w-1 h-5 bg-[#c9a847] rounded-full"></div>
+                                        <span class="font-semibold text-zinc-800 dark:text-zinc-100">{{ $q['label'] !== '' ? $q['label'] : __('home.sv_untitled') }}</span>
+                                    </div>
+                                @else
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-zinc-400 text-sm">{{ $i + 1 }}</span>
+                                        <span class="font-semibold text-zinc-800 dark:text-zinc-100 truncate">{{ $q['label'] !== '' ? $q['label'] : __('home.sv_untitled') }}</span>
+                                        @if($q['required'])<span class="text-red-500">*</span>@endif
+                                    </div>
+                                @endif
+                                <div class="text-xs text-zinc-500 mt-1 truncate">
+                                    {{ QuestionTypes::label($q['type']) }}@if(QuestionTypes::hasOptions($q['type'])) · {{ collect($q['options'])->pluck('label')->filter()->implode(' / ') ?: '—' }}@endif
+                                    @if(! $isSection && ! $q['required']) · {{ __('home.sv_optional') }}@endif
+                                </div>
+                            </button>
+                            @if($editable)
+                                <div class="flex items-center gap-1 text-xs shrink-0">
+                                    <button type="button" wire:click="move('{{ $q['uid'] }}', -1)" @disabled($loop->first) class="px-1.5 py-1 text-zinc-400 hover:text-zinc-700 disabled:opacity-30" title="{{ __('home.sv_move_up') }}">↑</button>
+                                    <button type="button" wire:click="move('{{ $q['uid'] }}', 1)" @disabled($loop->last) class="px-1.5 py-1 text-zinc-400 hover:text-zinc-700 disabled:opacity-30" title="{{ __('home.sv_move_down') }}">↓</button>
+                                    <button type="button" wire:click="duplicateQuestion('{{ $q['uid'] }}')" class="px-1.5 py-1 text-zinc-500 hover:text-zinc-800">{{ __('home.sv_duplicate_q') }}</button>
+                                    <button type="button" wire:click="removeQuestion('{{ $q['uid'] }}')" class="px-1.5 py-1 text-red-500 hover:text-red-700">{{ __('home.delete') }}</button>
+                                </div>
+                            @endif
+                        </div>
+                    @endif
+                </div>
+            @empty
+                <div class="rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 py-8 text-center text-sm text-zinc-400">
+                    {{ __('home.sv_no_questions') }}
+                </div>
+            @endforelse
+
+            @if($editable)
+                <div class="rounded-xl border-2 border-dashed border-zinc-300 dark:border-zinc-600 p-4">
+                    <div class="text-sm font-semibold text-zinc-600 dark:text-zinc-300 mb-3">+ {{ __('home.sv_add_question') }}</div>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 2xl:grid-cols-5 gap-2 text-sm">
+                        @foreach(QuestionTypes::keys() as $type)
+                            <button type="button" wire:click="addQuestion('{{ $type }}')"
+                                    class="rounded-lg border border-zinc-200 dark:border-zinc-700 px-3 py-2 text-start whitespace-nowrap truncate text-zinc-700 dark:text-zinc-200 hover:border-[#c9a847] hover:bg-[#c9a847]/5 transition">
+                                <span class="text-zinc-400">{{ QuestionTypes::icon($type) }}</span> {{ QuestionTypes::label($type) }}
+                            </button>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+        </div>
+    </div>
+
+    {{-- تأكيد النشر — الأسئلة تُقفل بعده، فلا يقع بضغطةٍ عابرة --}}
+    @if($editable)
+    <div x-show="$wire.confirmingPublish" x-transition.opacity @click.self="$wire.confirmingPublish = false"
+         class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" style="display:none">
+        <div class="w-full max-w-md rounded-2xl shadow-2xl overflow-hidden border-2 border-[#c9a847] bg-white dark:bg-zinc-900">
+            <div class="px-5 py-3.5 bg-[#c9a847] text-white text-sm font-semibold">{{ __('home.sv_publish') }}</div>
+            <div class="px-5 py-6 space-y-5">
+                <p class="text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed">{{ __('home.sv_publish_confirm') }}</p>
+                <div class="flex gap-2 justify-end">
+                    <button type="button" @click="$wire.confirmingPublish = false"
+                            class="border border-zinc-300 dark:border-zinc-600 text-zinc-600 dark:text-zinc-300 text-sm rounded-lg px-4 py-2">{{ __('home.cancel') }}</button>
+                    <button type="button" wire:click="publish" wire:loading.attr="disabled"
+                            class="bg-[#c9a847] hover:bg-[#b8962e] text-white text-sm font-semibold rounded-lg px-4 py-2">{{ __('home.sv_publish') }}</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    @endif
+
+    {{-- keepalive: يجدد الـ snapshot والـ CSRF كل 10 دقائق --}}
+    <div x-data x-init="setInterval(() => $wire.$refresh(), 600000)" class="hidden"></div>
+</div>

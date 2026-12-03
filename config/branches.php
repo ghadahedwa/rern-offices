@@ -206,6 +206,8 @@ return [
             'system-freeze',
             'design-guide',
             'portal-transactions.*',
+            // منشئ الاستبيانات (القائمة والبناء — صفحة التعبئة بقالب البوابة فلا يلزمها فرع)
+            'surveys.*',
             'users.*',
             'roles.*',
             // إعدادات المخازن (الأصناف والأنواع والوحدات — قوائم مرجعية). إدارة المخازن نفسها انتقلت لفرع المخازن.
@@ -251,6 +253,7 @@ return [
             'warehouses.settings',
             'correspondence.settings',
             'contractors.settings',
+            'surveys.manage',
         ],
     ],
 

@@ -27,6 +27,11 @@ Route::livewire('office-needs/{token}', \App\Livewire\OfficeNeeds\Form::class)
     ->where('token', '[A-Za-z0-9]{'.\App\Support\OfficeNeedsLink::TOKEN_LENGTH.'}')
     ->name('office-needs.form');
 
+// الاستبيانات المبنية — الرابط العام برمز الاستبيان (Survey::token)، بلا حسابات
+Route::livewire('s/{token}', \App\Livewire\Surveys\Fill::class)
+    ->where('token', '[A-Za-z0-9]{'.\App\Models\Survey::TOKEN_LENGTH.'}')
+    ->name('surveys.public');
+
 Route::middleware(['auth', 'verified'])->group(function () {
     //Route::view('dashboard', 'dashboard')->name('dashboard');
     Route::livewire('dashboard', \App\Livewire\Dashboard::class)->name('dashboard');
@@ -404,6 +409,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ['Content-Type' => 'text/html; charset=UTF-8'],
         ))->name('design-guide.file');
     });
+
+    // منشئ الاستبيانات — الحارس في mount() وكل إجراء (Survey::canManage). التعبئة الداخلية لكل داخلٍ
+    // على المنشور الداخلي، ومعاينةٌ للمدير (الحارس في Fill::mount)
+    Route::livewire('surveys', \App\Livewire\Surveys\Index::class)->name('surveys.index');
+    Route::livewire('surveys/create', \App\Livewire\Surveys\Builder::class)->name('surveys.create');
+    Route::livewire('surveys/{survey}/edit', \App\Livewire\Surveys\Builder::class)->whereNumber('survey')->name('surveys.edit');
+    Route::livewire('surveys/{survey}/fill', \App\Livewire\Surveys\Fill::class)->whereNumber('survey')->name('surveys.fill');
 
     // معاملات البوابة («المستندات المطلوبة» للمواطن) — سوبر أدمن وحده: ما يُكتب يقرؤه المواطنون في الجمهورية كلها
     Route::middleware('role:super-admin')->group(function () {
