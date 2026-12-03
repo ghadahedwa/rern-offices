@@ -177,7 +177,8 @@
           <div class="field"><textarea class="inp" rows="4" wire:model="answers.{{ $key }}" maxlength="{{ QuestionTypes::MAX_TEXTAREA }}"></textarea></div>
           @break
         @case(QuestionTypes::NUMBER)
-          <div class="field"><input type="text" inputmode="decimal" class="inp" wire:model="answers.{{ $key }}" style="max-width:220px" /></div>
+          {{-- أرقامٌ وحدها من أول حرف (العربية تتحوّل، وفاصلةٌ عشرية واحدة) — oninput لا x-data: الحقل فيه wire:model --}}
+          <div class="field"><input type="text" inputmode="decimal" class="inp" wire:model="answers.{{ $key }}" oninput="this.value = svNumberOnly(this.value)" style="max-width:220px" /></div>
           @break
         @case(QuestionTypes::DATE)
           <div class="field"><input type="date" class="inp" wire:model="answers.{{ $key }}" style="max-width:220px" /></div>
@@ -254,4 +255,18 @@
 
 {{-- keepalive: يجدد الـ snapshot والـ CSRF كل 10 دقائق --}}
 <div x-data x-init="setInterval(() => $wire.$refresh(), 600000)" style="display:none"></div>
+
+{{-- داخل <main>: المكوّن جذرٌ واحد --}}
+<script>
+// خانة الرقم: الأرقام العربية/الفارسية ← إنجليزية، و«٫» فاصلة عشرية، ثم يُحذف كل ما ليس رقماً وتبقى فاصلةٌ واحدة
+function svNumberOnly(v) {
+  v = String(v)
+    .replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x0660)
+    .replace(/[۰-۹]/g, d => d.charCodeAt(0) - 0x06F0)
+    .replace(/[٫,]/g, '.')
+    .replace(/[^0-9.]/g, '');
+  const dot = v.indexOf('.');
+  return dot === -1 ? v : v.slice(0, dot + 1) + v.slice(dot + 1).replace(/\./g, '');
+}
+</script>
 </main>
