@@ -27,7 +27,7 @@
     @foreach($groups as $secKey => $group)
         <div>
             <p class="text-xs font-semibold text-zinc-500 dark:text-zinc-400 mb-2">
-                {{ __('home.'.$secKey) }} — {{ __('home.nd_total') }} {{ number_format(array_sum(array_intersect_key($summary['counts'], $group))) }}
+                {{ __('home.'.$secKey) }}
             </p>
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 @foreach($group as $column => $label)

@@ -2397,7 +2397,6 @@ return [
     'nd_sec_furniture'         => 'الأثاث',
     'nd_sec_devices'           => 'الأجهزة',
     'nd_count_hint'            => 'اكتب العدد المطلوب',
-    'nd_total'                 => 'الإجمالي',
     'nd_notes'                 => 'ملاحظات',
     'nd_optional'              => 'اختيارية',
     'nd_fix_errors'            => 'راجع الخانات المعلَّمة بالأحمر.',
@@ -2420,7 +2419,5 @@ return [
     'nd_count'                 => 'العدد',
     'nd_section'               => 'القسم',
     'nd_office_report'         => 'احتياجات مقر',
-    'nd_furniture_total'       => 'إجمالي الأثاث',
-    'nd_devices_total'         => 'إجمالي الأجهزة',
     'nd_yes'                   => 'نعم',
 ];

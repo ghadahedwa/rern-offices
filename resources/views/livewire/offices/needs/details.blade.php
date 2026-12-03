@@ -32,7 +32,7 @@
     @foreach(['nd_sec_furniture' => \App\Models\OfficeNeed::FURNITURE, 'nd_sec_devices' => \App\Models\OfficeNeed::DEVICES] as $secKey => $group)
         @php($requested = array_filter($group, fn ($label, $column) => (int) $need->{$column} > 0, ARRAY_FILTER_USE_BOTH))
         <div>
-            <p class="{{ $k }}">{{ __('home.'.$secKey) }} — {{ __('home.nd_total') }} {{ $need->groupTotal($group) }}</p>
+            <p class="{{ $k }}">{{ __('home.'.$secKey) }}</p>
             @if($requested)
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-1">
                     @foreach($requested as $column => $label)

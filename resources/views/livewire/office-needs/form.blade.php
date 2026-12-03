@@ -12,8 +12,6 @@
 .nd-counts label{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--line);
   border-radius:12px;padding:6px 6px 6px 8px;padding-inline-start:12px;font-size:13px;font-weight:600;color:var(--ink);background:var(--paper)}
 .nd-counts input{width:58px;flex:none;text-align:center;padding:8px 6px}
-.nd-total{margin-top:10px;display:flex;justify-content:space-between;background:var(--accent-tint);border-radius:12px;
-  padding:10px 14px;font-weight:700;color:var(--accent-strong)}
 .nd-prefill{margin-top:24px;font-size:13.5px;line-height:1.8;color:var(--ink);background:var(--accent-tint);
   border:1px solid color-mix(in srgb,var(--accent) 40%,var(--line));border-radius:12px;padding:12px 15px}
 .nd-prefill b{color:var(--accent-strong)}
@@ -135,9 +133,9 @@
     </div>
   </div>
 
-  {{-- ===== الأثاث والأجهزة — عددٌ لكل صنف؛ الإجمالي من $wire.counts (لا x-data على حقلٍ فيه wire:model) ===== --}}
+  {{-- ===== الأثاث والأجهزة — عددٌ لكل صنف، بلا إجمالي (أصنافٌ مختلفة لا تُجمع) ===== --}}
   @foreach(['nd_sec_furniture' => \App\Models\OfficeNeed::FURNITURE, 'nd_sec_devices' => \App\Models\OfficeNeed::DEVICES] as $secKey => $group)
-  <div class="sec" x-data="{ cols: @js(array_keys($group)) }">
+  <div class="sec">
     <div class="sec-head"><span class="bar"></span><h2>{{ __('home.'.$secKey) }} <span class="h2-opt">({{ __('home.nd_count_hint') }})</span></h2></div>
     <div class="nd-counts">
       @foreach($group as $column => $label)
@@ -146,7 +144,6 @@
         </label>
       @endforeach
     </div>
-    <div class="nd-total"><span>{{ __('home.nd_total') }}</span><span x-text="cols.reduce((s, c) => s + (parseInt(($wire.counts || {})[c]) || 0), 0)"></span></div>
     @foreach(array_keys($group) as $column)
       @error('counts.'.$column)<p class="err">{{ $message }}</p>@enderror
     @endforeach
