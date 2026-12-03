@@ -35,10 +35,13 @@ class OfficesPortal
         return OfficesPortalLink::accepts(session(self::SESSION_TOKEN)) && OfficesPortalLink::isActive();
     }
 
-    /** رابط الرجوع للبوابة — لمن دخل منها وحده */
+    /**
+     * رابط الرجوع للبوابة — لكل مَن فتح استبياناً والبوابة مفتوحة، **ولو دخل باللينك القديم** (قرار المستخدمة
+     * 2026-12-03، فيصل حامل لينك استبيانٍ واحد إلى الآخر عبر البوابة). زرّ الانتقال وحده يبقى لمن دخل منها.
+     */
     public static function url(): ?string
     {
-        return self::isOpen() ? route(OfficesPortalLink::ROUTE, session(self::SESSION_TOKEN)) : null;
+        return OfficesPortalLink::isActive() ? OfficesPortalLink::url() : null;
     }
 
     public static function surveyOpen(string $key): bool

@@ -101,7 +101,7 @@ it('carries back from the needs survey to the field visit', function () {
         ->assertSet('office_id', $office->id);
 });
 
-it('never reveals the other survey to someone who did not enter from the portal', function () {
+it('keeps the carry button for whoever entered from the portal — the old link gets the back link only', function () {
     $office = Office::factory()->create();
 
     Livewire::test(FieldVisitForm::class, ['token' => FieldVisitLink::token()])
@@ -110,7 +110,7 @@ it('never reveals the other survey to someone who did not enter from the portal'
         ->set('office_id', $office->id)
         ->set('submitted', true)
         ->assertDontSee(__('home.op_go_needs'))
-        ->assertDontSee(__('home.op_back_to_portal'))
+        ->assertSee(__('home.op_back_to_portal'))
         ->assertDontSee(OfficeNeedsLink::token(), false)
         ->call('continueToOther')
         ->assertNoRedirect();
@@ -147,22 +147,24 @@ it('fills nothing when the survey is opened by hand — only the carry button li
         ->assertSet('name', '')->assertSet('office_id', null);
 });
 
-it('shows the back-to-portal link at the top of both surveys for whoever entered from the portal only', function () {
-    Livewire::test(FieldVisitForm::class, ['token' => FieldVisitLink::token()])->assertDontSee(__('home.op_back_to_portal'));
-    Livewire::test(NeedsForm::class, ['token' => OfficeNeedsLink::token()])->assertDontSee(__('home.op_back_to_portal'));
-
-    portalEnter();
+it('shows the back-to-portal link at the top of both surveys — even by the old links — while the portal is open', function () {
     $portal = route('offices-portal', OfficesPortalLink::token());
 
+    // باللينك القديم بلا دخولٍ من البوابة (قرار المستخدمة)
     Livewire::test(FieldVisitForm::class, ['token' => FieldVisitLink::token()])
         ->assertSee(__('home.op_back_to_portal'))->assertSee($portal, false);
     Livewire::test(NeedsForm::class, ['token' => OfficeNeedsLink::token()])
         ->assertSee(__('home.op_back_to_portal'))->assertSee($portal, false);
 
     // والاستبيان موقوف: الرابط باقٍ ليرجع إلى ما بقي مفتوحاً
-    OfficeNeedsLink::setActive(false, portalAdmin());
+    $admin = portalAdmin();
+    OfficeNeedsLink::setActive(false, $admin);
     Livewire::test(NeedsForm::class, ['token' => OfficeNeedsLink::token()])
         ->assertSee(__('home.nd_closed_title'))->assertSee(__('home.op_back_to_portal'));
+
+    // والبوابة موقوفة: لا رابط
+    OfficesPortalLink::setActive(false, $admin);
+    Livewire::test(FieldVisitForm::class, ['token' => FieldVisitLink::token()])->assertDontSee(__('home.op_back_to_portal'));
 });
 
 it('ignores a carry meant for the other survey', function () {
