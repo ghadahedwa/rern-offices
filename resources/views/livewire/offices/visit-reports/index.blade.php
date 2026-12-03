@@ -5,7 +5,52 @@
         <h1 class="text-2xl font-semibold text-zinc-800 dark:text-zinc-100">{{ $title }}</h1>
     </div>
 
-    @php $filterCls = 'w-full border border-zinc-300 dark:border-zinc-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#c9a847]'; @endphp
+    {{-- تصدير Excel لمقراتٍ مختارة — مستقلٌّ عن فلاتر الجدول تحته (`VisitReportsIndex::exportOffices()`) --}}
+    <div class="rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-sm p-5">
+        <div class="flex items-center gap-3 mb-1">
+            <div class="w-1 h-5 bg-[#c9a847] rounded-full"></div>
+            <h3 class="text-sm font-semibold text-zinc-600 dark:text-zinc-400">{{ __('home.vr_export_title') }}</h3>
+        </div>
+        <p class="text-xs text-zinc-400 dark:text-zinc-500 mb-4">{{ __('home.vr_export_hint') }}</p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+            @include('livewire.contractors.reports.includes.multi-picker', [
+                'model'       => 'exportGovernorateIds',
+                'searchModel' => 'exportGovernorateSearch',
+                'selected'    => $exportGovernorateIds,
+                'choices'     => $exportGovernorateChoices,
+                'layout'      => 'grid',
+                'selectAll'   => true,
+                'label'       => __('home.vr_export_governorates'),
+                'allText'     => __('home.ct_rep_all_governorates'),
+                'pickText'    => __('home.ct_rep_pick_governorates'),
+                'pickedKey'   => 'home.ct_dash_picked_governorates',
+                'searchText'  => __('home.ct_rep_search_governorate'),
+            ])
+            <div class="sm:col-span-2 lg:col-span-3 flex justify-end">
+                <button type="button" wire:click="exportExcel" wire:loading.attr="disabled" wire:target="exportExcel"
+                        class="text-sm px-5 py-2 rounded-lg border border-[#c9a847] text-[#b8962e] hover:bg-[#c9a847]/10 transition disabled:opacity-50">
+                    <span wire:loading.remove wire:target="exportExcel">Excel</span>
+                    <span wire:loading wire:target="exportExcel">…</span>
+                </button>
+            </div>
+            @include('livewire.contractors.reports.includes.multi-picker', [
+                'model'       => 'exportOfficeIds',
+                'searchModel' => 'exportOfficeSearch',
+                'selected'    => $exportOfficeIds,
+                'choices'     => $exportOfficeChoices,
+                'layout'      => 'list',
+                'label'       => __('home.vr_export_offices'),
+                'allText'     => __('home.vr_export_all_offices'),
+                'pickText'    => __('home.vr_export_all_offices'),
+                'pickedKey'   => 'home.ct_rep_picked_offices',
+                'searchText'  => __('home.ct_rep_search_office'),
+                'emptyText'   => $exportGovernorateIds ? null : __('home.ct_rep_pick_governorate_first'),
+            ])
+        </div>
+    </div>
+
+    @php $filterCls ='w-full border border-zinc-300 dark:border-zinc-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#c9a847]'; @endphp
     <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
         <input wire:model.live.debounce.300ms="search" type="text"
                placeholder="{{ __('home.search') }}"

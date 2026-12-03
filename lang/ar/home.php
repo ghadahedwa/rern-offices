@@ -374,6 +374,12 @@ return [
     'vr_since_years'           => '{1} منذ سنة|{2} منذ سنتين|[3,10] منذ :count سنوات|[11,*] منذ :count سنة',
     'vr_section_ratings'       => 'التقييم',
     'vr_section_notes'         => 'الملاحظات',
+    'vr_export_title'          => 'تصدير التقرير Excel',
+    'vr_export_hint'           => 'اختر محافظةً أو أكثر ومقراً أو أكثر — الفارغ يعني الكل. ورقةٌ لكل محافظة.',
+    'vr_export_governorates'   => 'المحافظات',
+    'vr_export_offices'        => 'المقرات',
+    'vr_export_all_offices'    => 'كل مقرات المحافظات المختارة',
+    'vr_export_empty'          => 'لا توجد مقرات للتصدير',
 
     // Office create — section headers
     'section_basic_data'       => 'البيانات الأساسية',
