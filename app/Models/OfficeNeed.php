@@ -52,6 +52,7 @@ class OfficeNeed extends Model
         'f_curtains'          => 'ستائر',
         'f_bulbs'             => 'لمبات',
         'f_floodlights'       => 'كشافات إضاءة',
+        'f_living_set'        => 'انتريه',
     ];
 
     /** الأجهزة — عددٌ لكل جهاز */
