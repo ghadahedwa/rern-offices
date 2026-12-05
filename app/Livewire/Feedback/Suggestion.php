@@ -176,7 +176,7 @@ class Suggestion extends Component
             // الهوية اختيارية — لمن يريد إخفاء هويته. والمكتوب منها يُفحص بصيغته كاملة.
             'name'             => ['nullable', 'string', 'max:100'],
             'national_id'      => ['nullable', new EgyptianNationalId],
-            'phone'            => ['nullable', 'regex:/^01[0125]\d{8}$/'],
+            'phone'            => ['required', 'regex:/^01[0125]\d{8}$/'],
             'governorate_id'   => ['required', 'exists:governorates,id'],
             'office_id'        => ['required', new PublicFeedbackOffice],
             'topics'           => ['array'],
