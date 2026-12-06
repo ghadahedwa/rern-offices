@@ -98,7 +98,7 @@
 
         {{-- اكتب مقترحك --}}
         <div class="sec">
-          <div class="sec-head"><span class="bar"></span><h2>اكتب مقترحك <span class="h2-opt">(اختياري)</span></h2></div>
+          <div class="sec-head"><span class="bar"></span><h2>اكتب مقترحك</h2></div>
           <div class="field">
             <textarea class="inp" rows="3" wire:model="other_suggestion"
                       placeholder="اكتب هنا أي مقترح آخر لا يوجد ضمن العناوين السابقة..."></textarea>

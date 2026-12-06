@@ -34,16 +34,16 @@ function identify($component, Office $office, string $nid = NID, string $phone =
 
 it('يحجب تقييماً ثانياً لنفس المقر بنفس الرقم القومي خلال المدة', function () {
     $office = Office::factory()->public()->create();
-    FeedbackRating::factory()->create([
+    // الرقم القومي يُطلب في الاقتراح (لا في التقييم — قرار العميل 2026-12-06)
+    FeedbackSuggestion::factory()->create([
         'office_id'   => $office->id,
         'national_id' => NID,
         'phone'       => '01099999999',   // هاتف مختلف: الحجب من الرقم القومي وحده
         'created_at'  => now()->subDays(3),
     ]);
 
-    identify(Livewire::test(Rating::class), $office)
-        ->assertSet('gateBlocked', true)
-        ->assertDontSee('سرعة إنجاز المعاملة');   // البنود لا تظهر أصلاً
+    identify(Livewire::test(Suggestion::class), $office)
+        ->assertSet('gateBlocked', true);
 });
 
 it('يحجب بالهاتف حتى لو اختلف الرقم القومي', function () {
@@ -129,7 +129,7 @@ it('يحفظ التقييم الصحيح', function () {
     expect(FeedbackRating::first())
         ->office_id->toBe($office->id)
         ->governorate_id->toBe($office->governorate_id)
-        ->national_id->toBe(NID)
+        ->national_id->toBeNull()                // لا يُطلب في التقييم ولو وصل من المتصفح
         ->rating_accessibility->toBeNull();      // المحور الاختياري
 });
 

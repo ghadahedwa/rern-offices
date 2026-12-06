@@ -83,11 +83,12 @@ it('يقبل تقييماً بالهاتف وحده بلا اسم ولا رقم 
         ->isAnonymous()->toBeFalse();
 });
 
-it('يقبل مقترحاً بالهاتف وحده', function () {
+it('يقبل مقترحاً بالهاتف والرقم القومي', function () {
     $office = Office::factory()->public()->create();
 
     Livewire::withCookies([FeedbackDevice::COOKIE => DEVICE_A])->test(Suggestion::class)
         ->set('phone', anonPhone())
+        ->set('national_id', '29001010101234')
         ->set('governorate_id', $office->governorate_id)
         ->set('office_id', $office->id)
         ->set('other_suggestion', 'زيادة عدد الشبابيك')
@@ -96,7 +97,7 @@ it('يقبل مقترحاً بالهاتف وحده', function () {
         ->assertSet('submitted', true);
 
     expect(FeedbackSuggestion::sole())
-        ->national_id->toBeNull()
+        ->national_id->toBe('29001010101234')
         ->device_token->toBe(DEVICE_A);
 });
 

@@ -143,13 +143,16 @@ class DigitalPlatforms extends Component
         }
     }
 
+    /** قرار العميل (2026-12-06): لا هاتف ولا رقم قومي — الاسم اختياري، والقفل ببصمة الجهاز. */
+    protected function identityPolicy(): array
+    {
+        return ['name' => 'optional', 'national_id' => 'none', 'phone' => 'none'];
+    }
+
     protected function rules(): array
     {
         $rules = [
-            // الهوية اختيارية — لمن يريد إخفاء هويته. والمكتوب منها يُفحص بصيغته كاملة.
-            'name'           => ['nullable', 'string', 'max:100'],
-            'national_id'    => ['nullable', new EgyptianNationalId],
-            'phone'          => ['required', 'regex:/^01[0125]\d{8}$/'],
+            ...$this->identityRules(),
             'governorate_id' => ['required', 'exists:governorates,id'],
             'office_id'      => ['required', new PublicFeedbackOffice],
         ];
@@ -184,7 +187,7 @@ class DigitalPlatforms extends Component
     /** رسالة واحدة مفهومة لكل سؤال بدل اسم الحقل التقني (q202…) */
     protected function messages(): array
     {
-        $messages = [];
+        $messages = $this->identityMessages();
         foreach (FeedbackDigitalRating::QUESTIONS as $key => [$type]) {
             $messages["{$key}.required"] = $type === 'checkbox'
                 ? 'اختر إجابة واحدة على الأقل.'

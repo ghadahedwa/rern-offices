@@ -1,10 +1,12 @@
 {{-- قسم الهوية والمقر — مشترك بين فورمات البوابة.
-     $identityRequired: الهوية إلزامية لبعض الرسائل (شكر موظف)، واختيارية في الباقي. --}}
-@php($identityRequired = $identityRequired ?? false)
+     ما يظهر من الخانات يأتي من `$this->identityField()` (identityPolicy في المكوّن): required | optional | none.
+     ⚠️ لا «اختياري» ولا «إجباري» ولا نجمة بجوار أي خانة (قرار العميل 2026-12-06) — الناقص تردّه رسالة وقت الإرسال. --}}
 {{-- $withOffice: false لرسالةٍ بلا مقر (فكرة التطوير) — يُخفي المحافظة والمقر.
-     $identityHint: سطر الهوية بدل الافتراضي (HTML موثوق من FeedbackMessage::TYPES). --}}
+     $identityHint: سطر بدل الافتراضي (HTML موثوق من FeedbackMessage::TYPES) — لتطمين السرّية لا لبيان الإلزام. --}}
 @php($withOffice = $withOffice ?? true)
 @php($identityHint = $identityHint ?? null)
+@php($showNationalId = $this->identityField('national_id') !== 'none')
+@php($showPhone = $this->identityField('phone') !== 'none')
 
 {{-- honeypot: حقل مصيدة مخفي — المواطن لا يراه، والبوت يملؤه فيُكشف.
      نستخدم نمط visually-hidden (لا يزيح خارج الشاشة) لتجنّب سكرول أفقي في RTL. --}}
@@ -16,40 +18,55 @@
 <div class="sec">
   <div class="sec-head"><span class="bar"></span><h2>{{ $withOffice ? 'بياناتك وتحديد المقر' : 'بياناتك' }}</h2></div>
 
-  {{-- الهوية اختيارية (2026-09-14) — منع التكرار ببصمة الجهاز لا بالهوية. انظر FeedbackDevice --}}
   @if($identityHint)
     <p class="hint">{!! $identityHint !!}</p>
-  @elseif($identityRequired)
-    <p class="hint">البيانات الشخصية <strong>مطلوبة</strong> هنا للتحقق من الرسالة والتواصل معك.</p>
-  @else
-    <p class="hint">رقم الهاتف <strong>مطلوب</strong> للتواصل معك، والاسم والرقم القومي <strong>اختياريان</strong>.</p>
   @endif
 
+  {{-- بلا رقم قومي (تقييم الخدمة): الاسم والهاتف في سطر واحد بدل سطرين --}}
+  @php($nameWithPhone = ! $showNationalId && $showPhone)
+
+  <div @class(['grid2' => $nameWithPhone])>
   <div class="field">
-    <label>الاسم @if($identityRequired)<span class="req">*</span>@else<span class="opt">(اختياري)</span>@endif</label>
+    <label>الاسم</label>
     <input type="text" class="inp" wire:model="name" placeholder="الاسم بالكامل" />
     @error('name')<p class="err">{{ $message }}</p>@enderror
   </div>
 
-  <div class="grid2">
+  @if($nameWithPhone)
     <div class="field">
-      <label>الرقم القومي @if($identityRequired)<span class="req">*</span>@else<span class="opt">(اختياري)</span>@endif</label>
-      <input type="text" inputmode="numeric" maxlength="14" class="inp" wire:model.live.debounce.600ms="national_id"
-             oninput="this.value = digitsOnly(this.value)" placeholder="١٤ رقماً" />
-      @error('national_id')<p class="err">{{ $message }}</p>@enderror
-    </div>
-    <div class="field">
-      <label>رقم الهاتف المحمول <span class="req">*</span></label>
+      <label>رقم الهاتف المحمول</label>
       <input type="tel" inputmode="numeric" maxlength="11" class="inp" wire:model.live.debounce.600ms="phone"
              oninput="this.value = digitsOnly(this.value)" placeholder="01XXXXXXXXX" />
       @error('phone')<p class="err">{{ $message }}</p>@enderror
     </div>
+  @endif
   </div>
+
+  @if($showNationalId || ($showPhone && ! $nameWithPhone))
+  <div class="grid2">
+    @if($showNationalId)
+    <div class="field">
+      <label>الرقم القومي</label>
+      <input type="text" inputmode="numeric" maxlength="14" class="inp" wire:model.live.debounce.600ms="national_id"
+             oninput="this.value = digitsOnly(this.value)" placeholder="١٤ رقماً" />
+      @error('national_id')<p class="err">{{ $message }}</p>@enderror
+    </div>
+    @endif
+    @if($showPhone)
+    <div class="field">
+      <label>رقم الهاتف المحمول</label>
+      <input type="tel" inputmode="numeric" maxlength="11" class="inp" wire:model.live.debounce.600ms="phone"
+             oninput="this.value = digitsOnly(this.value)" placeholder="01XXXXXXXXX" />
+      @error('phone')<p class="err">{{ $message }}</p>@enderror
+    </div>
+    @endif
+  </div>
+  @endif
 
   @if($withOffice)
   <div class="grid2">
     <div class="field">
-      <label>المحافظة <span class="req">*</span></label>
+      <label>المحافظة</label>
       <select class="inp" wire:model.live="governorate_id">
         <option value="">اختر المحافظة</option>
         @foreach($this->governorates as $gov)
@@ -63,7 +80,7 @@
     @php($chosenOffice = $office_id ? $this->offices->firstWhere('id', (int) $office_id) : null)
     <div class="field combo" wire:key="office-combo"
          x-data="{ open: false }" @click.outside="open = false" @keydown.escape="open = false">
-      <label>المقر <span class="req">*</span></label>
+      <label>المقر</label>
       <button type="button" class="inp combo-btn" @disabled(! $governorate_id)
               @click="open = ! open; if (open) $nextTick(() => $refs.q.focus())">
         <span class="{{ $chosenOffice ? '' : 'ph' }}">{{ $chosenOffice?->name ?? ($governorate_id ? 'اختر المقر' : 'اختر المحافظة أولاً') }}</span>

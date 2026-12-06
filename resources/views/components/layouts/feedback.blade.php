@@ -171,6 +171,13 @@ function digitsOnly(v){
     .replace(/[۰-۹]/g, d => d.charCodeAt(0) - 0x06F0)
     .replace(/\D/g, '');
 }
+// إرسالٌ ناقص: ننزل إلى أول رسالة خطأ (يطلقه submit() في InteractsWithFeedbackGate بعد فشل التحقق)
+document.addEventListener('feedback-first-error', () => {
+  setTimeout(() => {
+    const el = document.querySelector('.err');
+    if (el) el.scrollIntoView({behavior:'smooth', block:'center'});
+  }, 60);
+});
 </script>
 @livewireScripts
 </body>

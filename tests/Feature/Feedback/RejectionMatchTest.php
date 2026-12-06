@@ -40,7 +40,6 @@ it('يسجّل أن الحجب ببصمة الجهاز ومع أي رأي حين
     $prior = matchRating($office);
 
     Livewire::withCookies([FeedbackDevice::COOKIE => MATCH_DEVICE])->test(Rating::class)
-        ->set('national_id', '29505050201234')
         ->set('phone', '01099999999')
         ->set('governorate_id', $office->governorate_id)
         ->set('office_id', $office->id)
@@ -51,7 +50,7 @@ it('يسجّل أن الحجب ببصمة الجهاز ومع أي رأي حين
         ->and($attempt->matched_id)->toBe($prior->id)
         ->and($attempt->matched_at->timestamp)->toBe($prior->created_at->timestamp)
         // الهوية المسجَّلة هي المكتوبة في المحاولة — ولهذا يلزم سبب المطابقة
-        ->and($attempt->national_id)->toBe('29505050201234');
+        ->and($attempt->phone)->toBe('01099999999');
 });
 
 it('يسجّل كل المفاتيح التي طابقت، وفي رفض الإرسال المباشر أيضاً', function () {

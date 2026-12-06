@@ -27,8 +27,7 @@ function digitalForm(Office $office, string $device = DIGITAL_DEVICE)
         ->test(DigitalPlatforms::class)
         ->set('governorate_id', $office->governorate_id)
         ->set('office_id', $office->id)
-        // الهاتف إلزامي — رقمٌ لكل جهاز: الجهاز الآخر لا يُحجب برقم زميله
-        ->set('phone', '010'.str_pad((string) (crc32($device) % 100000000), 8, '0', STR_PAD_LEFT));
+        ;   // بلا هاتف ولا رقم قومي (قرار العميل 2026-12-06) — القفل ببصمة الجهاز
 }
 
 /** مسار «حجزت» كاملاً: مشاكل + درجة + انتظار بعد الميعاد + شاهد الإعلان. */
@@ -311,6 +310,6 @@ it('ينقل الهوية والمقر إلى فورم المنصات مع resum
     ]);
 
     Livewire::withQueryParams(['resume' => 1])->test(DigitalPlatforms::class)
-        ->assertSet('phone', '01012345678')
+        ->assertSet('phone', '')   // الفورم بلا هاتف — لا تنتقل إليه خانة لا تظهر
         ->assertSet('office_id', $office->id);
 });

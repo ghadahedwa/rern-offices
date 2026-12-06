@@ -52,15 +52,14 @@ it('يرفض الرقم القومي غير الصحيح', function (string $val
 it('يرفض الفورم الرقم القومي غير الصحيح ولا يحفظ', function (string $nationalId) {
     $office = Office::factory()->public()->create();
 
-    Livewire::test(Rating::class)
+    // الرقم القومي يُطلب في الاقتراح لا في التقييم (قرار العميل 2026-12-06)
+    Livewire::test(Suggestion::class)
         ->set('name', 'مواطن للاختبار')
         ->set('national_id', $nationalId)
         ->set('phone', '01012345678')
         ->set('governorate_id', $office->governorate_id)
         ->set('office_id', $office->id)
-        ->set('wait_time', 'under_15')
-        ->set('rating_speed', 5)->set('rating_staff', 5)->set('rating_queue', 5)
-        ->set('rating_cleanliness', 5)->set('rating_clarity', 5)->set('overall_rating', 5)
+        ->set('other_suggestion', 'اقتراح للاختبار')
         ->call('submit')
         ->assertHasErrors('national_id')
         ->assertSet('submitted', false);

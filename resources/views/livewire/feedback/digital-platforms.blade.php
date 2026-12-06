@@ -88,7 +88,6 @@
             <div class="q {{ $key === 'q201' ? '' : 'q-enter' }}" wire:key="dq-{{ $key }}">
               <div class="q-label">
                 {{ $label }}
-                @if($type === 'text')<span class="opt">(اختياري)</span>@endif
                 @if($type === 'checkbox')<span class="opt">(ممكن تختار أكتر من إجابة)</span>@endif
               </div>
 

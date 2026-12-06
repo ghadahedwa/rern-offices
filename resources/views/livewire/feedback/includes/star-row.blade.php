@@ -2,7 +2,6 @@
 <div class="crit" x-data="{ v: @entangle($model), hover: 0 }" wire:key="crit-{{ $model }}">
   <div class="crit-label">
     {{ $label }}
-    @if($optional ?? false)<span class="opt">(اختياري)</span>@endif
   </div>
   <div class="stars-input" @mouseleave="hover = 0" role="radiogroup" aria-label="{{ $label }}">
     <template x-for="i in 5" :key="i">

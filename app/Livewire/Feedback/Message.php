@@ -77,6 +77,22 @@ class Message extends Component
         return $this->config['identity'] === 'required';
     }
 
+    /**
+     * الاسم يتبع `identity`، والرقم القومي إلزامي حيث `identity` إلزامية أو `national_id` = required
+     * (السلوك غير اللائق: الرقم القومي إلزامي والاسم اختياري — قرار العميل 2026-12-06).
+     * والهاتف إلزامي في كل الأنواع.
+     */
+    protected function identityPolicy(): array
+    {
+        $nationalIdRequired = $this->identityRequired() || ($this->config['national_id'] ?? null) === 'required';
+
+        return [
+            'name'        => $this->identityRequired() ? 'required' : 'optional',
+            'national_id' => $nationalIdRequired ? 'required' : 'optional',
+            'phone'       => 'required',
+        ];
+    }
+
     public function updatedNationalId(): void
     {
         $this->evaluateGate();
@@ -122,14 +138,10 @@ class Message extends Component
 
     protected function rules(): array
     {
-        $identity = $this->identityRequired() ? 'required' : 'nullable';
         $employee = $this->config['employee'];
 
         return [
-            'name'           => [$identity, 'string', 'max:100'],
-            'national_id'    => [$identity, new EgyptianNationalId],
-            // الهاتف إلزامي في كل الأنواع (قرار 2026-12-05 مؤقتاً) — الاسم والرقم القومي بحسب النوع
-            'phone'          => ['required', 'regex:/^01[0125]\d{8}$/'],
+            ...$this->identityRules(),
             ...($this->requiresOffice() ? [
                 'governorate_id' => ['required', 'exists:governorates,id'],
                 'office_id'      => ['required', new PublicFeedbackOffice],

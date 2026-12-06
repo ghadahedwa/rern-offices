@@ -27,8 +27,8 @@ function behaviorForm(Office $office, array $values = [])
         ->set('governorate_id', $office->governorate_id)
         ->set('office_id', $office->id);
 
-    // الهاتف إلزامي في كل الأنواع (2026-12-05) — والاسم والرقم القومي اختياريان هنا
-    foreach ($values + ['phone' => '01011111111', 'body' => 'طُلب مني مبلغ غير مستحق لإنهاء المعاملة.'] as $key => $value) {
+    // الهاتف والرقم القومي إلزاميان (2026-12-06) — والاسم اختياري
+    foreach ($values + ['phone' => '01011111111', 'national_id' => '29001010101234', 'body' => 'طُلب مني مبلغ غير مستحق لإنهاء المعاملة.'] as $key => $value) {
         $component->set($key, $value);
     }
 
@@ -48,8 +48,8 @@ it('الصفحة الرئيسية فيها الكارت، والفورم يطل�
         ->assertSee('مع إمكانية الإبلاغ بسرية');
 
     $this->get(route('feedback.message', 'behavior'))->assertOk()
-        ->assertSee('رقم هاتفك <strong>مطلوب</strong>', false)
-        ->assertSee('لا يطّلع عليه إلا مدير النظام');
+        ->assertSee('لا يطّلع عليها إلا مدير النظام')
+        ->assertDontSee('<strong>مطلوب</strong>', false);   // لا تنويه إلزام (قرار العميل)
 });
 
 it('البلاغ بالهاتف وحده يُحفظ بلا IP ولا متصفح ولا بصمة جهاز — والمقر والهاتف إلزاميان', function () {
@@ -89,7 +89,10 @@ it('القفل برقم الهاتف لا ببصمة الجهاز — الهات
 
     behaviorForm($office)->call('submit')->assertSet('submitted', true);
     behaviorForm($office)->assertSet('gateBlocked', true);
-    behaviorForm($office, ['phone' => '01022222222'])->assertSet('gateBlocked', false)
+    // الرقم القومي نفسه يُقفل أيضاً ولو تغيّر الهاتف — والهاتف نفسه ولو تغيّر الرقم القومي
+    behaviorForm($office, ['phone' => '01022222222'])->assertSet('gateBlocked', true);
+    behaviorForm($office, ['national_id' => '29505050201234'])->assertSet('gateBlocked', true);
+    behaviorForm($office, ['phone' => '01022222222', 'national_id' => '29505050201234'])->assertSet('gateBlocked', false)
         ->call('submit')->assertSet('submitted', true);
 
     expect(FeedbackMessage::ofType('behavior')->count())->toBe(2);

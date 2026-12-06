@@ -102,15 +102,20 @@ class Rating extends Component
         ]);
     }
 
+    /**
+     * قرار العميل (2026-12-06): الهاتف وحده للتواصل عند التقييم السلبي — الرقم القومي لا يُطلب.
+     * الاسم يبقى اختيارياً.
+     */
+    protected function identityPolicy(): array
+    {
+        return ['name' => 'optional', 'national_id' => 'none', 'phone' => 'required'];
+    }
+
     protected function rules(): array
     {
         return [
-            // الاسم والرقم القومي اختياريان، والهاتف إلزامي للتواصل مع المواطن (قرار 2026-12-05
-            // مؤقتاً — يُعرض على العميل). والمكتوب يُفحص بصيغته كاملة.
-            'name'                 => ['nullable', 'string', 'max:100'],
-            'national_id'          => ['nullable', new EgyptianNationalId],
-            'phone'                => ['required', 'regex:/^01[0125]\d{8}$/'],
-            'governorate_id'       => ['required', 'exists:governorates,id'],
+            ...$this->identityRules(),
+            'governorate_id'      => ['required', 'exists:governorates,id'],
             'office_id'            => ['required', new PublicFeedbackOffice],
             'wait_time'            => ['required', 'in:'.implode(',', array_keys(self::WAIT_TIMES))],
             'rating_speed'         => ['required', 'integer', 'between:1,5'],

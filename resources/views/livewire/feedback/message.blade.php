@@ -67,9 +67,8 @@
 
     {{-- ===== الخطوة الأولى: الهوية والمقر ===== --}}
     @include('livewire.feedback.includes.identity-fields', [
-      'identityRequired' => $this->identityRequired(),
-      'withOffice'       => (bool) $cfg['office'],
-      'identityHint'     => $cfg['identity_hint'] ?? null,
+      'withOffice'   => (bool) $cfg['office'],
+      'identityHint' => $cfg['identity_hint'] ?? null,
     ])
 
     {{-- ===== الخطوة الثانية: الرسالة (تظهر بعد اختيار المقر — أو فوراً لرسالةٍ بلا مقر) ===== --}}
@@ -81,7 +80,7 @@
 
           @if($cfg['employee'])
             <div class="field">
-              <label>{{ $cfg['employee_label'] }} @if($cfg['employee'] === 'required')<span class="req">*</span>@else<span class="opt">(اختياري)</span>@endif</label>
+              <label>{{ $cfg['employee_label'] }}</label>
               <input type="text" class="inp" wire:model="employee_name" maxlength="150" />
               <p class="field-hint">{{ $cfg['employee_hint'] }}</p>
               @error('employee_name')<p class="err">{{ $message }}</p>@enderror
@@ -89,7 +88,7 @@
           @endif
 
           <div class="field">
-            <label>{{ $cfg['body_label'] }} <span class="req">*</span></label>
+            <label>{{ $cfg['body_label'] }}</label>
             <textarea class="inp" rows="5" wire:model="body" maxlength="2000" placeholder="{{ $cfg['body_placeholder'] }}"></textarea>
             @error('body')<p class="err">{{ $message }}</p>@enderror
           </div>

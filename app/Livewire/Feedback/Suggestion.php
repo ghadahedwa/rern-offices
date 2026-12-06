@@ -170,13 +170,16 @@ class Suggestion extends Component
         $suggestion->topics()->sync($topicIds);
     }
 
+    /** قرار العميل (2026-12-06): الهاتف والرقم القومي معاً — ليفهم منه ويتواصل معه. */
+    protected function identityPolicy(): array
+    {
+        return ['name' => 'optional', 'national_id' => 'required', 'phone' => 'required'];
+    }
+
     protected function rules(): array
     {
         return [
-            // الهوية اختيارية — لمن يريد إخفاء هويته. والمكتوب منها يُفحص بصيغته كاملة.
-            'name'             => ['nullable', 'string', 'max:100'],
-            'national_id'      => ['nullable', new EgyptianNationalId],
-            'phone'            => ['required', 'regex:/^01[0125]\d{8}$/'],
+            ...$this->identityRules(),
             'governorate_id'   => ['required', 'exists:governorates,id'],
             'office_id'        => ['required', new PublicFeedbackOffice],
             'topics'           => ['array'],

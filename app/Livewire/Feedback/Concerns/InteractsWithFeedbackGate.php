@@ -4,11 +4,13 @@ namespace App\Livewire\Feedback\Concerns;
 
 use App\Models\Governorate;
 use App\Models\Office;
+use App\Rules\EgyptianNationalId;
 use App\Services\FeedbackGate;
 use App\Support\ArabicText;
 use App\Support\FeedbackDevice;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 
 /**
@@ -134,10 +136,73 @@ trait InteractsWithFeedbackGate
     {
         return [
             'name'         => trim($this->name) ?: null,
-            'national_id'  => $this->national_id ?: null,
-            'phone'        => $this->phone ?: null,
+            'national_id'  => $this->identityValue('national_id') ?: null,
+            'phone'        => $this->identityValue('phone') ?: null,
             'device_token' => $this->gateDeviceToken() ?: null,
         ];
+    }
+
+    /**
+     * سياسة خانات الهوية لهذا الفورم — لكل خانة: `required` | `optional` | `none` (لا تظهر).
+     * المصدر الواحد للقالب والتحقق والحفظ والقفل. ⚠️ لا يُكتب «اختياري» ولا «إجباري» بجوار الخانات
+     * (قرار العميل): الناقص تردّه رسالة وقت الإرسال، والسياسة هنا لا في القالب.
+     *
+     * @return array{name: string, national_id: string, phone: string}
+     */
+    abstract protected function identityPolicy(): array;
+
+    /** سياسة الخانة — للقالب أيضاً. */
+    public function identityField(string $field): string
+    {
+        return $this->identityPolicy()[$field];
+    }
+
+    /**
+     * قيمة خانة هوية كما تُحفظ وتدخل القفل: الخانة التي لا تظهر **فارغة دائماً** ولو وصلت
+     * من المتصفح (الخصائص العامة تمرّ به فتُزوَّر) أو من الانتقال بين الفورمات.
+     */
+    protected function identityValue(string $field): string
+    {
+        return $this->identityField($field) === 'none' ? '' : (string) $this->{$field};
+    }
+
+    /** قواعد الهوية الثلاث من السياسة — تُدمج في rules() كل فورم. */
+    protected function identityRules(): array
+    {
+        $rules = [];
+
+        foreach (['name', 'national_id', 'phone'] as $field) {
+            $policy = $this->identityField($field);
+            if ($policy === 'none') {
+                continue;
+            }
+
+            $presence = $policy === 'required' ? 'required' : 'nullable';
+            $rules[$field] = match ($field) {
+                'name'        => [$presence, 'string', 'max:100'],
+                'national_id' => [$presence, new EgyptianNationalId],
+                'phone'       => [$presence, 'regex:/^01[0125]\d{8}$/'],
+            };
+        }
+
+        return $rules;
+    }
+
+    /** رسائل «يرجى …» لما يُفاجأ المواطن بإلزامه وقت الإرسال. */
+    protected function identityMessages(): array
+    {
+        return [
+            'name.required'           => 'يرجى إدخال الاسم.',
+            'national_id.required'    => 'يرجى إدخال الرقم القومي.',
+            'phone.required'          => 'يرجى إدخال رقم الهاتف.',
+            'governorate_id.required' => 'يرجى اختيار المحافظة.',
+            'office_id.required'      => 'يرجى اختيار المقر.',
+        ];
+    }
+
+    protected function messages(): array
+    {
+        return $this->identityMessages();
     }
 
     /** تحقق إضافي بعد الأساسي — يرجع false لإيقاف الإرسال (مع إضافة الأخطاء). */
@@ -189,7 +254,7 @@ trait InteractsWithFeedbackGate
             if (! $wasBlocked && $logRejection) {
                 app(FeedbackGate::class)->logRejection(
                     $this->feedbackType(), 'duplicate_window',
-                    $this->national_id, $this->phone, $this->gateOfficeId(), request(), $this->gateDeviceToken(),
+                    $this->identityValue('national_id'), $this->identityValue('phone'), $this->gateOfficeId(), request(), $this->gateDeviceToken(),
                     $duplicate['match'],
                 );
             }
@@ -203,13 +268,20 @@ trait InteractsWithFeedbackGate
 
         // 1) honeypot — بوت: نعرض "شكراً" بلا حفظ حتى لا يعرف أنه انكشف
         if (trim($this->website) !== '') {
-            $gate->logRejection($this->feedbackType(), 'honeypot', $this->national_id, $this->phone, $this->office_id, request(), $this->gateDeviceToken());
+            $gate->logRejection($this->feedbackType(), 'honeypot', $this->identityValue('national_id'), $this->identityValue('phone'), $this->office_id, request(), $this->gateDeviceToken());
             $this->submitted = true;
 
             return;
         }
 
-        $this->validate($this->rules(), attributes: $this->validationAttributes());
+        try {
+            $this->validate($this->rules(), attributes: $this->validationAttributes());
+        } catch (ValidationException $e) {
+            // تنزل الصفحة إلى أول خانة ناقصة — الرسالة وقت الإرسال لا تنبيهاً قبله (انظر layouts/feedback)
+            $this->dispatch('feedback-first-error');
+
+            throw $e;
+        }
 
         if (! $this->afterValidation()) {
             return;
@@ -217,7 +289,7 @@ trait InteractsWithFeedbackGate
 
         // 2) حد الجهاز (IP)
         if ($gate->ipThrottled($ip)) {
-            $gate->logRejection($this->feedbackType(), 'rate_limit', $this->national_id, $this->phone, $this->office_id, request(), $this->gateDeviceToken());
+            $gate->logRejection($this->feedbackType(), 'rate_limit', $this->identityValue('national_id'), $this->identityValue('phone'), $this->office_id, request(), $this->gateDeviceToken());
             $this->addError('gate', 'تم استقبال عدد كبير من المحاولات من جهازك، برجاء المحاولة بعد قليل.');
 
             return;
@@ -226,7 +298,7 @@ trait InteractsWithFeedbackGate
 
         // 3) سقف الـIP اليومي لكل مقر — السور حين تتغيّر بصمة الجهاز (للمُعرَّف والمجهول معاً)
         if ($gate->officeIpCapExceeded($ip, $this->gateOfficeId())) {
-            $gate->logRejection($this->feedbackType(), 'ip_daily_cap', $this->national_id, $this->phone, $this->office_id, request(), $this->gateDeviceToken());
+            $gate->logRejection($this->feedbackType(), 'ip_daily_cap', $this->identityValue('national_id'), $this->identityValue('phone'), $this->office_id, request(), $this->gateDeviceToken());
             $this->addError('gate', 'تم استقبال عدد كبير من الآراء لهذا المقر من نفس شبكة الإنترنت اليوم، برجاء المحاولة غداً.');
 
             return;
@@ -234,10 +306,10 @@ trait InteractsWithFeedbackGate
 
         // 4) قاعدة الأسبوع (رقم قومي / هاتف / بصمة جهاز)
         $duplicate = $gate->duplicateMatch(
-            $this->feedbackType(), $this->national_id, $this->phone, $this->gateDeviceToken(), $this->gateOfficeId(),
+            $this->feedbackType(), $this->identityValue('national_id'), $this->identityValue('phone'), $this->gateDeviceToken(), $this->gateOfficeId(),
         );
         if ($duplicate) {
-            $gate->logRejection($this->feedbackType(), 'duplicate_window', $this->national_id, $this->phone, $this->office_id, request(), $this->gateDeviceToken(), $duplicate['match']);
+            $gate->logRejection($this->feedbackType(), 'duplicate_window', $this->identityValue('national_id'), $this->identityValue('phone'), $this->office_id, request(), $this->gateDeviceToken(), $duplicate['match']);
             $this->gateBlocked = true;
             $this->gateRetryDate = $this->formatArabicDate($duplicate['retry']);
             $this->stashIdentity();
@@ -255,13 +327,13 @@ trait InteractsWithFeedbackGate
     /** الرقم القومي مكتملاً (١٤ رقماً) وإلا فراغ — للفحص التفاعلي أثناء الكتابة. */
     protected function completeNationalId(): string
     {
-        return preg_match('/^\d{14}$/', $this->national_id) ? $this->national_id : '';
+        return preg_match('/^\d{14}$/', $this->identityValue('national_id')) ? $this->national_id : '';
     }
 
     /** الهاتف مكتملاً (١١ رقماً) وإلا فراغ — نصف رقم يطابق بالمصادفة هاتفاً آخر. */
     protected function completePhone(): string
     {
-        return preg_match('/^\d{11}$/', $this->phone) ? $this->phone : '';
+        return preg_match('/^\d{11}$/', $this->identityValue('phone')) ? $this->phone : '';
     }
 
     /* ===== الانتقال بين الفورمين بنفس البيانات ===== */
@@ -291,8 +363,8 @@ trait InteractsWithFeedbackGate
         }
 
         $this->name           = $carry['name'] ?? '';
-        $this->national_id    = $carry['national_id'] ?? '';
-        $this->phone          = $carry['phone'] ?? '';
+        $this->national_id    = $this->identityField('national_id') === 'none' ? '' : ($carry['national_id'] ?? '');
+        $this->phone          = $this->identityField('phone') === 'none' ? '' : ($carry['phone'] ?? '');
         $this->governorate_id = $carry['governorate_id'] ?? null;
         $this->office_id      = $carry['office_id'] ?? null;
 
