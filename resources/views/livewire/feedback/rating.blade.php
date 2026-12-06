@@ -106,7 +106,7 @@
         {{-- التقييم العام --}}
         <div class="sec">
           <div class="overall" x-data="{ v: @entangle('overall_rating'), hover: 0 }" @mouseleave="hover = 0">
-            <div class="lbl">التقييم العام للتجربة</div>
+            <div class="lbl">مدى رضائك عن الخدمة بشكل عام</div>
             <div class="stars-input" role="radiogroup" aria-label="التقييم العام">
               <template x-for="i in 5" :key="i">
                 <button type="button" class="star" :class="(hover || v) >= i ? 'on' : ''"
