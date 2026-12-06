@@ -38,10 +38,19 @@ function anonRating(?string $device = DEVICE_A)
         ->test(Rating::class);
 }
 
-/** يختار المقر ويملأ البنود بلا أي هوية. */
+/** رقمٌ مختلف لكل استدعاء — الهاتف إلزامي، وقفل الهاتف لا يجمع بين «أجهزة» الاختبار. */
+function anonPhone(): string
+{
+    static $n = 0;
+
+    return '010'.str_pad((string) ++$n, 8, '0', STR_PAD_LEFT);
+}
+
+/** يختار المقر ويملأ البنود بلا اسم ولا رقم قومي (الهاتف إلزامي). */
 function anonFill($component, Office $office)
 {
     return $component
+        ->set('phone', anonPhone())
         ->set('governorate_id', $office->governorate_id)
         ->set('office_id', $office->id)
         ->set('wait_time', 'under_15')
@@ -58,7 +67,7 @@ function anonAdmin(): User
 
 /* ===================== الإرسال بلا هوية ===================== */
 
-it('يقبل تقييماً بلا اسم ولا رقم قومي ولا هاتف ويحفظ الحقول فارغة', function () {
+it('يقبل تقييماً بالهاتف وحده بلا اسم ولا رقم قومي ويحفظ الباقي فارغاً', function () {
     $office = Office::factory()->public()->create();
 
     anonFill(anonRating(), $office)
@@ -69,15 +78,16 @@ it('يقبل تقييماً بلا اسم ولا رقم قومي ولا هاتف
     expect(FeedbackRating::sole())
         ->name->toBeNull()
         ->national_id->toBeNull()
-        ->phone->toBeNull()
+        ->phone->not->toBeNull()
         ->device_token->toBe(DEVICE_A)
-        ->isAnonymous()->toBeTrue();
+        ->isAnonymous()->toBeFalse();
 });
 
-it('يقبل مقترحاً مجهولاً', function () {
+it('يقبل مقترحاً بالهاتف وحده', function () {
     $office = Office::factory()->public()->create();
 
     Livewire::withCookies([FeedbackDevice::COOKIE => DEVICE_A])->test(Suggestion::class)
+        ->set('phone', anonPhone())
         ->set('governorate_id', $office->governorate_id)
         ->set('office_id', $office->id)
         ->set('other_suggestion', 'زيادة عدد الشبابيك')

@@ -52,6 +52,7 @@ class OfficeNeed extends Model
         'f_curtains'          => 'ستائر',
         'f_bulbs'             => 'لمبات',
         'f_floodlights'       => 'كشافات إضاءة',
+        'f_living_set'        => 'انتريه',
     ];
 
     /** الأجهزة — عددٌ لكل جهاز */
@@ -113,11 +114,5 @@ class OfficeNeed extends Model
     public function constructionLabels(): array
     {
         return array_values(array_filter(self::CONSTRUCTION, fn ($label, $column) => (bool) $this->{$column}, ARRAY_FILTER_USE_BOTH));
-    }
-
-    /** مجموع أعداد مجموعة (الأثاث أو الأجهزة) — صفرٌ إن لم يُكتب شيء */
-    public function groupTotal(array $group): int
-    {
-        return array_sum(array_map(fn ($column) => (int) $this->{$column}, array_keys($group)));
     }
 }

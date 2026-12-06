@@ -183,9 +183,17 @@ it('clears the prefilled needs when switching to an office without any', functio
         ->assertSet('prefilledFrom', null);
 });
 
-it('starts every count key empty (not an empty list) so the live total follows typing', function () {
+it('starts every count key empty and shows no group total (different items are not summed)', function () {
     Livewire::test(Form::class, ['token' => OfficeNeedsLink::token()])
-        ->assertSet('counts', array_fill_keys(OfficeNeed::countColumns(), ''));
+        ->assertSet('counts', array_fill_keys(OfficeNeed::countColumns(), ''))
+        ->assertDontSee('الإجمالي');
+});
+
+it('leaves group totals out of the Excel sheet', function () {
+    expect((new \App\Exports\OfficeNeedsSheet(OfficeNeed::query()))->headings())
+        ->not->toContain('إجمالي الأثاث')
+        ->not->toContain('إجمالي الأجهزة')
+        ->toHaveCount(6 + count(OfficeNeed::CONSTRUCTION) + count(OfficeNeed::FURNITURE) + count(OfficeNeed::DEVICES) + 2);
 });
 
 it('refuses to save once its link is stopped — and stopping it leaves the field-visit link open', function () {

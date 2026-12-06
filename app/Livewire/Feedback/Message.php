@@ -128,7 +128,8 @@ class Message extends Component
         return [
             'name'           => [$identity, 'string', 'max:100'],
             'national_id'    => [$identity, new EgyptianNationalId],
-            'phone'          => [$identity, 'regex:/^01[0125]\d{8}$/'],
+            // الهاتف إلزامي في كل الأنواع (قرار 2026-12-05 مؤقتاً) — الاسم والرقم القومي بحسب النوع
+            'phone'          => ['required', 'regex:/^01[0125]\d{8}$/'],
             ...($this->requiresOffice() ? [
                 'governorate_id' => ['required', 'exists:governorates,id'],
                 'office_id'      => ['required', new PublicFeedbackOffice],

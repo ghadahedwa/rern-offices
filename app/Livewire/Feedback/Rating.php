@@ -105,10 +105,11 @@ class Rating extends Component
     protected function rules(): array
     {
         return [
-            // الهوية اختيارية — لمن يريد إخفاء هويته. والمكتوب منها يُفحص بصيغته كاملة.
+            // الاسم والرقم القومي اختياريان، والهاتف إلزامي للتواصل مع المواطن (قرار 2026-12-05
+            // مؤقتاً — يُعرض على العميل). والمكتوب يُفحص بصيغته كاملة.
             'name'                 => ['nullable', 'string', 'max:100'],
             'national_id'          => ['nullable', new EgyptianNationalId],
-            'phone'                => ['nullable', 'regex:/^01[0125]\d{8}$/'],
+            'phone'                => ['required', 'regex:/^01[0125]\d{8}$/'],
             'governorate_id'       => ['required', 'exists:governorates,id'],
             'office_id'            => ['required', new PublicFeedbackOffice],
             'wait_time'            => ['required', 'in:'.implode(',', array_keys(self::WAIT_TIMES))],

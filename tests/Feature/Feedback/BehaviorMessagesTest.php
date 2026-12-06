@@ -27,7 +27,8 @@ function behaviorForm(Office $office, array $values = [])
         ->set('governorate_id', $office->governorate_id)
         ->set('office_id', $office->id);
 
-    foreach ($values + ['body' => 'طُلب مني مبلغ غير مستحق لإنهاء المعاملة.'] as $key => $value) {
+    // الهاتف إلزامي في كل الأنواع (2026-12-05) — والاسم والرقم القومي اختياريان هنا
+    foreach ($values + ['phone' => '01011111111', 'body' => 'طُلب مني مبلغ غير مستحق لإنهاء المعاملة.'] as $key => $value) {
         $component->set($key, $value);
     }
 
@@ -41,26 +42,28 @@ function behaviorAdmin(): User
     return tap(User::factory()->create())->assignRole('super-admin');
 }
 
-it('الصفحة الرئيسية فيها الكارت، والفورم يقول إن البيانات اختيارية وسرية', function () {
+it('الصفحة الرئيسية فيها الكارت، والفورم يطلب الهاتف ويقول إنه سرّي', function () {
     $this->get(route('feedback'))
         ->assertSee(route('feedback.message', 'behavior'))
         ->assertSee('مع إمكانية الإبلاغ بسرية');
 
     $this->get(route('feedback.message', 'behavior'))->assertOk()
-        ->assertSee('اختيارية وسرية', false);
+        ->assertSee('رقم هاتفك <strong>مطلوب</strong>', false)
+        ->assertSee('لا يطّلع عليه إلا مدير النظام');
 });
 
-it('البلاغ المجهول يُحفظ بلا IP ولا متصفح ولا بصمة جهاز — والمقر إلزامي', function () {
+it('البلاغ بالهاتف وحده يُحفظ بلا IP ولا متصفح ولا بصمة جهاز — والمقر والهاتف إلزاميان', function () {
     $office = Office::factory()->public()->create();
 
     Livewire::test(Message::class, ['messageType' => 'behavior'])
-        ->set('body', 'نص')->call('submit')->assertHasErrors('office_id');
+        ->set('body', 'نص')->call('submit')->assertHasErrors(['office_id', 'phone']);
 
     behaviorForm($office)->call('submit')->assertHasNoErrors()->assertSet('submitted', true);
 
     $msg = FeedbackMessage::sole();
     expect($msg->type)->toBe('behavior')
-        ->and($msg->isAnonymous())->toBeTrue()
+        ->and($msg->phone)->toBe('01011111111')
+        ->and($msg->name)->toBeNull()
         ->and($msg->employee_name)->toBeNull()
         ->and($msg->ip_address)->toBeNull()
         ->and($msg->user_agent)->toBeNull()
@@ -81,17 +84,15 @@ it('بالهوية واسم الموظف يُحفظان — وما زال بلا
         ->and($msg->device_token)->toBeNull();
 });
 
-it('المجهول بلا قفل أسبوع (لا بصمة يُقفل بها) — والمُعرَّف يُقفل برقمه', function () {
+it('القفل برقم الهاتف لا ببصمة الجهاز — الهاتف نفسه يُقفل أسبوعاً وغيره لا', function () {
     $office = Office::factory()->public()->create();
 
     behaviorForm($office)->call('submit')->assertSet('submitted', true);
-    behaviorForm($office)->assertSet('gateBlocked', false)->call('submit')->assertSet('submitted', true);
+    behaviorForm($office)->assertSet('gateBlocked', true);
+    behaviorForm($office, ['phone' => '01022222222'])->assertSet('gateBlocked', false)
+        ->call('submit')->assertSet('submitted', true);
 
-    $identified = ['national_id' => '29001010101234'];
-    behaviorForm($office, $identified)->call('submit')->assertSet('submitted', true);
-    behaviorForm($office, $identified)->assertSet('gateBlocked', true);
-
-    expect(FeedbackMessage::ofType('behavior')->count())->toBe(3);
+    expect(FeedbackMessage::ofType('behavior')->count())->toBe(2);
 });
 
 it('رفض البلاغ يُسجَّل بلا IP ولا متصفح ولا بصمة جهاز', function () {

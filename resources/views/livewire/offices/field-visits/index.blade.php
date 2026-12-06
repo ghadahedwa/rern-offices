@@ -16,6 +16,8 @@
 
     {{-- ===== كارت الرابط — السوبر أدمن وحده ===== --}}
     @if($manageLink)
+        <livewire:offices.offices-portal-card />
+
         {{-- بلا صورة QR (طلب المستخدمة) — زرّ «تنزيل الـQR» لمن يطبعه --}}
         <div class="rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-sm p-5 flex flex-col sm:flex-row gap-5 sm:items-center">
             <div class="flex-1 min-w-0 space-y-2">

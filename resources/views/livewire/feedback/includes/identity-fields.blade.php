@@ -22,7 +22,7 @@
   @elseif($identityRequired)
     <p class="hint">البيانات الشخصية <strong>مطلوبة</strong> هنا للتحقق من الرسالة والتواصل معك.</p>
   @else
-    <p class="hint">البيانات الشخصية إدخالها <strong>اختياري</strong> — ويُفضَّل إدخالها للتواصل.</p>
+    <p class="hint">رقم الهاتف <strong>مطلوب</strong> للتواصل معك، والاسم والرقم القومي <strong>اختياريان</strong>.</p>
   @endif
 
   <div class="field">
@@ -39,7 +39,7 @@
       @error('national_id')<p class="err">{{ $message }}</p>@enderror
     </div>
     <div class="field">
-      <label>رقم الهاتف المحمول @if($identityRequired)<span class="req">*</span>@else<span class="opt">(اختياري)</span>@endif</label>
+      <label>رقم الهاتف المحمول <span class="req">*</span></label>
       <input type="tel" inputmode="numeric" maxlength="11" class="inp" wire:model.live.debounce.600ms="phone"
              oninput="this.value = digitsOnly(this.value)" placeholder="01XXXXXXXXX" />
       @error('phone')<p class="err">{{ $message }}</p>@enderror

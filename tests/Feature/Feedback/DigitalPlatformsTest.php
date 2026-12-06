@@ -26,7 +26,9 @@ function digitalForm(Office $office, string $device = DIGITAL_DEVICE)
     return Livewire::withCookies([FeedbackDevice::COOKIE => $device])
         ->test(DigitalPlatforms::class)
         ->set('governorate_id', $office->governorate_id)
-        ->set('office_id', $office->id);
+        ->set('office_id', $office->id)
+        // الهاتف إلزامي — رقمٌ لكل جهاز: الجهاز الآخر لا يُحجب برقم زميله
+        ->set('phone', '010'.str_pad((string) (crc32($device) % 100000000), 8, '0', STR_PAD_LEFT));
 }
 
 /** مسار «حجزت» كاملاً: مشاكل + درجة + انتظار بعد الميعاد + شاهد الإعلان. */

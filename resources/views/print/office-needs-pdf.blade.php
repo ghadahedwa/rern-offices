@@ -62,7 +62,7 @@
 </table>
 
 @foreach($groups as $secKey => $group)
-    <div class="sec">{{ __('home.'.$secKey) }} — {{ __('home.nd_total') }} {{ number_format(array_sum(array_intersect_key($summary['counts'], $group))) }}</div>
+    <div class="sec">{{ __('home.'.$secKey) }}</div>
     @php([$right, $left] = $pairs($group) + [1 => []])
     <table class="t">
         <tr><th>{{ __('home.nd_item') }}</th><th>{{ __('home.nd_count') }}</th><th>{{ __('home.nd_item') }}</th><th>{{ __('home.nd_count') }}</th></tr>
@@ -97,7 +97,7 @@
 
     @foreach($groups as $secKey => $group)
         @php($requested = array_filter($group, fn ($label, $column) => (int) $need->{$column} > 0, ARRAY_FILTER_USE_BOTH))
-        <div class="sec">{{ __('home.'.$secKey) }} — {{ __('home.nd_total') }} {{ $need->groupTotal($group) }}</div>
+        <div class="sec">{{ __('home.'.$secKey) }}</div>
         @if($requested)
             @php([$right, $left] = $pairs($requested) + [1 => []])
             <table class="t">

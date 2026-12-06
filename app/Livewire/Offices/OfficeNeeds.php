@@ -16,6 +16,7 @@ use App\Support\OfficeScope;
 use Flux\Flux;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -156,11 +157,18 @@ class OfficeNeeds extends Component
         abort_unless(OfficeNeed::canManageLink(auth()->user()), 403);
     }
 
+    /** كارت البوابة غيّر حالة لينك استبيانٍ — يُعاد رسم كارت لينك الشاشة */
+    #[On('survey-links-changed')]
+    public function refreshLinks(): void
+    {
+    }
+
     public function toggleLink(): void
     {
         $this->guardLink();
         OfficeNeedsLink::setActive(! OfficeNeedsLink::isActive(), auth()->user());
         Flux::toast(OfficeNeedsLink::isActive() ? __('home.fv_link_opened') : __('home.fv_link_stopped'));
+        $this->dispatch('survey-links-changed');
     }
 
     public function regenerateLink(): void

@@ -32,6 +32,11 @@ Route::livewire('s/{token}', \App\Livewire\Surveys\Fill::class)
     ->where('token', '[A-Za-z0-9]{'.\App\Models\Survey::TOKEN_LENGTH.'}')
     ->name('surveys.public');
 
+// بوابة المقرات — لينكٌ واحد بكارتَي الاستبيانين (OfficesPortalLink)، وكل كارت يتبع لينك استبيانه
+Route::livewire('offices-portal/{token}', \App\Livewire\OfficesPortal\Landing::class)
+    ->where('token', '[A-Za-z0-9]{'.\App\Support\OfficesPortalLink::TOKEN_LENGTH.'}')
+    ->name('offices-portal');
+
 Route::middleware(['auth', 'verified'])->group(function () {
     //Route::view('dashboard', 'dashboard')->name('dashboard');
     Route::livewire('dashboard', \App\Livewire\Dashboard::class)->name('dashboard');
