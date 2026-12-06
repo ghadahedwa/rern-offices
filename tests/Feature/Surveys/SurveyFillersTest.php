@@ -111,6 +111,20 @@ it('shows the top-bar icon with the count still to fill — and hides it from a 
     $this->actingAs(sfrUser())->get(route('my-surveys'))->assertDontSee('data-surveys-icon', false);
 });
 
+// بلاغ المستخدمة: الشعار بـwire:navigate إلى صفحةٍ بقالب النظام أظهرها بلا تنسيق
+it('leads the internal form back to «my surveys» with a full page load — never wire:navigate', function () {
+    $survey = sfrSurvey();
+    $html = $this->actingAs(sfrUser())->get(route('surveys.fill', $survey))->getContent();
+
+    preg_match_all('/<a[^>]*href="'.preg_quote(route('my-surveys'), '/').'"[^>]*>/', $html, $links);
+    expect($links[0])->toHaveCount(2)                                     // الشعار + زرّ الرجوع
+        ->and(collect($links[0])->contains(fn ($a) => str_contains($a, 'wire:navigate')))->toBeFalse();
+
+    // والعام يبقى شعاره بـwire:navigate (وجهته بقالب البوابة نفسه)
+    $public = svSurvey(['status' => 'published', 'audience' => 'public', 'token' => Survey::newToken()], [['type' => 'text', 'label' => 'س']]);
+    expect($this->get(route('surveys.public', $public->token))->getContent())->toMatch('/class="brand"[^>]*wire:navigate/');
+});
+
 it('saves the filler roles for an internal survey and clears them for a public one', function () {
     $role = Role::findOrCreate('مفتش', 'web');
     $this->actingAs(svManager());

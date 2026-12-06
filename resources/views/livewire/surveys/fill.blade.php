@@ -55,6 +55,14 @@
 <div class="fb-wrap">
 
   <div class="fb-hero">
+    {{-- رجوعٌ بلا إرسال: الداخلي إلى «استبيانات مطلوبة منك» والمعاينة إلى صفحة البناء.
+         ⚠️ بلا wire:navigate — الوجهة بقالب النظام، وهذا القالب بلا أصوله فتظهر بلا تنسيق --}}
+    @unless($public)
+      <a class="fb-back" href="{{ $preview ? route('surveys.edit', $survey) : route('my-surveys') }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+        {{ $preview ? __('home.sv_back_to_builder') : __('home.sv_back_to_mine') }}
+      </a>
+    @endunless
     <div class="eyebrow">{{ $preview ? __('home.sv_fill_preview_eyebrow') : __('home.sv_fill_eyebrow') }}</div>
     <h1>{{ $survey->title }}</h1>
     @if($survey->intro)<p class="lead" style="white-space:pre-line">{{ $survey->intro }}</p>@endif

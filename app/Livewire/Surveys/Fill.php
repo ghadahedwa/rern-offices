@@ -407,6 +407,8 @@ class Fill extends Component
                     $this->preview => route('surveys.edit', $this->survey),
                     default        => route('my-surveys'),
                 },
+                // الداخلي والمعاينة يقودان إلى صفحةٍ بقالب النظام — تحميلٌ كامل لا wire:navigate
+                'brandNavigate' => $this->public,
                 'title'    => $this->survey->title,
             ]);
     }
