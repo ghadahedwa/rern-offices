@@ -41,7 +41,7 @@ class Survey extends Model
     public const TOKEN_LENGTH = 24;
 
     protected $fillable = [
-        'title', 'intro', 'status', 'audience', 'dedupe', 'asks_office', 'asks_name', 'asks_visit_date', 'token',
+        'title', 'intro', 'status', 'audience', 'dedupe', 'asks_office', 'asks_name', 'asks_visit_date', 'in_portal', 'token',
         'copied_from_id', 'created_by', 'published_at', 'closed_at',
     ];
 
@@ -51,6 +51,7 @@ class Survey extends Model
             'asks_office'     => 'boolean',
             'asks_name'       => 'boolean',
             'asks_visit_date' => 'boolean',
+            'in_portal'       => 'boolean',
             'published_at' => 'datetime',
             'closed_at'    => 'datetime',
         ];
@@ -181,6 +182,18 @@ class Survey extends Model
     public function scopePublished(Builder $query): Builder
     {
         return $query->where('status', self::STATUS_PUBLISHED);
+    }
+
+    /**
+     * ما يظهر كارتاً في «بوابة المقرات» (OfficesPortal::builtSurveys): **منشورٌ عام** بعلامة «يظهر في البوابة» وله رابط.
+     * ⚠️ المغلق والمسودّة والداخلي لا يظهرون — البوابة بلا حسابات، والكارت يتبع حالة استبيانه (كالكارتين الثابتين).
+     */
+    public function scopeInPortal(Builder $query): Builder
+    {
+        return $query->published()
+            ->where('audience', self::AUDIENCE_PUBLIC)
+            ->where('in_portal', true)
+            ->whereNotNull('token');
     }
 
     public function isDraft(): bool

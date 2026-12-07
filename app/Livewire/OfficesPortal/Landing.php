@@ -36,6 +36,8 @@ class Landing extends Component
         return view('livewire.offices-portal.landing', [
             'open'    => $open,
             'surveys' => $open ? collect(OfficesPortal::openSurveys())->mapWithKeys(fn ($key) => [$key => OfficesPortal::surveyUrl($key)]) : collect(),
+            // الاستبيانات المبنية المعلَّمة «يظهر في بوابة المقرات» — بعد الكارتين الثابتين
+            'built'   => $open ? OfficesPortal::builtSurveys() : collect(),
         ])
             ->layoutData(['brandUrl' => route(OfficesPortalLink::ROUTE, $this->token)])
             ->title(__('home.op_title'));

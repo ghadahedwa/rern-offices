@@ -12,6 +12,7 @@ use App\Support\ArabicText;
 use App\Support\FeedbackDevice;
 use App\Support\LocalTime;
 use App\Support\OfficeScope;
+use App\Support\OfficesPortal;
 use App\Support\Surveys\QuestionTypes;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -420,6 +421,15 @@ class Fill extends Component
                 DB::table('survey_answers')->insert($rows);
             }
         });
+    }
+
+    /**
+     * رابط الرجوع إلى «بوابة المقرات» — للاستبيان العام المعلَّم `in_portal` **والبوابة مفتوحة** (يُقرأ من الجدول في كل طلب).
+     * استبيانٌ لم يُعلَّم أو بوابةٌ موقوفة: لا رابط (والاستبيان يعمل بلينكه الخاص كما هو).
+     */
+    public function portalUrl(): ?string
+    {
+        return $this->public && $this->survey->in_portal ? OfficesPortal::url() : null;
     }
 
     /** «رد آخر» — المحافظة تبقى */

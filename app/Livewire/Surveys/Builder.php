@@ -51,6 +51,8 @@ class Builder extends Component
     public bool $asks_office = true;
     public bool $asks_name = false;
     public bool $asks_visit_date = false;
+    /** يظهر كارتاً في بوابة المقرات — للعام وحده، ومفتاحُ ظهورٍ يُحفظ فوراً حتى بعد النشر (togglePortal) */
+    public bool $in_portal = false;
 
     /** @var list<int|string> الأدوار التي ترى الردود */
     public array $roleIds = [];
@@ -89,6 +91,7 @@ class Builder extends Component
         $this->asks_office = $survey->asks_office;
         $this->asks_name = $survey->asks_name;
         $this->asks_visit_date = $survey->asks_visit_date;
+        $this->in_portal = $survey->in_portal;
         $this->roleIds     = $survey->roles()->pluck('roles.id')->map(fn ($id) => (string) $id)->all();
         $this->fillerRoleIds = $survey->fillerRoles()->pluck('roles.id')->map(fn ($id) => (string) $id)->all();
 
@@ -208,6 +211,33 @@ class Builder extends Component
         $this->dedupe = $value;
         if ($value === Survey::DEDUPE_OFFICE) {
             $this->asks_office = true;
+        }
+    }
+
+    /**
+     * «يظهر في بوابة المقرات»: في المسودّة حالةٌ تُحفظ مع المسودّة، وفي المنشور/المغلق **مفتاحُ ظهورٍ لا إعدادُ بنية** فيُحفظ فوراً
+     * (إعدادات الاستبيان الأخرى مقفولة). ⚠️ الجمهور يُقرأ من الجدول لا من الحالة — خاصيةٌ عامة يمرّ بها المتصفح فتُزوَّر،
+     * فلا يُفعَّل لاستبيانٍ داخلي بتزوير `audience`.
+     */
+    public function togglePortal(): void
+    {
+        $this->guard();
+
+        if ($this->isAdditive()) {
+            $survey = Survey::findOrFail($this->surveyId);
+            if (! $survey->isPublic()) {
+                return;
+            }
+            $survey->update(['in_portal' => ! $survey->in_portal]);
+            $this->in_portal = $survey->in_portal;
+            unset($this->survey);
+            Flux::toast(variant: 'success', text: $survey->in_portal ? __('home.sv_portal_on') : __('home.sv_portal_off'));
+
+            return;
+        }
+
+        if ($this->audience === Survey::AUDIENCE_PUBLIC) {
+            $this->in_portal = ! $this->in_portal;
         }
     }
 
@@ -471,6 +501,7 @@ class Builder extends Component
             'asks_office'            => ['boolean'],
             'asks_name'              => ['boolean'],
             'asks_visit_date'        => ['boolean'],
+            'in_portal'              => ['boolean'],
             'roleIds'                => ['array'],
             'roleIds.*'              => [Rule::exists('roles', 'id')->whereNot('name', 'super-admin')],
             'fillerRoleIds'          => ['array'],
@@ -547,6 +578,8 @@ class Builder extends Component
                 'asks_office' => $this->asks_office || $this->dedupe === Survey::DEDUPE_OFFICE,
                 'asks_name' => $this->asks_name,
                 'asks_visit_date' => $this->asks_visit_date,
+                // للاستبيان العام وحده — الداخلي بلا بوابة
+                'in_portal' => $this->audience === Survey::AUDIENCE_PUBLIC && $this->in_portal,
             ];
 
             if ($additive) {

@@ -62,6 +62,18 @@ class OfficesPortal
         return (self::SURVEYS[$key])::url();
     }
 
+    /**
+     * الاستبيانات **المبنية** (منشئ الاستبيانات) التي علّمها المدير «يظهر في بوابة المقرات» — كروتٌ بعد الكارتين الثابتين،
+     * الأحدث نشراً أولاً. كارتها يتبع حالة استبيانها (Survey::scopeInPortal) لا لينكاً من FieldVisitLink.
+     * ⚠️ لا تدخل `SURVEYS` ولا الانتقال بالاسم والمقر (`carry`): ذاك مصمَّمٌ لاستبيانين بعينهما.
+     *
+     * @return \Illuminate\Support\Collection<int, \App\Models\Survey>
+     */
+    public static function builtSurveys(): \Illuminate\Support\Collection
+    {
+        return \App\Models\Survey::inPortal()->orderByDesc('published_at')->orderByDesc('id')->get(['id', 'title', 'intro', 'token']);
+    }
+
     /** هل يظهر زرّ الانتقال إلى الاستبيان الآخر؟ */
     public static function canCarryTo(string $key): bool
     {

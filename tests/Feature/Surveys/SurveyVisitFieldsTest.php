@@ -199,8 +199,10 @@ it('lets the office switch and the dedupe change each other — no locked switch
     Livewire::test(Builder::class, ['survey' => $published])->call('setDedupe', 'none')->assertForbidden();
     $html = Livewire::test(Builder::class, ['survey' => $published])->html();
     preg_match_all('/<button[^>]*role="switch"[^>]*>/', $html, $switches);
-    expect($switches[0])->toHaveCount(3)
-        ->and(collect($switches[0])->every(fn ($b) => str_contains($b, 'disabled') && ! str_contains($b, 'wire:click')))->toBeTrue();
+    // مفتاح «بوابة المقرات» حرٌّ عمداً بعد النشر (ظهورٌ لا بنية) — الثلاثة العليا هي المقفولة
+    $top = array_values(array_filter($switches[0], fn ($b) => ! str_contains($b, 'togglePortal')));
+    expect($top)->toHaveCount(3)
+        ->and(collect($top)->every(fn ($b) => str_contains($b, 'disabled') && ! str_contains($b, 'wire:click')))->toBeTrue();
 });
 
 // طلب المستخدمة 2026-12-07: «منع التكرار» تحت المحافظة والمقر، والأساسي «مرة لكل مقر» بسطر شرحٍ واحد

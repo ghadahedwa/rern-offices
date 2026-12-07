@@ -40,7 +40,7 @@
     <p>{{ __('home.op_closed_text') }}</p>
   </div>
 
-@elseif($surveys->isEmpty())
+@elseif($surveys->isEmpty() && $built->isEmpty())
   <div class="fb-card op-empty">
     <h2>{{ __('home.op_none_title') }}</h2>
     <p>{{ __('home.op_none_text') }}</p>
@@ -73,6 +73,20 @@
         <span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></span>
       </a>
     @endif
+
+    {{-- الاستبيانات المبنية (منشئ الاستبيانات) — كارتٌ لكلٍّ بعد الكارتين، ولونها teal لتتفرّق عنهما --}}
+    @foreach($built as $survey)
+      <a href="{{ route('surveys.public', $survey->token) }}" class="op-card" style="--c:var(--suggestion);--tint:var(--suggestion-tint)" wire:key="op-built-{{ $survey->id }}">
+        <div class="ic">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12h6M9 16h6M9 8h6"/><rect x="4" y="3" width="16" height="18" rx="2"/></svg>
+        </div>
+        <div class="body">
+          <h3>{{ $survey->title }}</h3>
+          @if($survey->intro)<p style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">{{ $survey->intro }}</p>@endif
+        </div>
+        <span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></span>
+      </a>
+    @endforeach
   </div>
 @endif
 
