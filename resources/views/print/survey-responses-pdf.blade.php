@@ -50,6 +50,8 @@
         {{ __('home.sv_col_number') }} {{ $response->id }}
         <span>
             · {{ LocalTime::stamp($response->created_at) }}
+            @if($survey->asks_name) · {{ $response->respondent_name ?: '—' }}@endif
+            @if($survey->asks_visit_date) · {{ __('home.sv_visit_date_question') }} {{ $response->visited_on?->format('Y-m-d') ?? '—' }}@endif
             @if($survey->asksOffice()) · {{ $response->office?->name ?? __('home.fv_office_deleted') }} ({{ $response->governorate?->name ?? '—' }})@endif
             @if(! $survey->isPublic() && $response->user) · {{ $response->user->name }}@endif
         </span>

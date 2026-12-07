@@ -114,7 +114,7 @@
 
   {{-- ===== المحافظة ثم المقر (الأسماء تتكرر بين المحافظات) ===== --}}
   @if($survey->asksOffice())
-  <div class="sec">
+  <div class="sec" style="margin-top:0">
     <div class="field">
       <label>{{ __('home.sv_governorate') }} <span class="req">*</span></label>
       <select class="inp" wire:model.live="governorate_id">
@@ -158,9 +158,29 @@
   @endif
   @endif
 
+  {{-- ===== اسم القائم بالزيارة وتاريخها — بعد المقر وقبل الأسئلة (إن فُعِّلا) ===== --}}
+  @if($survey->asks_name || $survey->asks_visit_date)
+  <div class="sec" style="margin-top:{{ $survey->asksOffice() ? '18px' : '0' }}">
+    @if($survey->asks_name)
+      <div class="field">
+        <label>{{ __('home.sv_name_question') }} <span class="req">*</span></label>
+        <input type="text" class="inp" wire:model="respondent_name" maxlength="100" autocomplete="name" />
+        @error('respondent_name')<p class="err">{{ $message }}</p>@enderror
+      </div>
+    @endif
+    @if($survey->asks_visit_date)
+      <div class="field">
+        <label>{{ __('home.sv_visit_date_question') }} <span class="req">*</span></label>
+        <input type="date" class="inp" wire:model="visited_on" max="{{ \App\Support\LocalTime::at(now())->format('Y-m-d') }}" style="max-width:220px" />
+        @error('visited_on')<p class="err">{{ $message }}</p>@enderror
+      </div>
+    @endif
+  </div>
+  @endif
+
   {{-- ===== الأسئلة ===== --}}
   {{-- الهامش صريح: حقل المصيدة أول عنصر في الفورم فلا تنطبق قاعدة `.sec:first-child` --}}
-  <div class="sec" style="margin-top:{{ $survey->asksOffice() ? '18px' : '0' }}">
+  <div class="sec" style="margin-top:{{ $survey->asksOffice() || $survey->asks_name || $survey->asks_visit_date ? '18px' : '0' }}">
   @foreach($this->questions as $question)
     @php($key = 'q'.$question->id)
     @if($question->type === QuestionTypes::SECTION)
@@ -174,7 +194,10 @@
     <div class="q" wire:key="sv-{{ $key }}">
       <div class="q-label">
         <span class="n">{{ $number }}.</span>{{ $question->label }}
-        @if($question->required)<span class="req">*</span>@else<span class="opt">({{ __('home.sv_optional') }})</span>@endif
+        {{-- الرقم الفارغ يُحسب صفراً فلا «إجباري» ولا «اختياري» (القديم المعلَّم إجبارياً يُحفظ ٠ كذلك) --}}
+        @if($question->type === QuestionTypes::NUMBER)
+          {{-- بلا علامة --}}
+        @elseif($question->required)<span class="req">*</span>@else<span class="opt">({{ __('home.sv_optional') }})</span>@endif
         @if($question->type === QuestionTypes::MULTI)<span class="opt">({{ __('home.sv_fill_pick_any') }})</span>@endif
       </div>
       @if($question->help)<div class="q-help">{{ $question->help }}</div>@endif
@@ -189,7 +212,7 @@
           @break
         @case(QuestionTypes::NUMBER)
           {{-- أرقامٌ وحدها من أول حرف (العربية تتحوّل، وفاصلةٌ عشرية واحدة) — oninput لا x-data: الحقل فيه wire:model --}}
-          <div class="field"><input type="text" inputmode="decimal" class="inp" wire:model="answers.{{ $key }}" oninput="this.value = svNumberOnly(this.value)" style="max-width:220px" /></div>
+          <div class="field"><input type="text" inputmode="decimal" class="inp" wire:model="answers.{{ $key }}" oninput="this.value = svNumberOnly(this.value)" placeholder="0" style="max-width:220px" /></div>
           @break
         @case(QuestionTypes::DATE)
           <div class="field"><input type="date" class="inp" wire:model="answers.{{ $key }}" style="max-width:220px" /></div>

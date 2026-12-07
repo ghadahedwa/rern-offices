@@ -49,6 +49,8 @@ class SurveyResponsesSheet implements FromQuery, ShouldAutoSize, WithEvents, Wit
         return array_merge(
             [__('home.sv_col_number'), __('home.sv_col_date')],
             $this->survey->asksOffice() ? [__('home.sv_governorate'), __('home.sv_office')] : [],
+            $this->survey->asks_name ? [__('home.sv_col_visitor')] : [],
+            $this->survey->asks_visit_date ? [__('home.sv_col_visit_date')] : [],
             $this->survey->isPublic() ? [] : [__('home.sv_col_filler')],
             $this->answerable->pluck('label')->all(),
         );
@@ -71,6 +73,8 @@ class SurveyResponsesSheet implements FromQuery, ShouldAutoSize, WithEvents, Wit
         return array_merge(
             [$response->id, LocalTime::stamp($response->created_at)],
             $this->survey->asksOffice() ? [$response->governorate?->name, $response->office?->name ?? __('home.fv_office_deleted')] : [],
+            $this->survey->asks_name ? [$response->respondent_name] : [],
+            $this->survey->asks_visit_date ? [$response->visited_on?->format('Y-m-d')] : [],
             $this->survey->isPublic() ? [] : [$response->user?->name],
             $answers,
         );

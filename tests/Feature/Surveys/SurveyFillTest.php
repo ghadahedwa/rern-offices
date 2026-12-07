@@ -229,3 +229,31 @@ it('does not open a public survey through the internal route for a non-manager',
     $survey = sfSurvey();
     $this->actingAs(User::factory()->create())->get(route('surveys.fill', $survey))->assertNotFound();
 });
+
+// ── الرقم المتروك فارغاً = صفر (قرار المستخدمة 2026-12-07) ──
+
+it('saves an empty number as zero — even a legacy question marked required — while text stays required', function () {
+    $survey = sfSurvey();
+    $survey->questions()->where('label', 'عدد الموظفين')->update(['required' => true]);   // قديمٌ معلَّم إجبارياً
+
+    sfFill($survey)->set('answers.'.sfQ($survey, 'عدد الموظفين'), '')->call('submit')
+        ->assertHasNoErrors()->assertSet('submitted', true);
+
+    $row = SurveyAnswer::where('question_id', (int) substr(sfQ($survey, 'عدد الموظفين'), 1))->sole();
+    expect((float) $row->value_number)->toBe(0.0);
+
+    // الإلزام باقٍ لغير الرقم
+    Livewire::test(Fill::class, ['token' => $survey->token])->call('submit')
+        ->assertHasErrors('answers.'.sfQ($survey, 'الاسم'));
+});
+
+it('does not let the builder mark a number question required, and forces it off when saving', function () {
+    $this->actingAs(svManager());
+
+    \Livewire\Livewire::test(\App\Livewire\Surveys\Builder::class)
+        ->set('title', 'أعداد')
+        ->call('addQuestion', 'number')->set('questions.0.label', 'عدد الأجهزة')->set('questions.0.required', true)
+        ->call('saveDraft')->assertHasNoErrors();
+
+    expect(Survey::where('title', 'أعداد')->sole()->questions()->sole()->required)->toBeFalse();
+});

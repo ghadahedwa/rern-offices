@@ -57,6 +57,10 @@ class Fill extends Component
     public ?int $office_id = null;
     public string $officeSearch = '';
 
+    /** اسم القائم بالزيارة وتاريخها — لمن فعّل الاستبيان خانتيهما (على الرد نفسه لا في الإجابات) */
+    public string $respondent_name = '';
+    public string $visited_on = '';
+
     public bool $submitted = false;
 
     /** رد المقر السابق الذي عُبّئ منه الفورم (تاريخه) — null إن لم يُعبَّأ */
@@ -84,7 +88,16 @@ class Fill extends Component
         }
 
         $this->surveyId = $survey->id;
+        // الداخلي يبدأ باسم المستخدم (يعدّله) والعام فارغاً · والتاريخ «اليوم» بتوقيت القاهرة (يغيّره)
+        $this->respondent_name = $this->public ? '' : (string) Auth::user()?->name;
+        $this->visited_on = $this->today();
         $this->resetAnswers();
+    }
+
+    /** «اليوم» بتوقيت القاهرة — `now()` بـUTC يعطي الأمس بين ١٢ و٣ فجراً */
+    private function today(): string
+    {
+        return LocalTime::at(now())->format('Y-m-d');
     }
 
     #[Computed]
@@ -291,6 +304,10 @@ class Fill extends Component
                 $value = trim((string) $value);
                 $this->answers[$key] = in_array($question->type, [QuestionTypes::NUMBER, QuestionTypes::STARS, QuestionTypes::SCALE], true)
                     ? ArabicDigits::toLatin($value) : $value;
+                // الرقم المتروك فارغاً = صفر (يُحفظ ٠ لا «لم يُجَب») — النجوم والمقياس اختياراتٌ لا أعداد
+                if ($question->type === QuestionTypes::NUMBER && $this->answers[$key] === '') {
+                    $this->answers[$key] = '0';
+                }
             } else {
                 $this->answers[$key] = '';
             }
@@ -312,6 +329,14 @@ class Fill extends Component
             }
         }
 
+        if ($this->survey->asks_name) {
+            $rules['respondent_name'] = ['required', 'string', 'max:100'];
+        }
+        if ($this->survey->asks_visit_date) {
+            // يومٌ لا مستقبلي (بتوقيت القاهرة) ولا قديمٌ بلا معنى
+            $rules['visited_on'] = ['required', 'date_format:Y-m-d', 'before_or_equal:'.$this->today(), 'after_or_equal:2020-01-01'];
+        }
+
         if ($this->survey->asksOffice()) {
             $rules['governorate_id'] = ['required', 'integer'];
             // المقر داخل المحافظة المختارة **ونطاق المستخدم** — رقمٌ مدسوس يُرفض
@@ -328,7 +353,12 @@ class Fill extends Component
 
     protected function attributes(): array
     {
-        $attributes = ['governorate_id' => __('home.sv_governorate'), 'office_id' => __('home.sv_office')];
+        $attributes = [
+            'governorate_id'  => __('home.sv_governorate'),
+            'office_id'       => __('home.sv_office'),
+            'respondent_name' => __('home.sv_name_question'),
+            'visited_on'      => __('home.sv_visit_date_question'),
+        ];
         foreach ($this->questions as $question) {
             $attributes['answers.q'.$question->id] = $question->label;
             $attributes['answers.q'.$question->id.'.*'] = $question->label;
@@ -354,6 +384,9 @@ class Fill extends Component
                 'office_id'      => $office?->id,
                 'office_key'     => $perOffice ? $office->id : null,
                 'user_id'        => $this->public ? null : Auth::id(),
+                // الاسم والتاريخ كما كتبهما آخر مَن أرسل (التعديل يكتب فوق الأول) — NULL لما لم يُفعَّل
+                'respondent_name' => $survey->asks_name ? trim($this->respondent_name) : null,
+                'visited_on'      => $survey->asks_visit_date ? $this->visited_on : null,
                 'device_token'   => $this->public ? app(FeedbackDevice::class)->token() : null,
                 'ip_address'     => request()->ip(),
                 'user_agent'     => mb_substr((string) request()->userAgent(), 0, 255),

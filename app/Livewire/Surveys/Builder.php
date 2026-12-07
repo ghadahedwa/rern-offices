@@ -41,6 +41,8 @@ class Builder extends Component
     public string $audience = Survey::AUDIENCE_INTERNAL;
     public string $dedupe = Survey::DEDUPE_NONE;
     public bool $asks_office = false;
+    public bool $asks_name = false;
+    public bool $asks_visit_date = false;
 
     /** @var list<int|string> الأدوار التي ترى الردود */
     public array $roleIds = [];
@@ -77,6 +79,8 @@ class Builder extends Component
         $this->audience    = $survey->audience;
         $this->dedupe      = $survey->dedupe;
         $this->asks_office = $survey->asks_office;
+        $this->asks_name = $survey->asks_name;
+        $this->asks_visit_date = $survey->asks_visit_date;
         $this->roleIds     = $survey->roles()->pluck('roles.id')->map(fn ($id) => (string) $id)->all();
         $this->fillerRoleIds = $survey->fillerRoles()->pluck('roles.id')->map(fn ($id) => (string) $id)->all();
 
@@ -346,6 +350,8 @@ class Builder extends Component
             'audience'               => ['required', Rule::in(Survey::AUDIENCES)],
             'dedupe'                 => ['required', Rule::in(Survey::DEDUPES)],
             'asks_office'            => ['boolean'],
+            'asks_name'              => ['boolean'],
+            'asks_visit_date'        => ['boolean'],
             'roleIds'                => ['array'],
             'roleIds.*'              => [Rule::exists('roles', 'id')->whereNot('name', 'super-admin')],
             'fillerRoleIds'          => ['array'],
@@ -414,6 +420,8 @@ class Builder extends Component
                 'dedupe'      => $this->dedupe,
                 // «مرة لكل مقر» تستلزم سؤال المقر
                 'asks_office' => $this->asks_office || $this->dedupe === Survey::DEDUPE_OFFICE,
+                'asks_name' => $this->asks_name,
+                'asks_visit_date' => $this->asks_visit_date,
             ];
 
             $survey = $this->surveyId
@@ -435,7 +443,7 @@ class Builder extends Component
                     'type'     => $type,
                     'label'    => trim($question['label']),
                     'help'     => trim((string) $question['help']) === '' ? null : trim($question['help']),
-                    'required' => QuestionTypes::isAnswerable($type) && (bool) $question['required'],
+                    'required' => QuestionTypes::canBeRequired($type) && (bool) $question['required'],
                     'options'  => QuestionTypes::hasOptions($type)
                         ? array_values(array_map(fn ($o) => ['key' => $o['key'], 'label' => trim($o['label'])], $question['options']))
                         : null,

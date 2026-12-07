@@ -66,23 +66,28 @@ class SurveyResponsesQuery
             ))
             ->when($this->governorateId, fn ($q, $id) => $q->where('survey_responses.governorate_id', $id))
             ->when($this->officeId, fn ($q, $id) => $q->where('survey_responses.office_id', $id))
-            // لحظةٌ مخزَّنة UTC وطرفا اليوم بتوقيت القاهرة — ونطاقٌ مفتوح على الأعلى
-            ->when($this->from, fn ($q, $d) => $q->where('survey_responses.created_at', '>=', LocalTime::dayStart($d)))
-            ->when($this->to, fn ($q, $d) => $q->where('survey_responses.created_at', '<', LocalTime::dayAfter($d)))
+            // الفترة: **تاريخ الزيارة** إن سأل الاستبيان عنه (يومٌ كتبه المستخدم بلا توقيت — بلا تحويل، ونطاقٌ مفتوح على الأعلى
+            // لأن sqlite يخزّن 'Y-m-d 00:00:00')، وإلا لحظة الإرسال (UTC) بحدود يوم القاهرة
+            ->when($this->from && $this->survey->asks_visit_date, fn ($q) => $q->where('survey_responses.visited_on', '>=', $this->from.' 00:00:00'))
+            ->when($this->to && $this->survey->asks_visit_date, fn ($q) => $q->where('survey_responses.visited_on', '<', date('Y-m-d', strtotime($this->to.' +1 day')).' 00:00:00'))
+            ->when($this->from && ! $this->survey->asks_visit_date, fn ($q, $d) => $q->where('survey_responses.created_at', '>=', LocalTime::dayStart($this->from)))
+            ->when($this->to && ! $this->survey->asks_visit_date, fn ($q, $d) => $q->where('survey_responses.created_at', '<', LocalTime::dayAfter($this->to)))
             ->when($this->search !== '', function ($q) {
                 $term = '%'.ArabicText::normalize($this->search).'%';
                 $q->where(fn ($w) => $w
-                    ->whereHas('answers', fn ($a) => $a->whereRaw(ArabicText::sqlNormalize('survey_answers.value_text').' LIKE ?', [$term]))
+                    ->whereRaw(ArabicText::sqlNormalize('survey_responses.respondent_name').' LIKE ?', [$term])
+                    ->orWhereHas('answers', fn ($a) => $a->whereRaw(ArabicText::sqlNormalize('survey_answers.value_text').' LIKE ?', [$term]))
                     ->orWhereHas('office', fn ($o) => $o->whereRaw(ArabicText::sqlNormalize('offices.name').' LIKE ?', [$term]))
                     ->orWhereHas('user', fn ($u) => $u->whereRaw(ArabicText::sqlNormalize('users.name').' LIKE ?', [$term])));
             });
     }
 
-    /** الأحدث أولاً — للشاشة والـPDF والـExcel معاً */
+    /** الأحدث أولاً (بتاريخ الزيارة إن سُئل عنه، وإلا بلحظة الإرسال) — للشاشة والـPDF والـExcel معاً */
     public function ordered(?User $user): Builder
     {
         return $this->query($user)
             ->with(['answers', 'office:id,name', 'governorate:id,name', 'user:id,name'])
+            ->when($this->survey->asks_visit_date, fn ($q) => $q->orderByDesc('survey_responses.visited_on'))
             ->orderByDesc('survey_responses.created_at')->orderByDesc('survey_responses.id');
     }
 

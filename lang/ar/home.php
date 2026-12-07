@@ -2610,6 +2610,25 @@ return [
     'sv_edited_on'             => 'عُدِّل',
     'sv_data_sheet'            => 'البيانات',
     'sv_n_of'                  => ':n من :max',
+    'sv_number_empty_zero'     => 'إن تُرك الرقم فارغاً يُحسب صفراً — فلا خانة «إجباري» له.',
+    'sv_number_zero_short'     => 'الفارغ = صفر',
+
+    // اسم القائم بالزيارة وتاريخها
+    'sv_f_asks_name'           => 'يسأل عن اسم القائم بالزيارة',
+    'sv_f_asks_name_hint_internal' => 'يبدأ باسم المستخدم ويعدّله.',
+    'sv_f_asks_name_hint_public' => 'خانةٌ إجبارية — لا حساب للمجيب.',
+    'sv_f_asks_visit_date'     => 'يسأل عن تاريخ الزيارة',
+    'sv_f_asks_visit_date_hint' => 'يبدأ باليوم بتوقيت القاهرة، ولا يكون في المستقبل.',
+    'sv_name_question'         => 'اسم القائم بالزيارة',
+    'sv_visit_date_question'   => 'تاريخ الزيارة',
+    'sv_top_fields_title'      => 'بيانات أول الاستبيان',
+    'sv_top_fields_hint'       => 'تظهر للمجيب بهذا الترتيب قبل الأسئلة',
+    'sv_top_on'                => 'مفعّل',
+    'sv_top_off'               => 'غير مفعّل',
+    'sv_f_asks_office_hint'    => 'المحافظة ثم المقر بالبحث — وتُحدّد نطاق الردود.',
+    'sv_col_visit_date'        => 'تاريخ الزيارة',
+    'sv_col_visitor'           => 'القائم بالزيارة',
+    'sv_sent_at'               => 'أُرسل',
 
     // «مَن يملأ» + «استبيانات مطلوبة منك»
     'sv_f_fillers'             => 'مَن يملأ الاستبيان؟',

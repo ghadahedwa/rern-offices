@@ -6,6 +6,12 @@
 @endphp
 
 <div class="rounded-lg border border-[#c9a847]/30 bg-white dark:bg-zinc-900 p-5 max-sm:p-3 shadow-sm">
+    @if($survey->asks_name || $survey->asks_visit_date)
+        <div class="flex flex-wrap items-center gap-x-6 gap-y-1 rounded-md bg-zinc-50 dark:bg-zinc-800/60 px-3 py-2 text-sm mb-4">
+            @if($survey->asks_name)<span><span class="text-zinc-400">{{ __('home.sv_name_question') }}:</span> <b class="text-zinc-800 dark:text-zinc-100">{{ $response->respondent_name ?: '—' }}</b></span>@endif
+            @if($survey->asks_visit_date)<span><span class="text-zinc-400">{{ __('home.sv_visit_date_question') }}:</span> <b class="text-zinc-800 dark:text-zinc-100" dir="ltr">{{ $response->visited_on?->format('Y-m-d') ?? '—' }}</b></span>@endif
+        </div>
+    @endif
     <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
         @foreach($questions as $question)
             @if($question->type === QuestionTypes::SECTION)

@@ -6,12 +6,14 @@
     $answerable = $questions->filter(fn ($q) => QuestionTypes::isAnswerable($q->type))->count();
     $asksOffice = $survey->asksOffice();
     $internal   = ! $survey->isPublic();
-    $cols       = 4 + ($asksOffice ? 1 : 0) + ($internal ? 1 : 0);
+    // عمود «القائم بالزيارة»: الداخلي (المستخدم) أو من فُعِّل عليه سؤال الاسم (الرابط العام بلا حساب)
+    $showWho    = $internal || $survey->asks_name;
+    $cols       = 4 + ($asksOffice ? 1 : 0) + ($showWho ? 1 : 0);
     // نِسَب الأعمدة مجموعها ١٠٠٪ في كل تفريعة — فئاتٌ صريحة لا مركَّبة (Tailwind لا يرى المركَّبة)
     $w = match (true) {
-        $asksOffice && $internal => ['num' => 'w-[9%]', 'date' => 'sm:w-[20%]', 'office' => 'sm:w-[33%]', 'filler' => 'w-[20%]', 'ans' => 'w-[10%]', 'det' => 'sm:w-[8%]'],
+        $asksOffice && $showWho => ['num' => 'w-[9%]', 'date' => 'sm:w-[20%]', 'office' => 'sm:w-[33%]', 'filler' => 'w-[20%]', 'ans' => 'w-[10%]', 'det' => 'sm:w-[8%]'],
         $asksOffice              => ['num' => 'w-[9%]', 'date' => 'sm:w-[25%]', 'office' => 'sm:w-[48%]', 'filler' => '', 'ans' => 'w-[10%]', 'det' => 'sm:w-[8%]'],
-        $internal                => ['num' => 'w-[9%]', 'date' => 'sm:w-[40%]', 'office' => '', 'filler' => 'w-[33%]', 'ans' => 'w-[10%]', 'det' => 'sm:w-[8%]'],
+        $showWho                 => ['num' => 'w-[9%]', 'date' => 'sm:w-[40%]', 'office' => '', 'filler' => 'w-[33%]', 'ans' => 'w-[10%]', 'det' => 'sm:w-[8%]'],
         default                  => ['num' => 'w-[12%]', 'date' => 'sm:w-[62%]', 'office' => '', 'filler' => '', 'ans' => 'w-[14%]', 'det' => 'sm:w-[12%]'],
     };
 @endphp
@@ -80,12 +82,12 @@
             <thead class="bg-zinc-50 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 text-xs">
                 <tr>
                     <th class="px-3 py-3 font-medium {{ $w['num'] }} max-sm:hidden">{{ __('home.sv_col_number') }}</th>
-                    <th class="px-3 py-3 font-medium {{ $w['date'] }}">{{ __('home.sv_col_date') }}</th>
+                    <th class="px-3 py-3 font-medium {{ $w['date'] }}">{{ $survey->asks_visit_date ? __('home.sv_col_visit_date') : __('home.sv_col_date') }}</th>
                     @if($asksOffice)
                         <th class="px-3 py-3 font-medium {{ $w['office'] }}">{{ __('home.sv_office') }}</th>
                     @endif
-                    @if($internal)
-                        <th class="px-3 py-3 font-medium {{ $w['filler'] }} max-sm:hidden">{{ __('home.sv_col_filler') }}</th>
+                    @if($showWho)
+                        <th class="px-3 py-3 font-medium {{ $w['filler'] }} max-sm:hidden">{{ $survey->asks_name ? __('home.sv_col_visitor') : __('home.sv_col_filler') }}</th>
                     @endif
                     <th class="px-3 py-3 font-medium {{ $w['ans'] }} max-sm:hidden">{{ __('home.sv_col_answered') }}</th>
                     <th class="px-3 py-3 font-medium {{ $w['det'] }}">{{ __('home.fv_details') }}</th>
@@ -98,14 +100,19 @@
                     <tr wire:key="sr-{{ $response->id }}" class="align-top transition {{ $open ? 'bg-[#c9a847]/10 dark:bg-[#c9a847]/15' : 'hover:bg-zinc-50 dark:hover:bg-zinc-800/50' }}">
                         <td class="px-3 py-3 text-zinc-400 max-sm:hidden">{{ $response->id }}</td>
                         <td class="px-3 py-3 text-zinc-700 dark:text-zinc-200">
-                            <span dir="ltr" class="inline-block">{{ LocalTime::date($response->created_at) }}</span>
-                            <span class="text-xs text-zinc-400">{{ LocalTime::time($response->created_at) }}</span>
+                            @if($survey->asks_visit_date)
+                                <span dir="ltr" class="inline-block">{{ $response->visited_on?->format('Y-m-d') ?? '—' }}</span>
+                                <p class="text-xs text-zinc-400">{{ __('home.sv_sent_at') }} <span dir="ltr" class="inline-block">{{ LocalTime::stamp($response->created_at) }}</span></p>
+                            @else
+                                <span dir="ltr" class="inline-block">{{ LocalTime::date($response->created_at) }}</span>
+                                <span class="text-xs text-zinc-400">{{ LocalTime::time($response->created_at) }}</span>
+                            @endif
                             @if($response->updated_at->gt($response->created_at->addMinute()))
                                 <p class="text-xs text-zinc-400 mt-0.5">{{ __('home.sv_edited_on') }} <span dir="ltr" class="inline-block">{{ LocalTime::date($response->updated_at) }}</span></p>
                             @endif
                             {{-- على الموبايل: المستخدم وعدد الإجابات سطرٌ تحت التاريخ --}}
                             <p class="sm:hidden text-xs text-zinc-400 mt-0.5">
-                                @if($internal){{ $response->user?->name ?? '—' }} · @endif{{ __('home.sv_n_of', ['n' => $answered, 'max' => $answerable]) }}
+                                @if($showWho){{ $response->respondent_name ?: ($response->user?->name ?? '—') }} · @endif{{ __('home.sv_n_of', ['n' => $answered, 'max' => $answerable]) }}
                             </p>
                         </td>
                         @if($asksOffice)
@@ -114,8 +121,8 @@
                                 <p class="text-xs text-zinc-400 sm:truncate">{{ $response->governorate?->name ?? '—' }}</p>
                             </td>
                         @endif
-                        @if($internal)
-                            <td class="px-3 py-3 text-zinc-700 dark:text-zinc-200 truncate max-sm:hidden" title="{{ $response->user?->name }}">{{ $response->user?->name ?? '—' }}</td>
+                        @if($showWho)
+                            <td class="px-3 py-3 text-zinc-700 dark:text-zinc-200 truncate max-sm:hidden" title="{{ $response->respondent_name ?: $response->user?->name }}">{{ $response->respondent_name ?: ($response->user?->name ?? '—') }}</td>
                         @endif
                         <td class="px-3 py-3 text-zinc-600 dark:text-zinc-300 max-sm:hidden">{{ __('home.sv_n_of', ['n' => $answered, 'max' => $answerable]) }}</td>
                         <td class="px-3 py-3">

@@ -155,17 +155,6 @@
                     <p class="text-xs text-zinc-500 mt-1">{{ __('home.sv_dedupe_hint_'.$dedupe) }}</p>
                 </div>
 
-                <label class="flex items-start gap-2 text-sm text-zinc-700 dark:text-zinc-300">
-                    @if($dedupe === 'office')
-                        <input type="checkbox" checked disabled class="mt-0.5 rounded border-zinc-300 text-[#c9a847]" />
-                    @else
-                        <input type="checkbox" wire:model.live="asks_office" class="mt-0.5 rounded border-zinc-300 text-[#c9a847] focus:ring-[#c9a847]" />
-                    @endif
-                    <span>{{ __('home.sv_f_asks_office') }}
-                        @if($dedupe === 'office')<span class="block text-xs text-zinc-500">{{ __('home.sv_asks_office_forced') }}</span>@endif
-                    </span>
-                </label>
-
                 <div>
                     <label class="{{ $lbl }}">{{ __('home.sv_f_roles') }}</label>
                     <p class="text-xs text-zinc-500 mb-2">{{ __('home.sv_f_roles_hint') }}</p>
@@ -186,11 +175,40 @@
         {{-- ===== الأسئلة ===== --}}
         <div class="lg:col-span-8 space-y-3">
 
-            @if($asks_office || $dedupe === 'office')
-                <div class="rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/60 px-4 py-3 text-sm text-zinc-500 dark:text-zinc-400">
-                    <span class="font-semibold text-zinc-700 dark:text-zinc-200">{{ __('home.sv_office_question') }}</span> — {{ __('home.sv_office_question_auto') }}
+            {{-- ===== بيانات أول الاستبيان — **ظاهرةٌ دائماً** وبمفتاحٍ لكلٍّ (لا تختفي حتى تُفعَّل ولا تُدفن في الإعدادات).
+                 ثابتةٌ بهذا الترتيب قبل الأسئلة ولا تتحرك معها. الاسم والتاريخ إعدادٌ جاهز يُخزَّن على الرد فيُفلتر ويُصدَّر. --}}
+            <div class="rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-sm p-4 space-y-2">
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mb-1">
+                    <div class="w-1 h-5 bg-[#c9a847] rounded-full"></div>
+                    <h3 class="text-sm font-semibold text-zinc-600 dark:text-zinc-400">{{ __('home.sv_top_fields_title') }}</h3>
+                    <span class="text-xs text-zinc-400">{{ __('home.sv_top_fields_hint') }}</span>
                 </div>
-            @endif
+                @php
+                    $officeForced = $dedupe === 'office';
+                    $topFields = [
+                        ['asks_office',     $asks_office || $officeForced, 'sv_office_question',     $officeForced ? __('home.sv_asks_office_forced') : __('home.sv_f_asks_office_hint'), $officeForced],
+                        ['asks_name',       $asks_name,                    'sv_name_question',       __('home.sv_f_asks_name_hint_'.$audience), false],
+                        ['asks_visit_date', $asks_visit_date,              'sv_visit_date_question', __('home.sv_f_asks_visit_date_hint'), false],
+                    ];
+                @endphp
+                @foreach($topFields as [$flag, $on, $labelKey, $hint, $locked])
+                    <div class="flex items-center gap-3 rounded-lg px-3 py-2.5 transition
+                                {{ $on ? 'bg-[#c9a847]/10 border border-[#c9a847]/40' : 'border border-dashed border-zinc-300 dark:border-zinc-600' }}"
+                         wire:key="sv-top-{{ $flag }}">
+                        {{-- المفتاح — مقفولٌ في المنشور، وإجباري مع «مرة لكل مقر» --}}
+                        <button type="button" role="switch" aria-checked="{{ $on ? 'true' : 'false' }}"
+                                @if($editable && ! $locked) wire:click="$toggle('{{ $flag }}')" @else disabled @endif
+                                class="relative shrink-0 w-10 h-6 rounded-full transition {{ $on ? 'bg-[#c9a847]' : 'bg-zinc-300 dark:bg-zinc-600' }} {{ ($editable && ! $locked) ? 'cursor-pointer' : 'opacity-70 cursor-not-allowed' }}">
+                            <span class="absolute top-0.5 {{ $on ? 'start-0.5' : 'end-0.5' }} w-5 h-5 rounded-full bg-white shadow transition"></span>
+                        </button>
+                        <div class="min-w-0 flex-1">
+                            <p class="text-sm font-semibold {{ $on ? 'text-zinc-800 dark:text-zinc-100' : 'text-zinc-500 dark:text-zinc-400' }}">{{ __('home.'.$labelKey) }}</p>
+                            <p class="text-xs text-zinc-500 dark:text-zinc-400">{{ $hint }}</p>
+                        </div>
+                        <span class="shrink-0 text-xs {{ $on ? 'text-[#8a6f1f] dark:text-[#e0c56a] font-semibold' : 'text-zinc-400' }}">{{ $on ? __('home.sv_top_on') : __('home.sv_top_off') }}</span>
+                    </div>
+                @endforeach
+            </div>
 
             @forelse($questions as $i => $q)
                 @php($isOpen = $editable && $editing === $q['uid'])
@@ -251,12 +269,15 @@
                             </div>
                         @endif
 
-                        @unless($isSection)
+                        @if(QuestionTypes::canBeRequired($q['type']))
                             <label class="flex items-center gap-2 text-sm text-zinc-700 dark:text-zinc-300 border-t border-zinc-200 dark:border-zinc-700 pt-3">
                                 <input type="checkbox" wire:model="questions.{{ $i }}.required" class="rounded border-zinc-300 text-[#c9a847] focus:ring-[#c9a847]" />
                                 {{ __('home.sv_q_required') }}
                             </label>
-                        @endunless
+                        @elseif($q['type'] === QuestionTypes::NUMBER)
+                            {{-- الرقم الفارغ يُحسب صفراً — فلا خانة «إجباري» --}}
+                            <p class="text-xs text-zinc-500 border-t border-zinc-200 dark:border-zinc-700 pt-3">{{ __('home.sv_number_empty_zero') }}</p>
+                        @endif
 
                     @else
                         <div class="flex items-start gap-3">
@@ -271,12 +292,13 @@
                                     <div class="flex items-center gap-2">
                                         <span class="text-zinc-400 text-sm">{{ $i + 1 }}</span>
                                         <span class="font-semibold text-zinc-800 dark:text-zinc-100 truncate">{{ $q['label'] !== '' ? $q['label'] : __('home.sv_untitled') }}</span>
-                                        @if($q['required'])<span class="text-red-500">*</span>@endif
+                                        @if($q['required'] && QuestionTypes::canBeRequired($q['type']))<span class="text-red-500">*</span>@endif
                                     </div>
                                 @endif
                                 <div class="text-xs text-zinc-500 mt-1 truncate">
                                     {{ QuestionTypes::label($q['type']) }}@if(QuestionTypes::hasOptions($q['type'])) · {{ collect($q['options'])->pluck('label')->filter()->implode(' / ') ?: '—' }}@endif
-                                    @if(! $isSection && ! $q['required']) · {{ __('home.sv_optional') }}@endif
+                                    @if($q['type'] === QuestionTypes::NUMBER) · {{ __('home.sv_number_zero_short') }}
+                                    @elseif(! $isSection && ! $q['required']) · {{ __('home.sv_optional') }}@endif
                                 </div>
                             </button>
                             @if($editable)

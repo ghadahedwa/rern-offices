@@ -41,14 +41,16 @@ class Survey extends Model
     public const TOKEN_LENGTH = 24;
 
     protected $fillable = [
-        'title', 'intro', 'status', 'audience', 'dedupe', 'asks_office', 'token',
+        'title', 'intro', 'status', 'audience', 'dedupe', 'asks_office', 'asks_name', 'asks_visit_date', 'token',
         'copied_from_id', 'created_by', 'published_at', 'closed_at',
     ];
 
     protected function casts(): array
     {
         return [
-            'asks_office'  => 'boolean',
+            'asks_office'     => 'boolean',
+            'asks_name'       => 'boolean',
+            'asks_visit_date' => 'boolean',
             'published_at' => 'datetime',
             'closed_at'    => 'datetime',
         ];
@@ -238,6 +240,8 @@ class Survey extends Model
                 'audience'       => $this->audience,
                 'dedupe'         => $this->dedupe,
                 'asks_office'    => $this->asks_office,
+                'asks_name'       => $this->asks_name,
+                'asks_visit_date' => $this->asks_visit_date,
                 'copied_from_id' => $this->id,
                 'created_by'     => $by->id,
             ]);

@@ -75,6 +75,15 @@ class QuestionTypes
         return self::TYPES[$type]['answerable'] ?? false;
     }
 
+    /**
+     * هل يُعلَّم السؤال «إجباري»؟ — العنوان لا إجابة له، و**الرقم المتروك فارغاً يُحسب صفراً** (قرار المستخدمة
+     * 2026-12-07، كالشئون المالية) فلا معنى لإلزامه: يُحفظ ٠ مكان الفراغ.
+     */
+    public static function canBeRequired(string $type): bool
+    {
+        return self::isAnswerable($type) && $type !== self::NUMBER;
+    }
+
     public static function column(string $type): ?string
     {
         return self::TYPES[$type]['column'] ?? null;
