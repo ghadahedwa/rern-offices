@@ -2524,7 +2524,7 @@ return [
 
     'sv_office_question'       => 'المحافظة والمقر',
     'sv_office_question_auto'  => 'يُضاف تلقائياً أول الاستبيان',
-    'sv_no_questions'          => 'لا أسئلة بعد — أضف أول سؤال من الأزرار بالأسفل.',
+    'sv_no_questions'          => 'لسه ما أضفتيش أسئلة. اختاري نوع السؤال من الأزرار تحت.',
     'sv_add_question'          => 'إضافة سؤال',
     'sv_untitled'              => '(بلا عنوان)',
     'sv_optional'              => 'اختياري',
