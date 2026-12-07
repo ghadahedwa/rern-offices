@@ -125,3 +125,25 @@ it('shows the switch only for a public survey, and requires survey management', 
     $this->actingAs(\App\Models\User::factory()->create());
     Livewire::test(Builder::class)->assertForbidden();
 });
+
+// طلب المستخدمة: «مَن يجيب؟» و«يظهر في بوابة المقرات» تحت بعض
+it('places the portal switch right under «who answers» and before «who sees the responses» — and keeps it enabled on a published survey', function () {
+    $this->actingAs(svManager());
+
+    foreach ([Livewire::test(Builder::class)->set('audience', 'public')->html(), Livewire::test(Builder::class, ['survey' => ptSurvey(['in_portal' => false])])->html()] as $html) {
+        expect(strpos($html, __('home.sv_f_audience')))->toBeLessThan(strpos($html, __('home.sv_portal_title')))
+            ->and(strpos($html, __('home.sv_portal_title')))->toBeLessThan(strpos($html, __('home.sv_f_roles')));
+    }
+
+    // المنشور: المجموعتان المقفولتان معطَّلتان ومفتاح البوابة حرّ (خارجهما)
+    $html = Livewire::test(Builder::class, ['survey' => ptSurvey(['in_portal' => false])])->html();
+    preg_match('/<button[^>]*togglePortal[^>]*>/', $html, $switch);
+    $firstOpen = strpos($html, '<fieldset disabled');
+    $secondOpen = strpos($html, '<fieldset disabled', $firstOpen + 1);
+    $portal = strpos($html, 'togglePortal');
+    expect($switch[0] ?? '')->not->toContain('disabled')
+        ->and(substr_count($html, '<fieldset disabled'))->toBe(2)
+        // «disabled» تُورَّث من الـfieldset لا تُكتب على الزرّ — فيُفحص أن المفتاح **بين** المجموعتين لا داخل إحداهما
+        ->and(strpos($html, '</fieldset>', $firstOpen))->toBeLessThan($portal)
+        ->and($portal)->toBeLessThan($secondOpen);
+});

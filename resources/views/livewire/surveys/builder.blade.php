@@ -108,10 +108,13 @@
                 </div>
             @endif
 
-            <fieldset @disabled(! $editable) class="rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-sm p-5 space-y-4">
+            {{-- كارت الإعدادات: مجموعتان مقفولتان بعد النشر (fieldset معطَّل) **بينهما مفتاح «بوابة المقرات» الحرّ** —
+                 لتقع تحت «مَن يجيب؟» مباشرةً (طلب المستخدمة) وهو يعمل بعد النشر (ظهورٌ لا بنية) --}}
+            <div class="rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-sm p-5 space-y-4">
                 <div class="flex items-center gap-3"><div class="w-1 h-5 bg-[#c9a847] rounded-full"></div>
                     <h3 class="text-sm font-semibold text-zinc-600 dark:text-zinc-400">{{ __('home.sv_settings') }}</h3></div>
 
+            <fieldset @disabled(! $editable) class="space-y-4 border-0 p-0 m-0 min-w-0">
                 <div>
                     <label class="{{ $lbl }}">{{ __('home.sv_f_title') }} <span class="text-red-500">*</span></label>
                     <input type="text" wire:model="title" class="{{ $inp }}" maxlength="200" />
@@ -132,7 +135,23 @@
                     </div>
                     <p class="text-xs text-zinc-500 mt-1">{{ __('home.sv_audience_hint_'.$audience) }}</p>
                 </div>
+            </fieldset>
 
+            {{-- «يظهر في بوابة المقرات» تحت «مَن يجيب؟» مباشرةً — للاستبيان العام وحده، خارج الـfieldset المعطَّل عمداً --}}
+            @if($audience === 'public')
+                <div class="rounded-lg border border-zinc-200 dark:border-zinc-700 px-3 py-2.5 flex items-center gap-3">
+                    <button type="button" role="switch" aria-checked="{{ $in_portal ? 'true' : 'false' }}" wire:click="togglePortal"
+                            class="relative shrink-0 w-10 h-6 rounded-full transition cursor-pointer {{ $in_portal ? 'bg-[#c9a847]' : 'bg-zinc-300 dark:bg-zinc-600' }}">
+                        <span class="absolute top-0.5 {{ $in_portal ? 'start-0.5' : 'end-0.5' }} w-5 h-5 rounded-full bg-white shadow transition"></span>
+                    </button>
+                    <div class="min-w-0 flex-1">
+                        <p class="text-sm font-semibold text-zinc-800 dark:text-zinc-100">{{ __('home.sv_portal_title') }}</p>
+                        <p class="text-xs text-zinc-500 dark:text-zinc-400">{{ __('home.sv_portal_hint') }}</p>
+                    </div>
+                </div>
+            @endif
+
+            <fieldset @disabled(! $editable) class="space-y-4 border-0 p-0 m-0 min-w-0">
                 @if($audience === 'internal')
                     <div>
                         <label class="{{ $lbl }}">{{ __('home.sv_f_fillers') }}</label>
@@ -165,20 +184,7 @@
                     </div>
                 </div>
             </fieldset>
-
-            {{-- بوابة المقرات — للاستبيان العام وحده. خارج الـfieldset المعطَّل عمداً: مفتاحُ ظهورٍ يعمل بعد النشر أيضاً (يُحفظ فوراً) --}}
-            @if($audience === 'public')
-                <div class="rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-sm p-4 flex items-center gap-3">
-                    <button type="button" role="switch" aria-checked="{{ $in_portal ? 'true' : 'false' }}" wire:click="togglePortal"
-                            class="relative shrink-0 w-10 h-6 rounded-full transition cursor-pointer {{ $in_portal ? 'bg-[#c9a847]' : 'bg-zinc-300 dark:bg-zinc-600' }}">
-                        <span class="absolute top-0.5 {{ $in_portal ? 'start-0.5' : 'end-0.5' }} w-5 h-5 rounded-full bg-white shadow transition"></span>
-                    </button>
-                    <div class="min-w-0 flex-1">
-                        <p class="text-sm font-semibold text-zinc-800 dark:text-zinc-100">{{ __('home.sv_portal_title') }}</p>
-                        <p class="text-xs text-zinc-500 dark:text-zinc-400">{{ __('home.sv_portal_hint') }}</p>
-                    </div>
-                </div>
-            @endif
+            </div>
         </div>
 
         {{-- ===== الأسئلة ===== --}}
