@@ -3,6 +3,8 @@
 namespace App\Livewire\Surveys;
 
 use App\Models\Survey;
+use App\Models\SurveyAnswer;
+use App\Models\SurveyQuestion;
 use App\Support\ArabicDigits;
 use App\Support\FieldVisitLink;
 use App\Support\Surveys\QuestionTypes;
@@ -22,8 +24,12 @@ use Spatie\Permission\Models\Role;
  * بناء الاستبيان (إنشاء وتعديل بالمكوّن نفسه): الإعدادات يميناً والأسئلة في المنتصف، والسؤال يُعدَّل
  * في مكانه. الأسئلة تعيش في حالة المكوّن وتُكتب كلها عند «حفظ المسودّة» أو «نشر».
  *
- * ⚠️ المنشور والمغلق **مقفولان**: كل إجراءٍ يغيّر الأسئلة أو الإعدادات يمرّ بـ`guardEditable()` —
- *    الزرّ المخفي لا يمنع نداءً يصل من المتصفح. التعديل بعد النشر = «نسخة جديدة».
+ * ⚠️ **الإعدادات** (العنوان · الجمهور · التكرار · البيانات الثلاث · الأدوار) تُعدَّل في المسودّة وحدها (`guardEditable()`).
+ * ⚠️ **الأسئلة بعد النشر** (طلب المستخدمة 2026-12-07 «اللي عايزة أضيفه مش أشيله»): القاعدة **بالسؤال لا بالاستبيان** —
+ *    السؤال **الذي عليه إجابات** لا يُحذف ولا يتغيّر نصّه ولا نوعه ولا إجباريّته ولا حدّاه ولا خياراته الموجودة، ويقبل
+ *    **ترتيباً وخياراً جديداً** فقط؛ وما لا إجابة عليه حرٌّ كالمسودّة. أضف سؤالاً · أضف خياراً · رتّب · أضف عنوان قسم.
+ *    والقاعدة **تُطبَّق في `persist()` من الجدول لا من المتصفح** (الزرّ المخفي لا يمنع نداءً يصل) — ما يُدسّ يُتجاهل بصمت
+ *    فلا يضيع شيء. لتعديل المقفول: «نسخة جديدة».
  * ⚠️ الأنواع والقواعد من `QuestionTypes` وحده.
  */
 #[Layout('layouts.app')]
@@ -86,7 +92,15 @@ class Builder extends Component
         $this->roleIds     = $survey->roles()->pluck('roles.id')->map(fn ($id) => (string) $id)->all();
         $this->fillerRoleIds = $survey->fillerRoles()->pluck('roles.id')->map(fn ($id) => (string) $id)->all();
 
-        foreach ($survey->questions as $question) {
+        $this->loadQuestions($survey);
+    }
+
+    /** أسئلة الاستبيان من الجدول إلى الحالة (عند الفتح، وبعد حفظ التعديلات ليُرى المحفوظ فعلاً لا ما وصل من المتصفح) */
+    private function loadQuestions(Survey $survey): void
+    {
+        $this->questions = [];
+
+        foreach ($survey->questions()->get() as $question) {
             $this->questions[] = [
                 'uid'      => 'q'.$this->nextUid++,
                 'id'       => $question->id,
@@ -112,16 +126,54 @@ class Builder extends Component
         return $this->surveyId ? Survey::find($this->surveyId) : null;
     }
 
-    /** المسودّة (أو الجديد) وحدها تُعدَّل */
+    /** المسودّة (أو الجديد) وحدها تُعدَّل **إعداداتها** */
     public function isEditable(): bool
     {
         return ! $this->survey || $this->survey->isDraft();
+    }
+
+    /** منشورٌ أو مغلق: تُقبل إضافة الأسئلة والخيارات والترتيب فقط (لا الإعدادات) */
+    public function isAdditive(): bool
+    {
+        return (bool) $this->survey && ! $this->survey->isDraft();
     }
 
     private function guardEditable(): void
     {
         $this->guard();
         abort_unless($this->isEditable(), 403);
+    }
+
+    /** معرّفات الأسئلة التي عليها إجابات — **من الجدول في كل طلب**؛ هي المقفولة بعد النشر */
+    #[Computed]
+    public function answeredIds(): array
+    {
+        return $this->surveyId ? $this->answeredIdsFor($this->surveyId) : [];
+    }
+
+    private function answeredIdsFor(int $surveyId): array
+    {
+        return SurveyAnswer::query()
+            ->whereIn('question_id', SurveyQuestion::where('survey_id', $surveyId)->select('id'))
+            ->distinct()->pluck('question_id')->map(fn ($id) => (int) $id)->all();
+    }
+
+    /** مفاتيح الخيارات المحفوظة لكل سؤال — الخيار المحفوظ في سؤالٍ مقفول لا يُحذف ولا يُعدَّل */
+    #[Computed]
+    public function savedOptionKeys(): array
+    {
+        if (! $this->surveyId) {
+            return [];
+        }
+
+        return SurveyQuestion::where('survey_id', $this->surveyId)->get(['id', 'options'])
+            ->mapWithKeys(fn ($q) => [$q->id => array_column($q->options ?? [], 'key')])->all();
+    }
+
+    /** السؤال المعروض (بمعرّفه المحفوظ) مقفولٌ؟ — لا يُسأل عنه في المسودّة (لا ردود) */
+    public function questionLocked(?int $questionId): bool
+    {
+        return $questionId !== null && in_array($questionId, $this->answeredIds, true);
     }
 
     #[Computed]
@@ -163,7 +215,7 @@ class Builder extends Component
 
     public function addQuestion(string $type): void
     {
-        $this->guardEditable();
+        $this->guard();
 
         if (! QuestionTypes::exists($type) || count($this->questions) >= self::MAX_QUESTIONS) {
             return;
@@ -198,12 +250,20 @@ class Builder extends Component
 
     public function removeQuestion(string $uid): void
     {
-        $this->guardEditable();
+        $this->guard();
 
         $index = $this->indexOf($uid);
         if ($index === null) {
             return;
         }
+
+        // سؤالٌ عليه إجابات لا يُحذف (وإلا ضاعت) — ولو دُسّ النداء فـpersist() لا يحذفه كذلك
+        if ($this->questionLocked($this->questions[$index]['id'] ?? null)) {
+            Flux::toast(variant: 'warning', text: __('home.sv_q_locked_delete'));
+
+            return;
+        }
+
         array_splice($this->questions, $index, 1);
         if ($this->editing === $uid) {
             $this->editing = null;
@@ -213,7 +273,7 @@ class Builder extends Component
 
     public function duplicateQuestion(string $uid): void
     {
-        $this->guardEditable();
+        $this->guard();
 
         $index = $this->indexOf($uid);
         if ($index === null || count($this->questions) >= self::MAX_QUESTIONS) {
@@ -227,7 +287,7 @@ class Builder extends Component
 
     public function move(string $uid, int $direction): void
     {
-        $this->guardEditable();
+        $this->guard();
 
         $index = $this->indexOf($uid);
         $target = $index === null ? null : $index + ($direction < 0 ? -1 : 1);
@@ -240,7 +300,7 @@ class Builder extends Component
 
     public function addOption(string $uid): void
     {
-        $this->guardEditable();
+        $this->guard();
 
         $index = $this->indexOf($uid);
         if ($index === null || ! QuestionTypes::hasOptions($this->questions[$index]['type'])
@@ -253,12 +313,20 @@ class Builder extends Component
 
     public function removeOption(string $uid, int $optionIndex): void
     {
-        $this->guardEditable();
+        $this->guard();
 
         $index = $this->indexOf($uid);
         if ($index === null || ! isset($this->questions[$index]['options'][$optionIndex])) {
             return;
         }
+
+        // خيارٌ محفوظٌ في سؤالٍ عليه إجابات لا يُحذف — يُحذف ما أُضيف ولم يُحفظ بعد
+        $question = $this->questions[$index];
+        $savedKeys = $this->savedOptionKeys[$question['id'] ?? 0] ?? [];
+        if ($this->questionLocked($question['id'] ?? null) && in_array($question['options'][$optionIndex]['key'] ?? null, $savedKeys, true)) {
+            return;
+        }
+
         array_splice($this->questions[$index]['options'], $optionIndex, 1);
         $this->resetValidation();
     }
@@ -305,6 +373,26 @@ class Builder extends Component
             return;
         }
         $this->editing = null;
+    }
+
+    /**
+     * «حفظ التعديلات» على استبيانٍ منشورٍ أو مغلق: يُكتب فيه ما تسمح به قاعدة المقفول (انظر persist) —
+     * الإعدادات والحالة لا تُمسّ.
+     */
+    public function saveChanges(): void
+    {
+        $this->guard();
+        abort_unless($this->isAdditive(), 403);
+
+        $this->validateSurvey(publishing: true);
+        $this->persist(additive: true);
+
+        // يُعاد تحميل المحفوظ فعلاً: ما دُسّ من المتصفح على سؤالٍ مقفول لا يبقى معروضاً كأنه حُفظ
+        $this->loadQuestions(Survey::findOrFail($this->surveyId));
+        unset($this->answeredIds, $this->savedOptionKeys);
+        $this->editing = null;
+
+        Flux::toast(variant: 'success', text: __('home.sv_changes_saved'));
     }
 
     public function publish(): void
@@ -440,10 +528,16 @@ class Builder extends Component
         }
     }
 
-    /** يكتب الإعدادات والأسئلة كما في الشاشة — ما حُذف من الشاشة يُحذف، والترتيب من موضعه */
-    private function persist(): Survey
+    /**
+     * يكتب الإعدادات والأسئلة كما في الشاشة — ما حُذف من الشاشة يُحذف، والترتيب من موضعه.
+     *
+     * `$additive` (منشورٌ أو مغلق): الإعدادات والأدوار والحالة لا تُمسّ، والأسئلة **بقاعدة المقفول**:
+     * ما عليه إجابات **لا يُحذف ولا يتغيّر إلا ترتيبه وخيارٌ جديدٌ فيه** — يُقرأ ما عليه إجابات من الجدول هنا (لا من المتصفح)،
+     * وما دُسّ على غيره يُتجاهل بصمت فلا يضيع شيء.
+     */
+    private function persist(bool $additive = false): Survey
     {
-        return DB::transaction(function () {
+        return DB::transaction(function () use ($additive) {
             $attributes = [
                 'title'       => trim($this->title),
                 'intro'       => trim($this->intro) === '' ? null : trim($this->intro),
@@ -455,16 +549,25 @@ class Builder extends Component
                 'asks_visit_date' => $this->asks_visit_date,
             ];
 
-            $survey = $this->surveyId
-                ? tap(Survey::lockForUpdate()->findOrFail($this->surveyId))->update($attributes)
-                : Survey::create($attributes + ['status' => Survey::STATUS_DRAFT, 'created_by' => Auth::id()]);
+            if ($additive) {
+                $survey = Survey::lockForUpdate()->findOrFail($this->surveyId);
+                // ⚠️ يُعاد الفحص تحت القفل — ولو ظلّ مسودّةً فـ`saveChanges` ليس طريقه
+                abort_if($survey->isDraft(), 403);
+            } else {
+                $survey = $this->surveyId
+                    ? tap(Survey::lockForUpdate()->findOrFail($this->surveyId))->update($attributes)
+                    : Survey::create($attributes + ['status' => Survey::STATUS_DRAFT, 'created_by' => Auth::id()]);
 
-            // ⚠️ يُعاد الفحص تحت القفل: نُشر من تبويبٍ آخر والصفحة مفتوحة
-            abort_unless($survey->isDraft(), 403);
+                // ⚠️ يُعاد الفحص تحت القفل: نُشر من تبويبٍ آخر والصفحة مفتوحة
+                abort_unless($survey->isDraft(), 403);
 
-            $survey->roles()->sync(array_map('intval', $this->roleIds));
-            // «مَن يملأ» للداخلي وحده — العام يملؤه حامل الرابط، فلا تبقى أدوارٌ لا معنى لها
-            $survey->fillerRoles()->sync($this->audience === Survey::AUDIENCE_INTERNAL ? array_map('intval', $this->fillerRoleIds) : []);
+                $survey->roles()->sync(array_map('intval', $this->roleIds));
+                // «مَن يملأ» للداخلي وحده — العام يملؤه حامل الرابط، فلا تبقى أدوارٌ لا معنى لها
+                $survey->fillerRoles()->sync($this->audience === Survey::AUDIENCE_INTERNAL ? array_map('intval', $this->fillerRoleIds) : []);
+            }
+
+            // الأسئلة المقفولة (عليها إجابات) — من الجدول الآن، تحت القفل
+            $answered = array_flip($survey->exists ? $this->answeredIdsFor($survey->id) : []);
 
             $keptIds = [];
             foreach (array_values($this->questions) as $position => $question) {
@@ -483,11 +586,30 @@ class Builder extends Component
 
                 // معرّفٌ من المتصفح يُقرأ **مقصوراً على أسئلة هذا الاستبيان** — سؤال استبيانٍ آخر لا يُمسّ
                 $model = $question['id'] ? $survey->questions()->whereKey($question['id'])->first() : null;
-                $model ? $model->update($data) : $model = $survey->questions()->create($data);
+
+                if ($model && isset($answered[$model->id])) {
+                    // مقفول: الترتيب + الخيارات الجديدة وحدها (نصّه ونوعه وإجباريّته وحدّاه وخياراته المحفوظة من الجدول)
+                    $options = $model->options;
+                    if (QuestionTypes::hasOptions($model->type) && is_array($options)) {
+                        $known = array_column($options, 'key');
+                        // ⚠️ من الخيارات المرسَلة خاماً لا من `$data`: النوع المرسَل قد يكون مدسوساً فيُسقطها
+                        $sent = array_values(array_map(fn ($o) => ['key' => $o['key'], 'label' => trim($o['label'])], $question['options'] ?? []));
+                        foreach ($sent as $option) {
+                            if (! in_array($option['key'], $known, true) && count($options) < self::MAX_OPTIONS) {
+                                $options[] = $option;
+                                $known[] = $option['key'];
+                            }
+                        }
+                    }
+                    $model->update(['position' => $position + 1, 'options' => $options]);
+                } else {
+                    $model ? $model->update($data) : $model = $survey->questions()->create($data);
+                }
                 $keptIds[] = $model->id;
             }
 
-            $survey->questions()->whereNotIn('id', $keptIds)->delete();
+            // ⚠️ ما عليه إجابات لا يُحذف أبداً — ولو غاب من القائمة المرسَلة (نداءٌ مدسوس)
+            $survey->questions()->whereNotIn('id', array_merge($keptIds, array_keys($answered)))->delete();
 
             $this->surveyId = $survey->id;
             unset($this->survey);

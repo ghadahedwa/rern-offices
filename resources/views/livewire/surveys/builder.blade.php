@@ -1,7 +1,8 @@
 @php
     use App\Support\Surveys\QuestionTypes;
     $survey   = $this->survey;
-    $editable = $this->isEditable();
+    $editable = $this->isEditable();      // الإعدادات: المسودّة وحدها
+    $additive = $this->isAdditive();      // منشورٌ/مغلق: إضافة أسئلة وخيارات وترتيب فقط
     $inp = 'w-full border border-zinc-300 dark:border-zinc-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#c9a847] disabled:bg-zinc-50 disabled:text-zinc-500 dark:disabled:bg-zinc-800/60';
     $lbl = 'block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1';
     // زرّ اختيارٍ ظاهر (قطعة ٤ في دليل التصميم): ذهبيّ حين يكون مختاراً
@@ -43,6 +44,10 @@
                     {{ __('home.sv_publish') }}
                 </button>
             @else
+                <button type="button" wire:click="saveChanges" wire:loading.attr="disabled"
+                        class="bg-[#c9a847] hover:bg-[#b8962e] text-white text-sm font-semibold rounded-lg px-4 py-2 transition">
+                    {{ __('home.sv_save_changes') }}
+                </button>
                 @if($survey->canViewResponses(auth()->user()))
                     <a href="{{ route('surveys.responses', $survey) }}" wire:navigate
                        class="border border-[#c9a847] text-[#c9a847] hover:bg-[#c9a847]/10 text-sm font-semibold rounded-lg px-4 py-2 transition">
@@ -68,11 +73,11 @@
         </div>
     </div>
 
-    @unless($editable)
+    @if($additive)
         <div class="rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-900/20 dark:border-amber-700 px-4 py-3 text-sm text-amber-800 dark:text-amber-300">
-            {{ __('home.sv_locked_note') }}
+            {{ __('home.sv_additive_note') }}
         </div>
-    @endunless
+    @endif
 
     @error('questions')
         <div class="rounded-lg border border-red-300 bg-red-50 dark:bg-red-900/20 px-4 py-3 text-sm text-red-700 dark:text-red-300">{{ $message }}</div>
@@ -216,7 +221,9 @@
             </div>
 
             @forelse($questions as $i => $q)
-                @php($isOpen = $editable && $editing === $q['uid'])
+                @php($isOpen = $editing === $q['uid'])
+                @php($locked = $additive && $this->questionLocked($q['id'] ?? null))   {{-- عليه إجابات: ترتيب وخيارٌ جديدٌ فقط --}}
+                @php($savedKeys = $this->savedOptionKeys[$q['id'] ?? 0] ?? [])
                 @php($isSection = $q['type'] === QuestionTypes::SECTION)
                 <div wire:key="sv-q-{{ $q['uid'] }}"
                      class="rounded-xl border bg-white dark:bg-zinc-900 shadow-sm {{ $isOpen ? 'border-2 border-[#c9a847] p-4 space-y-3' : 'border-zinc-200 dark:border-zinc-700 p-4' }}
@@ -227,14 +234,17 @@
                             <span class="text-sm font-semibold text-[#b8962e]">{{ $i + 1 }} · {{ QuestionTypes::icon($q['type']) }} {{ QuestionTypes::label($q['type']) }}</span>
                             <button type="button" wire:click="doneEditing" class="text-xs px-3 py-1 rounded-full bg-zinc-200 text-zinc-700 hover:bg-zinc-300 dark:bg-zinc-700 dark:text-zinc-200">{{ __('home.sv_done') }}</button>
                         </div>
+                        @if($locked)
+                            <p class="text-xs rounded-md bg-amber-50 dark:bg-amber-900/20 text-amber-800 dark:text-amber-300 px-3 py-2">🔒 {{ __('home.sv_q_locked_note') }}</p>
+                        @endif
                         <div>
                             <label class="text-xs text-zinc-500">{{ $isSection ? __('home.sv_section_title') : __('home.sv_q_label') }}</label>
-                            <input type="text" wire:model.blur="questions.{{ $i }}.label" class="{{ $inp }}" maxlength="500" />
+                            <input type="text" wire:model.blur="questions.{{ $i }}.label" class="{{ $inp }}" maxlength="500" @disabled($locked) />
                             @error('questions.'.$i.'.label')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
                         </div>
                         <div>
                             <label class="text-xs text-zinc-500">{{ __('home.sv_q_help') }}</label>
-                            <input type="text" wire:model.blur="questions.{{ $i }}.help" class="{{ $inp }}" maxlength="500" />
+                            <input type="text" wire:model.blur="questions.{{ $i }}.help" class="{{ $inp }}" maxlength="500" @disabled($locked) />
                         </div>
 
                         @if(QuestionTypes::hasOptions($q['type']))
@@ -242,11 +252,17 @@
                                 <label class="text-xs text-zinc-500">{{ __('home.sv_q_options') }}</label>
                                 <div class="space-y-1.5 mt-1">
                                     @foreach($q['options'] as $j => $option)
+                                        {{-- الخيار المحفوظ في سؤالٍ مقفول: نصّه ثابت ولا ✕ (ناسٌ اختاروه) — المضاف الجديد حرّ --}}
+                                        @php($optionLocked = $locked && in_array($option['key'], $savedKeys, true))
                                         <div class="flex items-center gap-2" wire:key="sv-q-{{ $q['uid'] }}-o-{{ $option['key'] }}">
                                             <span class="text-zinc-300">{{ $q['type'] === 'multi' ? '☐' : '○' }}</span>
                                             <input type="text" wire:model.blur="questions.{{ $i }}.options.{{ $j }}.label" class="{{ $inp }} py-1.5" maxlength="200"
-                                                   placeholder="{{ __('home.sv_option_n', ['n' => $j + 1]) }}" />
-                                            <button type="button" wire:click="removeOption('{{ $q['uid'] }}', {{ $j }})" class="text-zinc-400 hover:text-red-600 px-1" title="{{ __('home.delete') }}">✕</button>
+                                                   placeholder="{{ __('home.sv_option_n', ['n' => $j + 1]) }}" @disabled($optionLocked) />
+                                            @if($optionLocked)
+                                                <span class="px-1 text-zinc-300" title="{{ __('home.sv_q_locked_note') }}">🔒</span>
+                                            @else
+                                                <button type="button" wire:click="removeOption('{{ $q['uid'] }}', {{ $j }})" class="text-zinc-400 hover:text-red-600 px-1" title="{{ __('home.delete') }}">✕</button>
+                                            @endif
                                         </div>
                                         @error('questions.'.$i.'.options.'.$j.'.label')<p class="text-xs text-red-600">{{ $message }}</p>@enderror
                                     @endforeach
@@ -263,12 +279,12 @@
                             <div class="grid grid-cols-2 gap-3">
                                 <div>
                                     <label class="text-xs text-zinc-500">{{ __('home.sv_q_min') }}</label>
-                                    <input type="text" inputmode="decimal" wire:model.blur="questions.{{ $i }}.min" class="{{ $inp }}" />
+                                    <input type="text" inputmode="decimal" wire:model.blur="questions.{{ $i }}.min" class="{{ $inp }}" @disabled($locked) />
                                     @error('questions.'.$i.'.min')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
                                 </div>
                                 <div>
                                     <label class="text-xs text-zinc-500">{{ __('home.sv_q_max') }}</label>
-                                    <input type="text" inputmode="decimal" wire:model.blur="questions.{{ $i }}.max" class="{{ $inp }}" />
+                                    <input type="text" inputmode="decimal" wire:model.blur="questions.{{ $i }}.max" class="{{ $inp }}" @disabled($locked) />
                                     @error('questions.'.$i.'.max')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
                                 </div>
                             </div>
@@ -276,7 +292,7 @@
 
                         @if(QuestionTypes::canBeRequired($q['type']))
                             <label class="flex items-center gap-2 text-sm text-zinc-700 dark:text-zinc-300 border-t border-zinc-200 dark:border-zinc-700 pt-3">
-                                <input type="checkbox" wire:model="questions.{{ $i }}.required" class="rounded border-zinc-300 text-[#c9a847] focus:ring-[#c9a847]" />
+                                <input type="checkbox" wire:model="questions.{{ $i }}.required" @disabled($locked) class="rounded border-zinc-300 text-[#c9a847] focus:ring-[#c9a847]" />
                                 {{ __('home.sv_q_required') }}
                             </label>
                         @elseif($q['type'] === QuestionTypes::NUMBER)
@@ -286,8 +302,8 @@
 
                     @else
                         <div class="flex items-start gap-3">
-                            <button type="button" @if($editable) wire:click="edit('{{ $q['uid'] }}')" @endif
-                                    class="flex-1 min-w-0 text-start {{ $editable ? 'cursor-pointer' : 'cursor-default' }}">
+                            <button type="button" wire:click="edit('{{ $q['uid'] }}')"
+                                    class="flex-1 min-w-0 text-start cursor-pointer">
                                 @if($isSection)
                                     <div class="flex items-center gap-2">
                                         <div class="w-1 h-5 bg-[#c9a847] rounded-full"></div>
@@ -306,14 +322,16 @@
                                     @elseif(! $isSection && ! $q['required']) · {{ __('home.sv_optional') }}@endif
                                 </div>
                             </button>
-                            @if($editable)
-                                <div class="flex items-center gap-1 text-xs shrink-0">
-                                    <button type="button" wire:click="move('{{ $q['uid'] }}', -1)" @disabled($loop->first) class="px-1.5 py-1 text-zinc-400 hover:text-zinc-700 disabled:opacity-30" title="{{ __('home.sv_move_up') }}">↑</button>
-                                    <button type="button" wire:click="move('{{ $q['uid'] }}', 1)" @disabled($loop->last) class="px-1.5 py-1 text-zinc-400 hover:text-zinc-700 disabled:opacity-30" title="{{ __('home.sv_move_down') }}">↓</button>
-                                    <button type="button" wire:click="duplicateQuestion('{{ $q['uid'] }}')" class="px-1.5 py-1 text-zinc-500 hover:text-zinc-800">{{ __('home.sv_duplicate_q') }}</button>
+                            <div class="flex items-center gap-1 text-xs shrink-0">
+                                <button type="button" wire:click="move('{{ $q['uid'] }}', -1)" @disabled($loop->first) class="px-1.5 py-1 text-zinc-400 hover:text-zinc-700 disabled:opacity-30" title="{{ __('home.sv_move_up') }}">↑</button>
+                                <button type="button" wire:click="move('{{ $q['uid'] }}', 1)" @disabled($loop->last) class="px-1.5 py-1 text-zinc-400 hover:text-zinc-700 disabled:opacity-30" title="{{ __('home.sv_move_down') }}">↓</button>
+                                <button type="button" wire:click="duplicateQuestion('{{ $q['uid'] }}')" class="px-1.5 py-1 text-zinc-500 hover:text-zinc-800">{{ __('home.sv_duplicate_q') }}</button>
+                                @if($locked)
+                                    <span class="px-1.5 py-1 text-amber-600" title="{{ __('home.sv_q_locked_note') }}">🔒 {{ __('home.sv_q_has_answers') }}</span>
+                                @else
                                     <button type="button" wire:click="removeQuestion('{{ $q['uid'] }}')" class="px-1.5 py-1 text-red-500 hover:text-red-700">{{ __('home.delete') }}</button>
-                                </div>
-                            @endif
+                                @endif
+                            </div>
                         </div>
                     @endif
                 </div>
@@ -323,7 +341,6 @@
                 </div>
             @endforelse
 
-            @if($editable)
                 <div class="rounded-xl border-2 border-dashed border-zinc-300 dark:border-zinc-600 p-4">
                     <div class="text-sm font-semibold text-zinc-600 dark:text-zinc-300 mb-3">+ {{ __('home.sv_add_question') }}</div>
                     <div class="grid grid-cols-2 sm:grid-cols-3 2xl:grid-cols-5 gap-2 text-sm">
@@ -335,7 +352,6 @@
                         @endforeach
                     </div>
                 </div>
-            @endif
         </div>
     </div>
 

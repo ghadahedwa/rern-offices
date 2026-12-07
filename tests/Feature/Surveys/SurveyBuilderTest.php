@@ -121,12 +121,12 @@ it('publishes: a public survey gets a link token, an internal one does not', fun
     }
 });
 
-it('locks a published survey: no question or setting change reaches the table', function () {
+it('locks the SETTINGS of a published survey: saveDraft · publish (additions are allowed: SurveyAdditiveEditTest)', function () {
     $this->actingAs(svManager());
     $survey = svSurvey(['status' => Survey::STATUS_PUBLISHED], [['type' => 'text', 'label' => 'الأصل']]);
 
     // ⚠️ مكوّنٌ جديد لكل نداء — الـ٤٠٣ يُتلف حالة المكوّن فلا يصلح لنداءٍ بعده
-    Livewire::test(Builder::class, ['survey' => $survey])->call('addQuestion', 'text')->assertForbidden();
+    Livewire::test(Builder::class, ['survey' => $survey])->call('toggleOffice')->assertForbidden();
     Livewire::test(Builder::class, ['survey' => $survey])->set('questions.0.label', 'مُعدَّل')->call('saveDraft')->assertForbidden();
     Livewire::test(Builder::class, ['survey' => $survey])->call('publish')->assertForbidden();
 
