@@ -146,16 +146,6 @@
                 @endif
 
                 <div>
-                    <label class="{{ $lbl }}">{{ __('home.sv_f_dedupe') }}</label>
-                    <div class="grid grid-cols-3 gap-2">
-                        @foreach(\App\Models\Survey::DEDUPES as $value)
-                            <button type="button" wire:click="$set('dedupe', '{{ $value }}')" class="{{ $seg($dedupe === $value) }}">{{ __('home.sv_dedupe_'.$value) }}</button>
-                        @endforeach
-                    </div>
-                    <p class="text-xs text-zinc-500 mt-1">{{ __('home.sv_dedupe_hint_'.$dedupe) }}</p>
-                </div>
-
-                <div>
                     <label class="{{ $lbl }}">{{ __('home.sv_f_roles') }}</label>
                     <p class="text-xs text-zinc-500 mb-2">{{ __('home.sv_f_roles_hint') }}</p>
                     <div class="grid grid-cols-2 gap-1.5 max-h-48 overflow-y-auto">
@@ -184,21 +174,21 @@
                     <span class="text-xs text-zinc-400">{{ __('home.sv_top_fields_hint') }}</span>
                 </div>
                 @php
-                    $officeForced = $dedupe === 'office';
                     $topFields = [
-                        ['asks_office',     $asks_office || $officeForced, 'sv_office_question',     $officeForced ? __('home.sv_asks_office_forced') : __('home.sv_f_asks_office_hint'), $officeForced],
+                        ['asks_office',     $asks_office,                 'sv_office_question',     __('home.sv_f_asks_office_hint'), false],
                         ['asks_name',       $asks_name,                    'sv_name_question',       __('home.sv_f_asks_name_hint_'.$audience), false],
                         ['asks_visit_date', $asks_visit_date,              'sv_visit_date_question', __('home.sv_f_asks_visit_date_hint'), false],
                     ];
                 @endphp
-                @foreach($topFields as [$flag, $on, $labelKey, $hint, $locked])
+                @foreach($topFields as [$flag, $on, $labelKey, $hint])
                     <div class="flex items-center gap-3 rounded-lg px-3 py-2.5 transition
                                 {{ $on ? 'bg-[#c9a847]/10 border border-[#c9a847]/40' : 'border border-dashed border-zinc-300 dark:border-zinc-600' }}"
                          wire:key="sv-top-{{ $flag }}">
-                        {{-- المفتاح — مقفولٌ في المنشور، وإجباري مع «مرة لكل مقر» --}}
+                        {{-- المفتاح حرٌّ دائماً في المسودّة (مقفولٌ في المنشور وحده). والمقر يتبادل التعديل مع «منع التكرار»:
+                             قفله يُرجع «مرة لكل مقر» إلى «بلا قفل» — بلا مفتاحٍ مقفولٍ يُفكّ بتغيير غيره --}}
                         <button type="button" role="switch" aria-checked="{{ $on ? 'true' : 'false' }}"
-                                @if($editable && ! $locked) wire:click="$toggle('{{ $flag }}')" @else disabled @endif
-                                class="relative shrink-0 w-10 h-6 rounded-full transition {{ $on ? 'bg-[#c9a847]' : 'bg-zinc-300 dark:bg-zinc-600' }} {{ ($editable && ! $locked) ? 'cursor-pointer' : 'opacity-70 cursor-not-allowed' }}">
+                                @if($editable) wire:click="{{ $flag === 'asks_office' ? 'toggleOffice' : "\$toggle('".$flag."')" }}" @else disabled @endif
+                                class="relative shrink-0 w-10 h-6 rounded-full transition {{ $on ? 'bg-[#c9a847]' : 'bg-zinc-300 dark:bg-zinc-600' }} {{ $editable ? 'cursor-pointer' : 'opacity-70 cursor-not-allowed' }}">
                             <span class="absolute top-0.5 {{ $on ? 'start-0.5' : 'end-0.5' }} w-5 h-5 rounded-full bg-white shadow transition"></span>
                         </button>
                         <div class="min-w-0 flex-1">
@@ -207,6 +197,21 @@
                         </div>
                         <span class="shrink-0 text-xs {{ $on ? 'text-[#8a6f1f] dark:text-[#e0c56a] font-semibold' : 'text-zinc-400' }}">{{ $on ? __('home.sv_top_on') : __('home.sv_top_off') }}</span>
                     </div>
+
+                    {{-- «منع التكرار» تحت المحافظة والمقر مباشرةً (طلب المستخدمة): هو ما يقرّر ماذا يحدث حين يختار المجيب مقراً له رد.
+                         الأساسي «مرة لكل مقر» (واختياره يفعّل المقر)، وسطرٌ واحد يشرح الخيار المختار --}}
+                    @if($flag === 'asks_office')
+                        <div class="ms-6 ps-4 border-s-2 border-[#c9a847]/40 space-y-1.5 pb-1" wire:key="sv-dedupe">
+                            <p class="text-xs font-medium text-zinc-600 dark:text-zinc-400">{{ __('home.sv_f_dedupe') }}</p>
+                            <div class="grid grid-cols-3 gap-2">
+                                @foreach(\App\Models\Survey::DEDUPES as $value)
+                                    <button type="button" @if($editable) wire:click="setDedupe('{{ $value }}')" @else disabled @endif
+                                            class="{{ $seg($dedupe === $value) }} {{ $editable ? '' : 'cursor-not-allowed opacity-70' }}">{{ __('home.sv_dedupe_'.$value) }}</button>
+                                @endforeach
+                            </div>
+                            <p class="text-xs text-zinc-500 dark:text-zinc-400">{{ __('home.sv_dedupe_hint_'.$dedupe) }}</p>
+                        </div>
+                    @endif
                 @endforeach
             </div>
 

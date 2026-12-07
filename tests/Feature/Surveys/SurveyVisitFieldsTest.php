@@ -162,7 +162,7 @@ it('shows the name and date in the table and the details row, and exports them',
 it('always shows the three top fields above the questions with a switch each — even on a brand new survey', function () {
     $this->actingAs(svManager());
 
-    $component = Livewire::test(Builder::class)
+    $component = Livewire::test(Builder::class)->set('dedupe', 'none')   // الافتراضي «مرة لكل مقر» يفرض المقر ويقفل مفتاحه
         ->assertSee(__('home.sv_top_fields_title'))
         ->assertSee(__('home.sv_office_question'))->assertSee(__('home.sv_name_question'))->assertSee(__('home.sv_visit_date_question'))
         ->assertSet('asks_name', false)->assertSet('asks_visit_date', false);
@@ -170,19 +170,59 @@ it('always shows the three top fields above the questions with a switch each —
     // `$toggle` سحرٌ في المتصفح يتحوّل إلى تحديث خاصية — فنحاكيه بـset، ونتحقق أن المفتاح يعكس الحالة
     $html = $component->set('asks_name', true)->set('asks_visit_date', true)->set('asks_office', true)->html();
     expect(substr_count($html, 'aria-checked="true"'))->toBe(3)
-        ->and(substr_count($html, 'wire:click="$toggle('))->toBe(3);
+        ->and(substr_count($html, 'wire:click="$toggle(') + substr_count($html, 'wire:click="toggleOffice"'))->toBe(3);
 });
 
-it('locks the office switch on with once-per-office, and every switch on a published survey', function () {
+// بلاغ المستخدمة: مفتاح المقر المقفول «إجباري مع مرة لكل مقر» لبسٌ (لا يُفكّ إلا بتغيير التكرار) — صار الاثنان يتبادلان
+it('lets the office switch and the dedupe change each other — no locked switch — and locks every switch only on a published survey', function () {
     $this->actingAs(svManager());
 
-    $html = Livewire::test(Builder::class)->set('dedupe', 'office')->html();
-    expect(substr_count($html, 'aria-checked="true"'))->toBe(1)                         // المقر مفروض
-        ->and($html)->toContain(__('home.sv_asks_office_forced'));
+    // قفل المقر وهو «مرة لكل مقر» يُرجع التكرار إلى «بلا قفل»
+    Livewire::test(Builder::class)->assertSet('asks_office', true)->assertSet('dedupe', 'office')
+        ->call('toggleOffice')->assertSet('asks_office', false)->assertSet('dedupe', 'none')
+        // واختيار «مرة لكل مقر» يفعّل المقر
+        ->call('setDedupe', 'office')->assertSet('asks_office', true)->assertSet('dedupe', 'office');
+
+    // وقفل المقر مع «مرة لكل جهاز» لا يمسّ التكرار
+    Livewire::test(Builder::class)->call('setDedupe', 'device')->call('toggleOffice')
+        ->assertSet('asks_office', false)->assertSet('dedupe', 'device');
+
+    // قيمةٌ غريبة من المتصفح تُهمَل
+    Livewire::test(Builder::class)->call('setDedupe', 'hack')->assertSet('dedupe', 'office');
+
+    // مفتاح المقر حرٌّ في الواجهة: يستدعي toggleOffice وغير معطَّل
+    $html = Livewire::test(Builder::class)->html();
+    expect($html)->toContain('wire:click="toggleOffice"')->and($html)->not->toContain('opacity-70 cursor-not-allowed');
 
     $published = vfSurvey();
+    Livewire::test(Builder::class, ['survey' => $published])->call('toggleOffice')->assertForbidden();
+    Livewire::test(Builder::class, ['survey' => $published])->call('setDedupe', 'none')->assertForbidden();
     $html = Livewire::test(Builder::class, ['survey' => $published])->html();
     preg_match_all('/<button[^>]*role="switch"[^>]*>/', $html, $switches);
     expect($switches[0])->toHaveCount(3)
         ->and(collect($switches[0])->every(fn ($b) => str_contains($b, 'disabled') && ! str_contains($b, 'wire:click')))->toBeTrue();
+});
+
+// طلب المستخدمة 2026-12-07: «منع التكرار» تحت المحافظة والمقر، والأساسي «مرة لكل مقر» بسطر شرحٍ واحد
+it('defaults a new survey to once-per-office (office forced on), with the dedupe control right under the office row and one hint line', function () {
+    $this->actingAs(svManager());
+
+    $component = Livewire::test(Builder::class)->assertSet('dedupe', Survey::DEDUPE_OFFICE);
+    $html = $component->html();
+
+    expect(strpos($html, __('home.sv_office_question')))->toBeLessThan(strpos($html, __('home.sv_f_dedupe')))          // تحت صفّ المقر
+        ->and(strpos($html, __('home.sv_f_dedupe')))->toBeLessThan(strpos($html, __('home.sv_name_question')))        // وقبل صفّ الاسم
+        ->and($html)->toContain(__('home.sv_dedupe_hint_office'))
+        ->and($html)->not->toContain(__('home.sv_dedupe_hint_none'))                                                   // سطرٌ واحد للمختار وحده
+        ->and(substr_count($html, 'aria-checked="true"'))->toBe(1);                                                    // المقر مفروضٌ وحده
+
+    // وتبديله يحرّر مفتاح المقر ويغيّر السطر
+    $html = $component->set('dedupe', 'device')->html();
+    expect($html)->toContain(__('home.sv_dedupe_hint_device'))->not->toContain(__('home.sv_dedupe_hint_office'))
+        ->and(substr_count($html, 'wire:click="$toggle(') + substr_count($html, 'wire:click="toggleOffice"'))->toBe(3);
+
+    // ويُحفظ مع المسودّة: مرة لكل مقر ← سؤال المقر مفعَّل
+    $component->set('dedupe', 'office')->set('title', 'افتراضي')->call('addQuestion', 'text')->set('questions.0.label', 'س')->call('saveDraft')->assertHasNoErrors();
+    $survey = Survey::where('title', 'افتراضي')->sole();
+    expect($survey->dedupe)->toBe('office')->and($survey->asksOffice())->toBeTrue();
 });

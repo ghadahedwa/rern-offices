@@ -39,8 +39,10 @@ class Builder extends Component
     public string $title = '';
     public string $intro = '';
     public string $audience = Survey::AUDIENCE_INTERNAL;
-    public string $dedupe = Survey::DEDUPE_NONE;
-    public bool $asks_office = false;
+    /** الافتراضي «مرة لكل مقر» (طلب المستخدمة 2026-12-07) — كالزيارة الميدانية؛ وهو يفرض سؤال المحافظة والمقر */
+    public string $dedupe = Survey::DEDUPE_OFFICE;
+    /** الافتراضي مفعَّل مع «مرة لكل مقر» (كالزيارة الميدانية) — ويتبادلان التعديل: انظر toggleOffice/setDedupe */
+    public bool $asks_office = true;
     public bool $asks_name = false;
     public bool $asks_visit_date = false;
 
@@ -126,6 +128,35 @@ class Builder extends Component
     public function roles()
     {
         return Role::where('name', '!=', 'super-admin')->orderBy('name')->get(['id', 'name']);
+    }
+
+    // ── المحافظة والمقر ومنع التكرار: يتبادلان التعديل بلا مفتاحٍ مقفول ──
+    // (طلب المستخدمة 2026-12-07: المفتاح المقفول «إجباري مع مرة لكل مقر» لبسٌ — لا يُفكّ إلا بتغيير التكرار)
+
+    /** قفل المحافظة والمقر وهو «مرة لكل مقر» يُرجع التكرار إلى «بلا قفل» — لا مقر ليُقفل عليه */
+    public function toggleOffice(): void
+    {
+        $this->guardEditable();
+
+        $this->asks_office = ! $this->asks_office;
+        if (! $this->asks_office && $this->dedupe === Survey::DEDUPE_OFFICE) {
+            $this->dedupe = Survey::DEDUPE_NONE;
+        }
+    }
+
+    /** اختيار «مرة لكل مقر» يفعّل المحافظة والمقر — القيمة تصل من المتصفح فتُفحص بالقائمة البيضاء */
+    public function setDedupe(string $value): void
+    {
+        $this->guardEditable();
+
+        if (! in_array($value, Survey::DEDUPES, true)) {
+            return;
+        }
+
+        $this->dedupe = $value;
+        if ($value === Survey::DEDUPE_OFFICE) {
+            $this->asks_office = true;
+        }
     }
 
     // ── الأسئلة ──
