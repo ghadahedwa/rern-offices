@@ -224,6 +224,87 @@
 
     @endif
 
+    {{-- ٧) قائمة التقييمات: بحث + سلة المحذوفات + تصدير، وحذف جماعي إلى سلة (feedback.delete) --}}
+    <div class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-1 h-5 bg-[#c9a847] rounded-full"></div>
+                <h3 class="text-sm font-semibold text-zinc-600 dark:text-zinc-400 uppercase tracking-wide">{{ __('home.fr_sat_sec_rows') }}</h3>
+                <span class="text-sm text-zinc-500 dark:text-zinc-400">{{ $rows->total() }}</span>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+            <div class="max-w-sm flex-1 min-w-50">
+                <input wire:model.live.debounce.300ms="search" type="text"
+                       placeholder="{{ __('home.fr_sat_search') }}"
+                       class="w-full border border-zinc-300 dark:border-zinc-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#c9a847]" />
+            </div>
+            @include('livewire.feedback-results.includes.trash-toggle')
+            @include('livewire.feedback-results.includes.export-bar')
+        </div>
+
+        @if($this->viewingTrash())
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 border-r-2 border-[#c9a847] pr-3">{{ __('home.fr_trash_note') }}</p>
+        @endif
+
+        {{-- ⚠️ سطران مضمَّنان لا كتلة: Blade يقرن أول توجيه مضمَّن في الملف بأول إغلاقٍ لكتلة فيبتلع ما بينهما (ولا تكتب أسماء التوجيهين في التعليق) --}}
+        @php($pageIds = $rows->pluck('id')->all())
+        @php($rowColumns = ($this->canDelete() ? 1 : 0) + 5)
+        @include('livewire.feedback-results.includes.bulk-bar', ['pageIds' => $pageIds, 'total' => $rows->total()])
+
+        <div class="overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-sm">
+            <table class="w-full sm:min-w-140 sm:table-fixed text-sm text-right max-sm:[&_th]:px-1.5 max-sm:[&_td]:px-1.5">
+                <thead class="bg-zinc-50 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 text-xs uppercase">
+                    <tr>
+                        @include('livewire.feedback-results.includes.bulk-th', ['pageIds' => $pageIds])
+                        @include('livewire.partials.sortable-th', [
+                            'column' => 'created_at', 'label' => __('home.fr_date'), 'thClass' => 'w-[14%] max-sm:hidden',
+                        ])
+                        <th class="px-3 py-3 font-medium sm:w-[30%]">{{ __('home.fr_office') }}</th>
+                        @include('livewire.partials.sortable-th', [
+                            'column' => 'score', 'label' => __('home.fr_sat_c_score'), 'thClass' => 'w-[16%]',
+                        ])
+                        <th class="px-3 py-3 font-medium w-[24%] max-sm:hidden">{{ __('home.fr_sat_c_label') }}</th>
+                        <th class="px-3 py-3 font-medium w-[16%] max-sm:hidden">{{ __('home.fr_phone') }}</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-zinc-100 dark:divide-zinc-700">
+                    @forelse($rows as $row)
+                        @php($cat = \App\Models\FeedbackSatisfaction::categoryOf($row->score))
+                        <tr wire:key="sat-row-{{ $row->id }}" class="hover:bg-zinc-50 dark:hover:bg-zinc-800 transition">
+                            @include('livewire.feedback-results.includes.bulk-td', ['rowId' => $row->id])
+                            <td class="px-3 py-3 text-zinc-600 dark:text-zinc-300 whitespace-nowrap max-sm:hidden">
+                                {{ \App\Support\LocalTime::date($row->created_at) }}
+                                <span class="block text-xs text-zinc-400">{{ \App\Support\LocalTime::time($row->created_at) }}</span>
+                            </td>
+                            <td class="px-3 py-3">
+                                <span class="block font-medium text-zinc-800 dark:text-zinc-100 sm:truncate" title="{{ $row->office?->name }}">
+                                    {{ $row->office?->name ?? ($row->office_id ? __('home.fr_deleted_office') : '—') }}
+                                </span>
+                                <span class="block text-xs text-zinc-400 sm:truncate">{{ $row->governorate?->name ?? '—' }}</span>
+                                <div class="sm:hidden mt-1 text-xs text-zinc-500 dark:text-zinc-400"><span dir="ltr" class="inline-block">{{ \App\Support\LocalTime::date($row->created_at) }}</span> {{ \App\Support\LocalTime::time($row->created_at) }} · {{ $row->phone ?? '—' }}</div>
+                            </td>
+                            <td class="px-3 py-3">
+                                <span class="inline-flex items-center gap-2 font-semibold text-zinc-800 dark:text-zinc-100">
+                                    <span class="w-2.5 h-2.5 rounded-full {{ $catColor[$cat] }}"></span>{{ $row->score }}
+                                </span>
+                            </td>
+                            <td class="px-3 py-3 text-zinc-600 dark:text-zinc-300 max-sm:hidden">{{ \App\Models\FeedbackSatisfaction::LABELS[$row->score] ?? '' }}</td>
+                            <td class="px-3 py-3 text-zinc-600 dark:text-zinc-300 max-sm:hidden" dir="ltr" style="text-align:right">{{ $row->phone ?? '—' }}</td>
+                        </tr>
+                    @empty
+                        @include('livewire.feedback-results.includes.empty-row', ['colspan' => $rowColumns, 'empty' => __('home.fr_sat_no_rows')])
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+
+        <div>{{ $rows->links() }}</div>
+    </div>
+
+    @include('livewire.partials.delete-modal')
+
     {{-- ٨) الحدود --}}
     <p class="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">{{ __('home.fr_sat_limits') }}</p>
 

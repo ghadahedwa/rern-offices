@@ -43,3 +43,17 @@ it('التقييم العام القديم يبقى كما هو حيث وُجد 
 
     expect((new DashboardReport(new FeedbackFilterSet, dashAdmin()))->kpis()['avg_overall'])->toBe(5.0);
 });
+
+it('ترتيب شاشة التقييمات بالتقييم العام يضع الجديد (بلا تقييم عام) بمتوسط محاوره', function () {
+    $office = Office::factory()->public()->create();
+    $low = FeedbackRating::factory()->create(['office_id' => $office->id, 'overall_rating' => null, 'rating_speed' => 2, 'rating_staff' => 2, 'rating_queue' => 2, 'rating_cleanliness' => 2, 'rating_clarity' => 2]);
+    $high = FeedbackRating::factory()->create(['office_id' => $office->id, 'overall_rating' => null, 'rating_speed' => 5, 'rating_staff' => 5, 'rating_queue' => 5, 'rating_cleanliness' => 5, 'rating_clarity' => 5]);
+    $legacy = FeedbackRating::factory()->create(['office_id' => $office->id, 'overall_rating' => 4]);
+
+    $first = fn (string $dir) => \Livewire\Livewire::actingAs(dashAdmin())->test(\App\Livewire\FeedbackResults\Ratings::class)
+        ->call('sort', 'overall_rating')->tap(fn ($c) => $dir === 'asc' ? $c->call('sort', 'overall_rating') : null)
+        ->viewData('ratings')->pluck('id')->all();
+
+    expect($first('desc'))->toBe([$high->id, $legacy->id, $low->id])
+        ->and($first('asc'))->toBe([$low->id, $legacy->id, $high->id]);
+});

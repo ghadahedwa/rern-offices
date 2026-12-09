@@ -43,20 +43,10 @@ final class SatisfactionReport
         private readonly ?User $user = null,
     ) {}
 
+    /** المصدر الواحد: SatisfactionQuery (النطاق والفلاتر وحدود يوم القاهرة) — يقرؤه معه قائمة التقييمات والتصدير. */
     private function base(): Builder
     {
-        // $user = null بلا نطاق (الاختبارات والاستعمال الداخلي)؛ المعرّفان من الرابط فيُفحصان بـctype_digit
-        $query = FeedbackSatisfaction::query();
-
-        if ($this->user !== null) {
-            $query = FeedbackScope::apply($query, $this->user);
-        }
-
-        return $query
-            ->when(ctype_digit($this->governorateId), fn ($q) => $q->where('governorate_id', $this->governorateId))
-            ->when(ctype_digit($this->officeId), fn ($q) => $q->where('office_id', $this->officeId))
-            ->when(LocalTime::dayStart($this->from), fn ($q, $d) => $q->where('created_at', '>=', $d->utc()))
-            ->when(LocalTime::dayAfter($this->to), fn ($q, $d) => $q->where('created_at', '<', $d->utc()));
+        return SatisfactionQuery::build($this->from, $this->to, $this->governorateId, $this->officeId, $this->user);
     }
 
     /** @return array<string, mixed> */

@@ -142,11 +142,11 @@ it('يصدّر الصفوف المفلترة وحدها لا كل الجدول',
 
 it('يحترم البحث العربي المطبَّع في الملف المصدَّر', function () {
     $office = Office::factory()->public()->create();
-    FeedbackRating::factory()->create(['office_id' => $office->id, 'notes' => 'الخدمه ممتازه']);
-    FeedbackRating::factory()->create(['office_id' => $office->id, 'notes' => 'لا تعليق']);
+    FeedbackRating::factory()->create(['office_id' => $office->id, 'name' => 'أمل المنصوره']);
+    FeedbackRating::factory()->create(['office_id' => $office->id, 'name' => 'سلمى الإسكندرية']);
 
     $export = Livewire::actingAs(exportAdmin())->test(Ratings::class)
-        ->set('search', 'الخدمة')   // بتاء مربوطة — التطبيع هو ما يجعلها تطابق
+        ->set('search', 'المنصورة')   // بتاء مربوطة — التطبيع هو ما يجعلها تطابق
         ->instance()->excelExport();
 
     expect(sheetRows($export))->toHaveCount(1);

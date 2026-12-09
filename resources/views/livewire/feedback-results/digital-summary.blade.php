@@ -156,28 +156,7 @@
             </div>
         </div>
 
-        {{-- النصوص الحرة — قراءة وبحث فقط (قرار المستخدمة) --}}
-        @foreach($texts as $block)
-            <div class="{{ $card }}">
-                <div class="flex items-center justify-between gap-3 mb-2">
-                    <div class="flex items-center gap-3">
-                        <div class="w-1 h-5 bg-[#c9a847] rounded-full"></div>
-                        <h3 class="text-sm font-semibold text-zinc-600 dark:text-zinc-400 uppercase tracking-wide">{{ $block['title'] }}</h3>
-                    </div>
-                    <a href="{{ route('feedback-results.digital', $this->filterSet()->toQuery()) }}" wire:navigate class="text-xs text-[#c9a847] hover:underline">{{ __('home.fr_view_all') }}</a>
-                </div>
-                <p class="text-xs text-zinc-400 mb-4">{{ __('home.fr_dg_texts_written', ['written' => $block['written'], 'base' => $block['base']]) }}</p>
-
-                @forelse($block['items'] as $item)
-                    <div class="py-2.5 border-b border-zinc-100 dark:border-zinc-800 last:border-0">
-                        <p class="text-sm text-zinc-700 dark:text-zinc-200 whitespace-pre-line">{{ $item['text'] }}</p>
-                        <p class="text-xs text-zinc-400 mt-1">{{ $item['office'] }} — {{ \App\Support\LocalTime::date($item['date']) }}</p>
-                    </div>
-                @empty
-                    <p class="text-sm text-zinc-400 py-4 text-center">{{ __('home.fr_no_data') }}</p>
-                @endforelse
-            </div>
-        @endforeach
+        {{-- النصان الحرّان (المشاكل المكتوبة وأسباب عدم الاستخدام) يُقرآن من «آراء المواطنين» وحدها (قرار العميل 2026-12-09) --}}
     </div>
 
     {{-- الاتجاه الشهري --}}

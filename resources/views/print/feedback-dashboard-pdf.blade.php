@@ -88,7 +88,7 @@
             </tr>
         </thead>
         <tbody>
-            @foreach(['ratings' => 'fr_total_ratings', 'suggestions' => 'fr_total_suggestions', 'digital' => 'fr_digital'] as $key => $labelKey)
+            @foreach(['ratings' => 'fr_total_ratings', 'suggestions' => 'fr_total_suggestions', 'digital' => 'fr_digital', 'messages' => 'fr_messages_summary'] as $key => $labelKey)
                 <tr>
                     <td class="rt-start">{{ __('home.'.$labelKey) }}</td>
                     <td>{{ $identityShare[$key]['total'] }}</td>
@@ -296,25 +296,6 @@
                 @endforeach
             </tbody>
         </table>
-    </div>
-@endif
-
-{{-- نصوص حرة — أغنى ما في البيانات، وتُعرض بلا أي بيانات شخصية --}}
-@if($freeTexts['notes']->isNotEmpty() || $freeTexts['others']->isNotEmpty())
-    <div class="sec">
-        <div class="sec-title">{{ __('home.fr_free_texts') }}</div>
-        @foreach($freeTexts['notes'] as $note)
-            <div class="quote">
-                {{ $note->notes }}
-                <div class="src">{{ $note->office?->name ?? __('home.fr_deleted_office') }} — {{ \App\Support\LocalTime::date($note->created_at) }}</div>
-            </div>
-        @endforeach
-        @foreach($freeTexts['others'] as $other)
-            <div class="quote">
-                {{ $other->other_suggestion }}
-                <div class="src">{{ $other->office?->name ?? __('home.fr_deleted_office') }} — {{ \App\Support\LocalTime::date($other->created_at) }}</div>
-            </div>
-        @endforeach
     </div>
 @endif
 

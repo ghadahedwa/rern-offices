@@ -81,7 +81,7 @@
                         </td>
                         {{-- التقييم العام + متوسط المحاور في خلية واحدة (رقمان مختلفان، لكن عمودان مهدرَان) --}}
                         <td class="px-3 py-3">
-                            @include('livewire.feedback-results.includes.stars', ['value' => $rating->overall_rating])
+                            @include('livewire.feedback-results.includes.stars', ['value' => $rating->overall_rating ?? $rating->criteriaAverage()])
                             <span class="block text-xs text-zinc-400 mt-0.5 sm:truncate"
                                   title="{{ __('home.fr_criteria_avg') }}">
                                 {{ __('home.fr_criteria_avg_short') }}: {{ $rating->criteriaAverage() ?? '—' }}
@@ -130,16 +130,7 @@
                                     @endforeach
                                 </div>
 
-                                <div class="flex items-center gap-3 mb-3">
-                                    <div class="w-1 h-5 bg-[#c9a847] rounded-full"></div>
-                                    <h3 class="text-sm font-semibold text-zinc-600 dark:text-zinc-400 uppercase tracking-wide">
-                                        {{ __('home.fr_notes') }}
-                                    </h3>
-                                </div>
-                                <p class="text-sm text-zinc-700 dark:text-zinc-200 whitespace-pre-line">
-                                    {{ $rating->notes ?: __('home.fr_no_notes') }}
-                                </p>
-
+                                {{-- الملاحظة الحرة تُقرأ من «آراء المواطنين» وحدها --}}
                                 <p class="mt-4 text-xs text-zinc-400">
                                     {{ __('home.fr_ip') }}: {{ $rating->ip_address ?? '—' }}
                                 </p>

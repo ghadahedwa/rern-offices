@@ -389,12 +389,12 @@ it('صاحب feedback.opinions يرى آراء محافظاته وحدها', fun
 
 /* ===================== قائمة رأي المواطن: خمس مجموعات قابلة للطيّ (2026-12-09) ===================== */
 
-/** عدد مجموعات القائمة المفتوحة وإجماليها في الصفحة (flux يكتب `open` على ui-disclosure المفتوحة). */
+/** عدد مجموعات القائمة (مكوّن sidebar-group: Alpine `open: true|false`) المفتوحة وإجماليها في الصفحة. */
 function feedbackMenuGroups(string $html): array
 {
-    preg_match_all('/<ui-disclosure[^>]*>/', $html, $m);
+    preg_match_all('/x-data="\{ open: (true|false) \}" data-sidebar-group/', $html, $m);
 
-    return ['total' => count($m[0]), 'open' => count(array_filter($m[0], fn ($tag) => str_contains($tag, ' open')))];
+    return ['total' => count($m[1]), 'open' => count(array_filter($m[1], fn ($v) => $v === 'true'))];
 }
 
 it('السوبر أدمن يرى المجموعات الخمس، والمراجعة وحدها مطوية', function () {

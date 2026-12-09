@@ -99,8 +99,8 @@ it('السوبر أدمن يرى البلاغات بمقرها ويصدّرها�
     $admin = problemAdmin();
 
     Livewire::actingAs($admin)->test(Messages::class, ['messageType' => 'problem'])
-        ->assertSee('تعطّل جهاز الدور')->assertSee('مكتب توثيق الاختبار')
-        ->assertDontSee('شكراً للموظف');
+        ->assertDontSee('تعطّل جهاز الدور')->assertSee('مكتب توثيق الاختبار')   // النص في «آراء المواطنين» وحدها
+        ->assertViewHas('messages', fn ($m) => $m->total() === 1);   // ولا تختلط بغيرها
 
     $response = $this->actingAs($admin)->get(route('feedback-results.messages.pdf', 'problem'));
     $response->assertOk();

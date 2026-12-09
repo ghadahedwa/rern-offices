@@ -39,6 +39,7 @@ final class MessagesQuery
         string $search = '',
         bool $trashed = false,
         bool $scoped = true,
+        bool $inText = false,
     ): Builder {
         $query = FeedbackMessage::query()->ofType($type);
 
@@ -49,13 +50,13 @@ final class MessagesQuery
         // $scoped = false لأفكار التطوير في «آراء المواطنين»: بلا مقر ولا محافظة، فنطاق المحافظات
         // يُسقط كل صفوفها عمّن ليس سوبر أدمن. والفحص (من يرى التاب) في FeedbackAccess قبل الاستدعاء.
         return $filters->apply($scoped ? FeedbackScope::apply($query, $user) : $query)
-            ->when(trim($search) !== '', function ($q) use ($search) {
+            ->when(trim($search) !== '', function ($q) use ($search, $inText) {
                 $term = trim($search);
                 $norm = ArabicText::normalize($term);
-                $q->where(function ($sub) use ($term, $norm) {
+                $q->where(function ($sub) use ($term, $norm, $inText) {
                     $sub->whereRaw(ArabicText::sqlNormalize('name').' LIKE ?', ["%{$norm}%"])
                         ->orWhereRaw(ArabicText::sqlNormalize('employee_name').' LIKE ?', ["%{$norm}%"])
-                        ->orWhereRaw(ArabicText::sqlNormalize('body').' LIKE ?', ["%{$norm}%"])
+                        ->when($inText, fn ($s) => $s->orWhereRaw(ArabicText::sqlNormalize('body').' LIKE ?', ["%{$norm}%"]))   // $inText: «آراء المواطنين» وحدها
                         ->orWhere('national_id', 'like', "%{$term}%")
                         ->orWhere('phone', 'like', "%{$term}%");
                 });

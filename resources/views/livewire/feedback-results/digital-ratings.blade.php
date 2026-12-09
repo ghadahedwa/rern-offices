@@ -132,6 +132,8 @@
                                 {{-- الأسئلة التي سُئلها وحدها، بنصّها كما رآه المواطن --}}
                                 <div class="space-y-3">
                                     @foreach($row->askedQuestions() as $key)
+                                        {{-- السؤالان النصّيان (٢٠٤ · ٢١٠) يُقرآن من «آراء المواطنين» وحدها --}}
+                                        @continue(($questions[$key][0] ?? '') === 'text')
                                         <div class="grid grid-cols-1 md:grid-cols-5 gap-1 md:gap-4 pb-3 border-b border-zinc-100 dark:border-zinc-800 last:border-0 last:pb-0">
                                             <p class="md:col-span-3 text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
                                                 <span class="text-zinc-400">{{ ltrim($key, 'q') }} —</span> {{ $questions[$key][1] }}

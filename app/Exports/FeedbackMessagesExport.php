@@ -57,7 +57,6 @@ class FeedbackMessagesExport implements FromQuery, ShouldAutoSize, WithEvents, W
             $this->hasIdentityColumn() ? [__('home.fr_identity')] : [],
             $this->includePersonal ? [__('home.fr_name'), __('home.fr_national_id'), __('home.fr_phone')] : [],
             $this->config['employee'] ? [__('home.fr_msg_employee')] : [],
-            [__('home.fr_msg_body')],
         );
     }
 
@@ -75,7 +74,6 @@ class FeedbackMessagesExport implements FromQuery, ShouldAutoSize, WithEvents, W
                 : [],
             $this->includePersonal ? [$msg->name, $msg->national_id, $msg->phone] : [],
             $this->config['employee'] ? [$msg->employee_name] : [],
-            [$msg->body],
         );
     }
 
@@ -88,10 +86,6 @@ class FeedbackMessagesExport implements FromQuery, ShouldAutoSize, WithEvents, W
 
                 $this->styleSheet($sheet, $lastCol);
 
-                // نص الرسالة طويل: عرض ثابت مع لفّ السطر
-                $sheet->getColumnDimension($lastCol)->setAutoSize(false)->setWidth(70);
-                $sheet->getStyle($lastCol.'2:'.$lastCol.$sheet->getHighestRow())
-                    ->getAlignment()->setWrapText(true);
             },
         ];
     }

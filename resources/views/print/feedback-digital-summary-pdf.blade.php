@@ -173,24 +173,6 @@
     </table>
 </div>
 
-{{-- النصوص الحرة — الأحدث (الكامل في Excel) --}}
-@foreach($texts as $block)
-    <div class="sec">
-        <div class="sec-title">
-            {{ ltrim($block['key'], 'q') }} — {{ $block['title'] }}
-            <span class="muted" style="font-size:8pt; font-weight:normal">({{ __('home.fr_dg_texts_written', ['written' => $block['written'], 'base' => $block['base']]) }})</span>
-        </div>
-        @forelse($block['items'] as $item)
-            <div class="quote">
-                {{ $item['text'] }}
-                <div class="src">{{ $item['office'] }} — {{ \App\Support\LocalTime::date($item['date']) }}</div>
-            </div>
-        @empty
-            <p class="muted">{{ __('home.fr_no_data') }}</p>
-        @endforelse
-    </div>
-@endforeach
-
 <div class="page-footer">{{ __('home.app_name') }} — {{ \App\Support\LocalTime::stamp($generatedAt) }}</div>
 
 </body>

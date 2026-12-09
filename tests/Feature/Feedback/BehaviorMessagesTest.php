@@ -126,8 +126,9 @@ it('شاشة البلاغات عن السلوك للسوبر أدمن وحده،
     $admin = behaviorAdmin();
 
     Livewire::actingAs($admin)->test(Messages::class, ['messageType' => 'behavior'])
-        ->assertSee('طلب مبلغ')
+        ->assertDontSee('طلب مبلغ')   // نص الرسالة يُقرأ من «آراء المواطنين» وحدها (2026-12-09)
         ->call('toggle', $msg->id)
+        ->assertSee(__('home.fr_msg_text_moved'))
         ->assertSee(__('home.fr_msg_confidential_note'))
         ->assertDontSee(__('home.fr_ip').':');
 

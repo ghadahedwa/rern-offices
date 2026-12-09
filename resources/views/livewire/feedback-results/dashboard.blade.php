@@ -108,8 +108,8 @@
         </div>
         <p class="text-xs text-zinc-400 mb-5">{{ __('home.fr_identity_share_hint') }}</p>
 
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            @foreach(['ratings' => 'fr_total_ratings', 'suggestions' => 'fr_total_suggestions', 'digital' => 'fr_digital'] as $key => $labelKey)
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            @foreach(['ratings' => 'fr_total_ratings', 'suggestions' => 'fr_total_suggestions', 'digital' => 'fr_digital', 'messages' => 'fr_messages_summary'] as $key => $labelKey)
                 <div class="rounded-lg border border-zinc-100 dark:border-zinc-800 p-4">
                     <p class="text-xs text-zinc-400 dark:text-zinc-500 mb-1">{{ __('home.'.$labelKey) }}</p>
                     @if($identityShare[$key]['percent'] === null)
@@ -364,48 +364,6 @@
                 </div>
             @endif
         </div>
-    </div>
-
-    {{-- نصوص حرة --}}
-    <div class="rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-sm p-5">
-        <div class="flex items-center gap-3 mb-5">
-            <div class="w-1 h-5 bg-[#c9a847] rounded-full"></div>
-            <h3 class="text-sm font-semibold text-zinc-600 dark:text-zinc-400 uppercase tracking-wide">{{ __('home.fr_free_texts') }}</h3>
-        </div>
-
-        @if($freeTexts['notes']->isEmpty() && $freeTexts['others']->isEmpty())
-            <p class="text-sm text-zinc-400 py-6 text-center">{{ __('home.fr_no_data') }}</p>
-        @else
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div>
-                    <p class="text-xs text-zinc-400 dark:text-zinc-500 mb-3">{{ __('home.fr_notes') }}</p>
-                    @forelse($freeTexts['notes'] as $note)
-                        <div class="py-2.5 border-b border-zinc-100 dark:border-zinc-800 last:border-0">
-                            <p class="text-sm text-zinc-700 dark:text-zinc-200">{{ $note->notes }}</p>
-                            <p class="text-xs text-zinc-400 mt-1">
-                                {{ $note->office?->name ?? __('home.fr_deleted_office') }} · {{ \App\Support\LocalTime::date($note->created_at) }}
-                            </p>
-                        </div>
-                    @empty
-                        <p class="text-sm text-zinc-400">{{ __('home.fr_no_data') }}</p>
-                    @endforelse
-                </div>
-
-                <div>
-                    <p class="text-xs text-zinc-400 dark:text-zinc-500 mb-3">{{ __('home.fr_other_suggestion') }}</p>
-                    @forelse($freeTexts['others'] as $other)
-                        <div class="py-2.5 border-b border-zinc-100 dark:border-zinc-800 last:border-0">
-                            <p class="text-sm text-zinc-700 dark:text-zinc-200">{{ $other->other_suggestion }}</p>
-                            <p class="text-xs text-zinc-400 mt-1">
-                                {{ $other->office?->name ?? __('home.fr_deleted_office') }} · {{ \App\Support\LocalTime::date($other->created_at) }}
-                            </p>
-                        </div>
-                    @empty
-                        <p class="text-sm text-zinc-400">{{ __('home.fr_no_data') }}</p>
-                    @endforelse
-                </div>
-            </div>
-        @endif
     </div>
 
     {{-- ملخص المحاولات المرفوضة — خلف feedback.rejected مثل شاشته

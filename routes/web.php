@@ -231,6 +231,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::get('ratings/pdf', \App\Http\Controllers\FeedbackRatingsPdfController::class)->name('ratings.pdf');
             Route::get('suggestions/pdf', \App\Http\Controllers\FeedbackSuggestionsPdfController::class)->name('suggestions.pdf');
             Route::get('opinions/pdf', \App\Http\Controllers\FeedbackOpinionsPdfController::class)->name('opinions.pdf');
+            Route::get('satisfaction/pdf', \App\Http\Controllers\FeedbackSatisfactionPdfController::class)->name('satisfaction.pdf');
             Route::get('digital/summary/pdf', \App\Http\Controllers\FeedbackDigitalSummaryPdfController::class)->name('digital-summary.pdf');
             Route::get('messages/{messageType}/pdf', \App\Http\Controllers\FeedbackMessagesPdfController::class)
                 ->whereIn('messageType', \App\Models\FeedbackMessage::types())

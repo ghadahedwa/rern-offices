@@ -48,8 +48,8 @@ it('يرى رسائل محافظاته وحدها', function () {
 
     Livewire::actingAs(msgUser([FeedbackAccess::VIEW], [$mine]))
         ->test(Messages::class, ['messageType' => 'thanks'])
-        ->assertSee('شكر في محافظتي')
-        ->assertDontSee('شكر في محافظة أخرى');
+        ->assertViewHas('messages', fn ($m) => $m->total() === 1)   // النص نفسه في «آراء المواطنين» وحدها
+        ->assertDontSee('شكر في محافظتي')->assertDontSee('شكر في محافظة أخرى');
 });
 
 it('صلاحية بلا محافظات لا ترى شيئاً، والسوبر أدمن يرى الكل', function () {
@@ -59,17 +59,17 @@ it('صلاحية بلا محافظات لا ترى شيئاً، والسوبر �
 
     Livewire::actingAs(msgUser([FeedbackAccess::VIEW]))
         ->test(Messages::class, ['messageType' => 'thanks'])
-        ->assertDontSee('رسالة أولى')->assertDontSee('رسالة ثانية');
+        ->assertViewHas('messages', fn ($m) => $m->total() === 0);
 
     Role::findOrCreate('super-admin', 'web');
     $admin = tap(User::factory()->create())->assignRole('super-admin');
 
     Livewire::actingAs($admin)
         ->test(Messages::class, ['messageType' => 'thanks'])
-        ->assertSee('رسالة أولى')->assertSee('رسالة ثانية');
+        ->assertViewHas('messages', fn ($m) => $m->total() === 2);
 });
 
-it('البحث العربي المطبَّع يشمل اسم الموظف ونص الرسالة', function () {
+it('البحث العربي المطبَّع يشمل اسم الموظف، ولا يبحث في نص الرسالة هنا (يُبحث فيه في «آراء المواطنين»)', function () {
     $gov = Governorate::factory()->create();
     thanksIn($gov, ['employee_name' => 'أسامة إبراهيم', 'body' => 'نص عادي']);
     thanksIn($gov, ['employee_name' => 'محمود', 'body' => 'خدمة مميزة جدا']);
@@ -77,8 +77,8 @@ it('البحث العربي المطبَّع يشمل اسم الموظف ونص
     $screen = Livewire::actingAs(msgUser([FeedbackAccess::VIEW], [$gov]))
         ->test(Messages::class, ['messageType' => 'thanks']);
 
-    $screen->set('search', 'اسامه ابراهيم')->assertSee('نص عادي')->assertDontSee('خدمة مميزة جدا');
-    $screen->set('search', 'مميزه')->assertSee('خدمة مميزة جدا')->assertDontSee('نص عادي');
+    $screen->set('search', 'اسامه ابراهيم')->assertSee('أسامة إبراهيم')->assertDontSee('محمود');
+    $screen->set('search', 'مميزه')->assertViewHas('messages', fn ($m) => $m->total() === 0);
 });
 
 it('الحذف الجماعي يحتاج feedback.delete، ومعرّف مدسوس من محافظة أخرى لا يُمسّ', function () {
@@ -126,8 +126,8 @@ it('Excel يخرج بنطاق المستخدم وبحثه، وبيانات ال�
     $flat = implode('|', array_map(fn ($r) => implode('|', $r), $rows));
 
     expect($rows)->toHaveCount(2)                       // الرأس + الرسالة المطابقة وحدها
-        ->and($flat)->toContain('منى حسن')->toContain('شكر أول')
-        ->and($flat)->not->toContain('شكر ثانٍ')->not->toContain('شكر خارج النطاق')
+        ->and($flat)->toContain('منى حسن')
+        ->and($flat)->not->toContain('شكر أول')->not->toContain('شكر ثانٍ')->not->toContain('شكر خارج النطاق')   // النص لا يخرج في هذا الملف
         ->and($flat)->not->toContain('سامي علي')->not->toContain('29001010101234');
 
     $flat = implode('|', array_map(fn ($r) => implode('|', $r), msgSheet($screen->set('exportPersonal', true)->instance()->excelExport())));

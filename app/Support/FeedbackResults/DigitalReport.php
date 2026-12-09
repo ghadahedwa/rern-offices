@@ -54,7 +54,6 @@ final class DigitalReport
             'headline'  => $this->headline(),
             'sections'  => $this->sections(),
             'score'     => $this->scale('q205'),
-            'texts'     => ['q204' => $this->texts('q204'), 'q210' => $this->texts('q210')],
             'trend'     => $this->monthlyTrend(),
             'offices'   => $this->officesTable($officeOrder),
             'minSample' => $this->minSample(),
@@ -181,31 +180,6 @@ final class DigitalReport
             'avg'          => $avg !== null ? round((float) $avg, 1) : null,
             'distribution' => $distribution,
             'platforms'    => $platformRows,
-        ];
-    }
-
-    /**
-     * النص الحر — قائمة للقراءة (قرار المستخدمة: عرض وبحث بلا تصنيف).
-     * الشاشة تعرض الأحدث، والملف المصدَّر الكل (`$limit = null`).
-     */
-    public function texts(string $key, ?int $limit = 10): array
-    {
-        $written = $this->askedQuery($key)->whereNotNull($key)->where($key, '!=', '');
-
-        return [
-            'key'     => $key,
-            'title'   => __('home.fr_dg_'.$key),
-            'base'    => $this->askedQuery($key)->count(),
-            'written' => (clone $written)->count(),
-            'items'   => (clone $written)->with('office:id,name')
-                ->latest('created_at')->latest('id')
-                ->when($limit !== null, fn ($q) => $q->limit($limit))
-                ->get(['id', 'office_id', $key, 'created_at'])
-                ->map(fn ($r) => [
-                    'text'   => $r->{$key},
-                    'office' => $r->office?->name ?? __('home.fr_deleted_office'),
-                    'date'   => $r->created_at,
-                ]),
         ];
     }
 

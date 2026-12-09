@@ -27,7 +27,7 @@
 
     @php
         $pageIds = $messages->pluck('id')->all();
-        $columns = ($this->canDelete() ? 1 : 0) + ($hasEmployee ? 7 : 6) - ($hasOffice ? 0 : 1);
+        $columns = ($this->canDelete() ? 1 : 0) + ($hasEmployee ? 6 : 5) - ($hasOffice ? 0 : 1);
     @endphp
 
     @unless($hasOffice)
@@ -47,15 +47,14 @@
                     ])
                     {{-- بلا مقر (فكرة التطوير): عمود المواطن ٢٥٪ والنص ٥٤٪ — والمواطن أول عمودٍ ظاهر على الموبايل --}}
                     @if($hasOffice)
-                        <th class="px-3 py-3 font-medium sm:w-[22%]">{{ __('home.fr_office') }}</th>
-                        <th class="px-3 py-3 font-medium w-[18%] max-sm:hidden">{{ __('home.fr_citizen') }}</th>
+                        <th class="px-3 py-3 font-medium sm:w-[30%]">{{ __('home.fr_office') }}</th>
+                        <th class="px-3 py-3 font-medium w-[26%] max-sm:hidden">{{ __('home.fr_citizen') }}</th>
                     @else
-                        <th class="px-3 py-3 font-medium sm:w-[25%]">{{ __('home.fr_citizen') }}</th>
+                        <th class="px-3 py-3 font-medium sm:w-[60%]">{{ __('home.fr_citizen') }}</th>
                     @endif
                     @if($hasEmployee)
-                        <th class="px-3 py-3 font-medium sm:w-[15%]">{{ __('home.fr_msg_employee') }}</th>
+                        <th class="px-3 py-3 font-medium sm:w-[24%]">{{ __('home.fr_msg_employee') }}</th>
                     @endif
-                    <th class="px-3 py-3 font-medium {{ $hasEmployee ? 'w-[24%]' : ($hasOffice ? 'w-[39%]' : 'w-[54%]') }} hidden xl:table-cell">{{ __('home.fr_msg_body') }}</th>
                     <th class="px-3 py-3 font-medium w-[6%]">{{ __('home.fr_details') }}</th>
                 </tr>
             </thead>
@@ -93,9 +92,6 @@
                                 <span class="block sm:truncate" title="{{ $msg->employee_name }}">{{ $msg->employee_name ?: '—' }}</span>
                             </td>
                         @endif
-                        <td class="px-3 py-3 text-zinc-600 dark:text-zinc-300 hidden xl:table-cell">
-                            <span class="block truncate" title="{{ $msg->body }}">{{ $msg->body }}</span>
-                        </td>
                         <td class="px-3 py-3">
                             <button wire:click="toggle({{ $msg->id }})"
                                     class="inline-flex items-center justify-center w-7 h-7 rounded-md border transition
@@ -119,13 +115,13 @@
                                     <p class="text-sm text-zinc-800 dark:text-zinc-100 mb-4">{{ $msg->employee_name ?: '—' }}</p>
                                 @endif
 
-                                <div class="flex items-center gap-3 mb-3">
-                                    <div class="w-1 h-5 bg-[#c9a847] rounded-full"></div>
-                                    <h3 class="text-sm font-semibold text-zinc-600 dark:text-zinc-400 uppercase tracking-wide">
-                                        {{ __('home.fr_msg_body') }}
-                                    </h3>
-                                </div>
-                                <p class="text-sm text-zinc-700 dark:text-zinc-200 whitespace-pre-line">{{ $msg->body }}</p>
+                                {{-- نص الرسالة يُقرأ من «آراء المواطنين» وحدها (قرار العميل 2026-12-09) --}}
+                                <p class="text-sm text-zinc-500 dark:text-zinc-400">
+                                    {{ __('home.fr_msg_text_moved') }}
+                                    @if(\App\Support\FeedbackResults\FeedbackAccess::canViewOpinions(auth()->user()))
+                                        <a href="{{ route('feedback-results.opinions', ['type' => $messageType]) }}" wire:navigate class="text-[#b8962e] hover:underline">{{ __('home.fr_opinions') }}</a>
+                                    @endif
+                                </p>
 
                                 {{-- البلاغ السرّي لا يُحفظ معه IP أصلاً — فلا سطر «—» يوحي بأنه ضاع --}}
                                 @if($confidential)

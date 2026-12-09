@@ -21,13 +21,13 @@
     <thead>
         <tr>
             <th style="width:8%">{{ __('home.fr_date') }}</th>
-            <th style="width:12%">{{ __('home.fr_governorate') }}</th>
-            <th style="width:18%">{{ __('home.fr_office') }}</th>
+            <th style="width:14%">{{ __('home.fr_governorate') }}</th>
+            <th style="width:24%">{{ __('home.fr_office') }}</th>
             @if($personal)
-                <th style="width:14%">{{ __('home.fr_citizen') }}</th>
+                <th style="width:16%">{{ __('home.fr_citizen') }}</th>
             @endif
-            <th style="width:{{ $personal ? '26%' : '34%' }}">{{ __('home.fr_topics') }}</th>
-            <th style="width:{{ $personal ? '22%' : '28%' }}">{{ __('home.fr_other_suggestion') }}</th>
+            {{-- الاقتراح الحر يُقرأ من «آراء المواطنين» وحدها --}}
+            <th style="width:{{ $personal ? '38%' : '54%' }}">{{ __('home.fr_topics') }}</th>
         </tr>
     </thead>
     <tbody>
@@ -46,10 +46,9 @@
                 <td class="rt-start" style="font-size:8pt">
                     {{ $suggestion->topics->pluck('name')->implode('، ') ?: '—' }}
                 </td>
-                <td class="rt-start" style="font-size:8pt">{{ $suggestion->other_suggestion }}</td>
             </tr>
         @empty
-            <tr><td colspan="{{ $personal ? 6 : 5 }}">{{ __('home.fr_no_suggestions') }}</td></tr>
+            <tr><td colspan="{{ $personal ? 5 : 4 }}">{{ __('home.fr_no_suggestions') }}</td></tr>
         @endforelse
     </tbody>
 </table>

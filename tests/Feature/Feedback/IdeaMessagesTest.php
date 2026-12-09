@@ -143,7 +143,7 @@ it('الشاشة بلا فلتري المحافظة والمقر، و?gov= من 
 
     $this->actingAs(ideaAdmin())->get(route('feedback-results.messages', ['messageType' => 'idea', 'gov' => $gov->id]))
         ->assertOk()
-        ->assertSee('فكرة الحجز الإلكتروني')
+        ->assertDontSee('فكرة الحجز الإلكتروني')   // النص في «آراء المواطنين» وحدها
         ->assertSee(__('home.fr_msg_idea_scope'))
         ->assertDontSee(__('home.fr_all_governorates'));
 });
@@ -158,8 +158,9 @@ it('Excel والـPDF بلا عمودي المحافظة والمقر', function
     $rows = \PhpOffice\PhpSpreadsheet\IOFactory::createReader('Xlsx')->load($path)->getSheet(0)->toArray();
     unlink($path);
 
-    expect($rows[0])->toBe([__('home.fr_date'), __('home.fr_msg_body')])
-        ->and($rows[1][1])->toBe('فكرة الحجز الإلكتروني');
+    // بلا عمودي المحافظة والمقر ولا نص الرسالة (يُقرأ من «آراء المواطنين» وحدها)
+    expect($rows[0])->toBe([__('home.fr_date')])
+        ->and(collect($rows)->flatten()->implode('|'))->not->toContain('فكرة الحجز الإلكتروني');
 
     $response = $this->actingAs($admin)->get(route('feedback-results.messages.pdf', 'idea'));
     $response->assertOk();

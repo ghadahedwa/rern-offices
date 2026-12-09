@@ -43,7 +43,7 @@ class FeedbackSuggestionsSheet implements FromQuery, ShouldAutoSize, WithEvents,
             $this->includePersonal
                 ? [__('home.fr_name'), __('home.fr_national_id'), __('home.fr_phone')]
                 : [],
-            [__('home.fr_topics_count'), __('home.fr_topics'), __('home.fr_other_suggestion')],
+            [__('home.fr_topics_count'), __('home.fr_topics')],
         );
     }
 
@@ -63,7 +63,6 @@ class FeedbackSuggestionsSheet implements FromQuery, ShouldAutoSize, WithEvents,
             [
                 $suggestion->topics->count(),
                 $suggestion->topics->pluck('name')->implode('، '),
-                $suggestion->other_suggestion,
             ],
         );
     }
@@ -78,12 +77,10 @@ class FeedbackSuggestionsSheet implements FromQuery, ShouldAutoSize, WithEvents,
 
                 $this->styleSheet($sheet, $lastCol);
 
-                // العناوين المجمّعة والاقتراح الحر نصوص طويلة
-                foreach ([Coordinate::stringFromColumnIndex($colCount - 1), $lastCol] as $col) {
-                    $sheet->getColumnDimension($col)->setAutoSize(false)->setWidth(50);
-                    $sheet->getStyle($col.'2:'.$col.$sheet->getHighestRow())
-                        ->getAlignment()->setWrapText(true);
-                }
+                // العناوين المجمّعة نص طويل: عرض ثابت مع لفّ السطر
+                $sheet->getColumnDimension($lastCol)->setAutoSize(false)->setWidth(50);
+                $sheet->getStyle($lastCol.'2:'.$lastCol.$sheet->getHighestRow())
+                    ->getAlignment()->setWrapText(true);
             },
         ];
     }

@@ -93,6 +93,8 @@ class Satisfaction extends Component
             'office_id'      => $this->office_id,
             'phone'          => $this->identityValue('phone') ?: null,
             'device_token'   => $this->gateDeviceToken() ?: null,
+            'ip_address'     => $ip,
+            'user_agent'     => request()->userAgent(),
         ]);
     }
 

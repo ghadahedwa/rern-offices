@@ -126,8 +126,10 @@ it('يبحث في النصين الحرّين بالتطبيع العربي', fu
     dgBooked($office);
     $admin = dgAdmin();
 
-    expect(DigitalRatingsQuery::build(new FeedbackFilterSet, $admin, 'مشكله')->count())->toBe(1)
-        ->and(DigitalRatingsQuery::build(new FeedbackFilterSet, $admin, 'اعرف')->count())->toBe(1);
+    // البحث في النصين الحرّين لشاشة «آراء المواطنين» وحدها (inText)، وشاشة الخدمات الإلكترونية لا تبحث فيهما
+    expect(DigitalRatingsQuery::build(new FeedbackFilterSet, $admin, 'مشكله', inText: true)->count())->toBe(1)
+        ->and(DigitalRatingsQuery::build(new FeedbackFilterSet, $admin, 'اعرف', inText: true)->count())->toBe(1)
+        ->and(DigitalRatingsQuery::build(new FeedbackFilterSet, $admin, 'مشكله')->count())->toBe(0);
 });
 
 it('يعرض صف التفاصيل الأسئلة التي سُئلها المواطن وحدها', function () {
@@ -137,7 +139,8 @@ it('يعرض صف التفاصيل الأسئلة التي سُئلها المو
     Livewire::actingAs(dgAdmin())->test(DigitalRatings::class)
         ->call('toggle', $row->id)
         ->assertSee(FeedbackDigitalRating::QUESTIONS['q202'][1])
-        ->assertSee('الموقع وقع')
+        ->assertDontSee('الموقع وقع')   // النص الحر يُقرأ من «آراء المواطنين» وحدها
+        ->assertDontSee(FeedbackDigitalRating::QUESTIONS['q204'][1])
         ->assertDontSee(FeedbackDigitalRating::QUESTIONS['q208'][1]);
 });
 
@@ -175,8 +178,6 @@ it('نسبة مشاكل الحجز مقامها الحاجزون لا كل ال�
 
     expect($q203['base'])->toBe(4)
         ->and($q203['rows'][0])->toMatchArray(['label' => 'نعم', 'count' => 1, 'percent' => 25.0])
-        // النص الحر مقامه مَن قال «نعم» وحده
-        ->and($report->texts('q204'))->toMatchArray(['base' => 1, 'written' => 1])
         ->and($report->headline())->toMatchArray(['total' => 10, 'booked' => 4, 'booked_percent' => 40.0]);
 });
 
@@ -252,8 +253,8 @@ it('تُعرض صفحة الملخص ببياناتها كاملة: المحاو
         ->assertSee(__('home.fr_dg_q203'))
         ->assertSee(__('home.fr_dg_q212'))
         ->assertSee(__('home.fr_dg_by_platform'))
-        ->assertSee('نص مشكلة للعرض')
-        ->assertSee('نص سبب للعرض')
+        ->assertDontSee('نص مشكلة للعرض')   // النصان الحرّان يُقرآن من «آراء المواطنين» وحدها
+        ->assertDontSee('نص سبب للعرض')
         ->assertSee('مقر الملخص')
         ->assertSee(__('home.fr_dg_trend'));
 });

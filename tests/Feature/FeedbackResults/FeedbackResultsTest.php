@@ -229,18 +229,23 @@ it('يبحث بالرقم القومي والهاتف', function () {
 
 /* ===================== البحث في النصوص الحرة ===================== */
 
-it('يبحث داخل نص ملاحظة التقييم', function () {
+it('لا يبحث داخل نص الملاحظة في شاشة التقييمات، ويبحث فيه في «آراء المواطنين»', function () {
     $office = Office::factory()->public()->create();
     FeedbackRating::factory()->create(['office_id' => $office->id, 'name' => 'صاحب الشكوى', 'notes' => 'التكييف لا يعمل منذ شهر']);
     FeedbackRating::factory()->create(['office_id' => $office->id, 'name' => 'مواطن راضٍ', 'notes' => 'الخدمة ممتازة']);
 
+    // النصوص الحرة لا تظهر ولا يُبحث فيها خارج «آراء المواطنين» (قرار العميل 2026-12-09)
     Livewire::actingAs(superAdmin())->test(Ratings::class)
+        ->set('search', 'التكييف')
+        ->assertDontSee('صاحب الشكوى');
+
+    Livewire::actingAs(superAdmin())->test(\App\Livewire\FeedbackResults\Opinions::class)
         ->set('search', 'التكييف')
         ->assertSee('صاحب الشكوى')
         ->assertDontSee('مواطن راضٍ');
 });
 
-it('يبحث داخل الاقتراح الحر وداخل عناوين الكتالوج', function () {
+it('يبحث في عناوين الكتالوج في شاشة المقترحات، وفي الاقتراح الحر في «آراء المواطنين» وحدها', function () {
     $office = Office::factory()->public()->create();
 
     FeedbackSuggestion::factory()->create(['office_id' => $office->id, 'name' => 'صاحب النص الحر', 'other_suggestion' => 'إتاحة الدفع الإلكتروني']);
@@ -248,9 +253,13 @@ it('يبحث داخل الاقتراح الحر وداخل عناوين الكت
     $withTopic = FeedbackSuggestion::factory()->create(['office_id' => $office->id, 'name' => 'صاحب العنوان', 'other_suggestion' => null]);
     $withTopic->topics()->sync([topic('زيادة مقاعد الانتظار')->id]);
 
-    // نص حر
+    // نص حر: شاشة المقترحات لا تبحث فيه، و«آراء المواطنين» تبحث
     Livewire::actingAs(superAdmin())->test(Suggestions::class)
         ->set('search', 'الدفع الإلكتروني')
+        ->assertDontSee('صاحب النص الحر');
+
+    Livewire::actingAs(superAdmin())->test(\App\Livewire\FeedbackResults\Opinions::class)
+        ->set('type', 'suggestion')->set('search', 'الدفع الإلكتروني')
         ->assertSee('صاحب النص الحر')
         ->assertDontSee('صاحب العنوان');
 
@@ -398,7 +407,7 @@ it('يعرض عدد العناوين لكل مقترح', function () {
     expect($rows->first()->topics_count)->toBe(2);
 });
 
-it('يخرج الملاحظات من الجدول ويعرضها مع المحاور في صف التفاصيل', function () {
+it('صف التفاصيل يعرض المحاور ومدة الانتظار بلا الملاحظة الحرة (تُقرأ من «آراء المواطنين»)', function () {
     $office = Office::factory()->public()->create();
     $rating = FeedbackRating::factory()->create([
         'office_id' => $office->id,
@@ -408,7 +417,7 @@ it('يخرج الملاحظات من الجدول ويعرضها مع المحا
     Livewire::actingAs(superAdmin())->test(Ratings::class)
         ->assertDontSee('ملاحظة المواطن التجريبية')          // لا عمود للملاحظات في الجدول
         ->call('toggle', $rating->id)
-        ->assertSee('ملاحظة المواطن التجريبية')              // تظهر بعد فتح التفاصيل
+        ->assertDontSee('ملاحظة المواطن التجريبية')          // ولا في التفاصيل
         ->assertSee(FeedbackRating::CRITERIA['rating_speed'][0])
         ->assertSee(FeedbackRating::WAIT_TIMES[$rating->wait_time]);   // مدة الانتظار نزلت للتفاصيل
 });

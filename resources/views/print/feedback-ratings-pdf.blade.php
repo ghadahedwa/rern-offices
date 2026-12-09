@@ -21,10 +21,10 @@
     <thead>
         <tr>
             <th style="width:{{ $personal ? '7%' : '8%' }}">{{ __('home.fr_date') }}</th>
-            <th style="width:{{ $personal ? '9%' : '11%' }}">{{ __('home.fr_governorate') }}</th>
-            <th style="width:{{ $personal ? '13%' : '17%' }}">{{ __('home.fr_office') }}</th>
+            <th style="width:{{ $personal ? '12%' : '16%' }}">{{ __('home.fr_governorate') }}</th>
+            <th style="width:{{ $personal ? '20%' : '27%' }}">{{ __('home.fr_office') }}</th>
             @if($personal)
-                <th style="width:10%">{{ __('home.fr_citizen') }}</th>
+                <th style="width:13%">{{ __('home.fr_citizen') }}</th>
             @endif
             <th style="width:{{ $personal ? '8%' : '9%' }}">{{ __('home.fr_wait_time') }}</th>
             {{-- ⚠️ الاسم المختصر مقيس لا مختار: تجاوزه يكسر الرأس سطرين
@@ -34,8 +34,7 @@
             @endforeach
             <th style="width:5%">{{ __('home.fr_criteria_avg_short') }}</th>
             <th style="width:5%">{{ __('home.fr_export_overall_short') }}</th>
-            {{-- مجموع النِّسَب ١٠٠٪ بالضبط في الحالتين --}}
-            <th style="width:{{ $personal ? '13%' : '15%' }}">{{ __('home.fr_notes') }}</th>
+            {{-- مجموع النِّسَب ١٠٠٪ بالضبط في الحالتين. الملاحظة الحرة تُقرأ من «آراء المواطنين» وحدها --}}
         </tr>
     </thead>
     <tbody>
@@ -58,10 +57,9 @@
                 @endforeach
                 <td class="strong">{{ $rating->criteriaAverage() ?? '—' }}</td>
                 <td class="strong">{{ $rating->overall_rating ?? '—' }}</td>
-                <td class="rt-start" style="font-size:7.5pt">{{ $rating->notes }}</td>
             </tr>
         @empty
-            <tr><td colspan="{{ ($personal ? 4 : 3) + count($criteria) + 3 }}">{{ __('home.fr_no_ratings') }}</td></tr>
+            <tr><td colspan="{{ ($personal ? 4 : 3) + count($criteria) + 2 }}">{{ __('home.fr_no_ratings') }}</td></tr>
         @endforelse
     </tbody>
 </table>

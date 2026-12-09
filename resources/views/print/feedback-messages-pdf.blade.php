@@ -18,12 +18,15 @@
 @endif
 
 @php
-    // ⚠️ مجموع نِسَب الرؤوس = ١٠٠٪ في كل تفريعة — الناقص يوزّعه mpdf عشوائياً
-    // والنوع بلا مقر (فكرة التطوير) بلا عمودي المحافظة والمقر
+    // ⚠️ مجموع نِسَب الرؤوس = ١٠٠٪ في كل تفريعة. نص الرسالة يُقرأ من «آراء المواطنين» وحدها (قرار العميل 2026-12-09)
     $hasEmployee = (bool) $config['employee'];
     $hasOffice   = (bool) $config['office'];
-    $bodyWidth   = 100 - 8 - ($hasOffice ? 12 + 18 : 0) - ($personal ? 14 : 0) - ($hasEmployee ? 14 : 0);
-    $colspan     = 2 + ($hasOffice ? 2 : 0) + ($personal ? 1 : 0) + ($hasEmployee ? 1 : 0);
+    $dateWidth   = 12;
+    $govWidth    = $hasOffice ? 18 : 0;
+    $citizenWidth = $personal ? 22 : 0;
+    $employeeWidth = $hasEmployee ? 22 : 0;
+    $officeWidth = $hasOffice ? 100 - $dateWidth - $govWidth - $citizenWidth - $employeeWidth : 0;
+    $colspan     = 1 + ($hasOffice ? 2 : 0) + ($personal ? 1 : 0) + ($hasEmployee ? 1 : 0);
 @endphp
 
 @unless($hasOffice)
@@ -33,18 +36,17 @@
 <table class="rt">
     <thead>
         <tr>
-            <th style="width:8%">{{ __('home.fr_date') }}</th>
+            <th style="width:{{ $hasOffice || $personal || $hasEmployee ? $dateWidth : 100 }}%">{{ __('home.fr_date') }}</th>
             @if($hasOffice)
-                <th style="width:12%">{{ __('home.fr_governorate') }}</th>
-                <th style="width:18%">{{ __('home.fr_office') }}</th>
+                <th style="width:{{ $govWidth }}%">{{ __('home.fr_governorate') }}</th>
+                <th style="width:{{ $officeWidth }}%">{{ __('home.fr_office') }}</th>
             @endif
             @if($personal)
-                <th style="width:14%">{{ __('home.fr_citizen') }}</th>
+                <th style="width:{{ $citizenWidth }}%">{{ __('home.fr_citizen') }}</th>
             @endif
             @if($hasEmployee)
-                <th style="width:14%">{{ __('home.fr_msg_employee') }}</th>
+                <th style="width:{{ $employeeWidth }}%">{{ __('home.fr_msg_employee') }}</th>
             @endif
-            <th style="width:{{ $bodyWidth }}%">{{ __('home.fr_msg_body') }}</th>
         </tr>
     </thead>
     <tbody>
@@ -64,7 +66,6 @@
                 @if($hasEmployee)
                     <td class="rt-start">{{ $msg->employee_name ?: '—' }}</td>
                 @endif
-                <td class="rt-start" style="font-size:8pt">{{ $msg->body }}</td>
             </tr>
         @empty
             <tr><td colspan="{{ $colspan }}">{{ __('home.fr_no_messages') }}</td></tr>

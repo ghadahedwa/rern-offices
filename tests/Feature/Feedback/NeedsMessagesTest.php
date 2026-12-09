@@ -106,7 +106,8 @@ it('السوبر أدمن يرى الاحتياجات ويصدّرها، ولا 
     $admin = needsAdmin();
 
     Livewire::actingAs($admin)->test(Messages::class, ['messageType' => 'needs'])
-        ->assertSee('أحتاج منحدراً')->assertDontSee('شكراً للموظف')
+        ->assertDontSee('أحتاج منحدراً')   // النص في «آراء المواطنين» وحدها
+        ->assertViewHas('messages', fn ($m) => $m->total() === 1)   // ولا تختلط بالشكر
         ->assertDontSee(__('home.fr_msg_employee'));
 
     $response = $this->actingAs($admin)->get(route('feedback-results.messages.pdf', 'needs'));

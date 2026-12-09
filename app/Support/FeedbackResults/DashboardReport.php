@@ -67,7 +67,6 @@ final class DashboardReport
             'govRanking' => $this->governoratesRanking(),
             'trend'      => $this->monthlyTrend(),
             'priority'   => $this->topicsPriority(),
-            'freeTexts'  => $this->freeTexts(),
             'rejected'   => $this->rejectedSummary(),
             'identityShare' => $this->identityShare(),
             'clusters'   => $this->ipClusters(),
@@ -324,6 +323,28 @@ final class DashboardReport
             'ratings'     => $this->shareOf($this->ratingsQuery()),
             'suggestions' => $this->shareOf($this->suggestionsQuery()),
             'digital'     => $this->shareOf(DigitalRatingsQuery::build($this->filters, $this->user)),
+            'messages'    => $this->messagesShare(),
+        ];
+    }
+
+    /**
+     * مجهول الرسائل (الأنواع التي يفتحها المستخدم مجتمعةً). أغلب الأنواع هويتها إلزامية فالنسبة منخفضة بطبيعتها؛
+     * وما يهمّ فيها السلوك غير اللائق (هويته اختيارية). «مدى الرضا» خارجه: هاتفه إلزامي فلا مجهول فيه.
+     */
+    private function messagesShare(): array
+    {
+        $total = $anonymous = 0;
+
+        foreach (FeedbackAccess::viewableMessageTypes($this->user) as $type) {
+            $query = MessagesQuery::build($type, MessagesQuery::filtersFor($type, $this->filters), $this->user);
+            $total += (clone $query)->count();
+            $anonymous += (clone $query)->anonymous()->count();
+        }
+
+        return [
+            'total'     => $total,
+            'anonymous' => $anonymous,
+            'percent'   => $total > 0 ? round($anonymous * 100 / $total, 1) : null,
         ];
     }
 
@@ -402,11 +423,19 @@ final class DashboardReport
 
         $threshold = $this->clusterThreshold();
 
-        $rows = collect([
-            'rating'     => $this->ratingsQuery(),
-            'suggestion' => $this->suggestionsQuery(),
-            'digital'    => DigitalRatingsQuery::build($this->filters, $this->user),
-        ])->flatMap(fn (Builder $query, string $type) => $query->toBase()
+        // كل كروت البوابة بمقر: التقييم والمقترح والخدمات الإلكترونية ومدى الرضا وكل نوع رسائل يفتحه المستخدم.
+        // ⚠️ مدى الرضا (ip_address) من 2026-12-09 فصفوفه السابقة بلا IP لا تدخل؛ والبلاغ السرّي بلا IP أصلاً فلا يدخل.
+        $sources = [
+            'rating'       => $this->ratingsQuery(),
+            'suggestion'   => $this->suggestionsQuery(),
+            'digital'      => DigitalRatingsQuery::build($this->filters, $this->user),
+            'satisfaction' => $this->filters->apply(FeedbackScope::apply(\App\Models\FeedbackSatisfaction::query(), $this->user)),
+        ];
+        foreach (FeedbackAccess::viewableMessageTypes($this->user) as $type) {
+            $sources[$type] = MessagesQuery::build($type, MessagesQuery::filtersFor($type, $this->filters), $this->user);
+        }
+
+        $rows = collect($sources)->flatMap(fn (Builder $query, string $type) => $query->toBase()
             ->whereNotNull('ip_address')
             ->whereNotNull('office_id')
             ->selectRaw('ip_address, office_id, COUNT(*) as total, COUNT(DISTINCT device_token) as devices, MIN(created_at) as first_at, MAX(created_at) as last_at')

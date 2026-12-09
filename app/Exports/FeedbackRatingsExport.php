@@ -57,7 +57,7 @@ class FeedbackRatingsExport implements FromQuery, ShouldAutoSize, WithEvents, Wi
                 : [],
             [__('home.fr_wait_time')],
             array_map(fn ($c) => $c[0], array_values(FeedbackRating::CRITERIA)),
-            [__('home.fr_criteria_avg'), __('home.fr_overall_rating'), __('home.fr_notes')],
+            [__('home.fr_criteria_avg'), __('home.fr_overall_rating')],
         );
     }
 
@@ -83,7 +83,6 @@ class FeedbackRatingsExport implements FromQuery, ShouldAutoSize, WithEvents, Wi
             [
                 $rating->criteriaAverage(),
                 $rating->overall_rating !== null ? (int) $rating->overall_rating : null,
-                $rating->notes,
             ],
         );
     }
@@ -92,16 +91,10 @@ class FeedbackRatingsExport implements FromQuery, ShouldAutoSize, WithEvents, Wi
     {
         return [
             AfterSheet::class => function (AfterSheet $event) {
-                $sheet    = $event->sheet->getDelegate();
-                $colCount = count($this->headings());
-                $lastCol  = Coordinate::stringFromColumnIndex($colCount);
+                $sheet   = $event->sheet->getDelegate();
+                $lastCol = Coordinate::stringFromColumnIndex(count($this->headings()));
 
                 $this->styleSheet($sheet, $lastCol);
-
-                // عمود الملاحظات نص طويل: عرض ثابت مع لفّ السطر بدل تمدّد لا نهائي
-                $sheet->getColumnDimension($lastCol)->setAutoSize(false)->setWidth(60);
-                $sheet->getStyle($lastCol.'2:'.$lastCol.$sheet->getHighestRow())
-                    ->getAlignment()->setWrapText(true);
             },
         ];
     }

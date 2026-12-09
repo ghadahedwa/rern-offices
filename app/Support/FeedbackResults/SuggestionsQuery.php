@@ -23,6 +23,7 @@ final class SuggestionsQuery
         ?User $user = null,
         string $search = '',
         bool $trashed = false,
+        bool $inText = false,
     ): Builder {
         $query = FeedbackSuggestion::query();
 
@@ -31,13 +32,13 @@ final class SuggestionsQuery
         }
 
         return $filters->apply(FeedbackScope::apply($query, $user))
-            ->when(trim($search) !== '', function ($q) use ($search) {
+            ->when(trim($search) !== '', function ($q) use ($search, $inText) {
                 $term = trim($search);
                 $norm = ArabicText::normalize($term);
-                $q->where(function ($sub) use ($term, $norm) {
+                $q->where(function ($sub) use ($term, $norm, $inText) {
                     $sub->whereRaw(ArabicText::sqlNormalize('name').' LIKE ?', ["%{$norm}%"])
-                        // الاقتراح الحر + عناوين الكتالوج المختارة
-                        ->orWhereRaw(ArabicText::sqlNormalize('other_suggestion').' LIKE ?', ["%{$norm}%"])
+                        // الاقتراح الحر ($inText: «آراء المواطنين» وحدها) + عناوين الكتالوج المختارة
+                        ->when($inText, fn ($s) => $s->orWhereRaw(ArabicText::sqlNormalize('other_suggestion').' LIKE ?', ["%{$norm}%"]))
                         ->orWhereHas('topics', fn ($t) => $t->whereRaw(
                             ArabicText::sqlNormalize('suggestion_topics.name').' LIKE ?', ["%{$norm}%"]
                         ))

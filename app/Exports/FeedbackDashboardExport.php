@@ -133,6 +133,7 @@ class FeedbackDashboardExport implements WithMultipleSheets
                 [__('home.fr_export_anonymous_ratings'), $this->shareText($identity['ratings'])],
                 [__('home.fr_export_anonymous_suggestions'), $this->shareText($identity['suggestions'])],
                 [__('home.fr_export_anonymous_digital'), $this->shareText($identity['digital'])],
+                [__('home.fr_export_anonymous_messages'), $this->shareText($identity['messages'])],
                 [__('home.fr_digital').' — '.__('home.fr_dg_kpi_total'), $digital['total']],
                 [__('home.fr_digital').' — '.__('home.fr_dg_kpi_booked'), $digital['booked_percent'] !== null ? $digital['booked_percent'].'% ('.__('home.fr_dg_count_of_base', ['count' => $digital['booked'], 'base' => $digital['total']]).')' : '—'],
                 [__('home.fr_digital').' — '.__('home.fr_dg_kpi_score'), ($digital['score_avg'] ?? '—').' — '.__('home.fr_dg_base', ['base' => $digital['score_base']])],

@@ -3,6 +3,7 @@
 namespace App\Support\FeedbackResults;
 
 use App\Support\TableSort;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -23,6 +24,12 @@ final class FeedbackSort
         $dir    = $dir === 'asc' ? 'asc' : 'desc';
 
         $map = array_combine($allowed, $allowed) + ['created_at' => 'created_at'];
+
+        // التقييمات الجديدة بلا overall_rating (خرج من الفورم 2026-12-09) — فالترتيب به وحده يضع كل جديدٍ في طرف.
+        // التعبير نفسه في DashboardReport: التقييم العام حيث وُجد وإلا متوسط المحاور الخمسة الإلزامية.
+        if (isset($map['overall_rating'])) {
+            $map['overall_rating'] = [DB::raw('COALESCE(overall_rating, (rating_speed + rating_staff + rating_queue + rating_cleanliness + rating_clarity) / 5.0)')];
+        }
 
         // created_at كمُرجِّح ثانوي حتى يبقى ترتيب الصفوف المتساوية ثابتاً
         return TableSort::apply($query, $column, $dir, $map, tieBreaker: 'created_at');

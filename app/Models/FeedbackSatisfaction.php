@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * «رضاك عن الخدمة» — درجة من ١ إلى ١٠ بلا أي بيانات شخصية.
@@ -16,9 +18,19 @@ use Illuminate\Database\Eloquent\Model;
  */
 class FeedbackSatisfaction extends Model
 {
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
-    protected $fillable = ['score', 'governorate_id', 'office_id', 'phone', 'device_token'];
+    protected $fillable = ['score', 'governorate_id', 'office_id', 'phone', 'device_token', 'ip_address', 'user_agent'];
+
+    public function office(): BelongsTo
+    {
+        return $this->belongsTo(Office::class);
+    }
+
+    public function governorate(): BelongsTo
+    {
+        return $this->belongsTo(Governorate::class);
+    }
 
     protected $casts = ['score' => 'integer'];
 

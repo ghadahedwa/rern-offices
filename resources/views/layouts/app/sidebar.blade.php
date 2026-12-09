@@ -403,7 +403,7 @@
 
                     {{-- ١) الأرقام والتحليل --}}
                     @if($fbView || $fbSatis)
-                    <flux:sidebar.group expandable :expanded="true" :heading="__('home.fr_grp_numbers')">
+                    <x-sidebar-group :open="true" :label="__('home.fr_grp_numbers')" icon="chart-bar">
                         @if($fbView)
                         <flux:sidebar.item icon="squares-2x2" :href="route('feedback-results.dashboard')" :current="request()->routeIs('feedback-results.dashboard')" wire:navigate>
                             {{ __('home.fr_menu_dashboard') }}
@@ -420,21 +420,21 @@
                             {{ __('home.fr_menu_satisfaction') }}
                         </flux:sidebar.item>
                         @endif
-                    </flux:sidebar.group>
+                    </x-sidebar-group>
                     @endif
 
                     {{-- ٢) النصوص الحرة: «آراء المواطنين» بصلاحيتها وحدها أو بالعرض العام --}}
                     @if($fbOpinions)
-                    <flux:sidebar.group expandable :expanded="true" :heading="__('home.fr_grp_texts')">
+                    <x-sidebar-group :open="true" :label="__('home.fr_grp_texts')" icon="chat-bubble-left-right">
                         <flux:sidebar.item icon="chat-bubble-left-right" :href="route('feedback-results.opinions')" :current="request()->routeIs('feedback-results.opinions')" wire:navigate>
                             {{ __('home.fr_opinions') }}
                         </flux:sidebar.item>
-                    </flux:sidebar.group>
+                    </x-sidebar-group>
                     @endif
 
                     {{-- ٣) الشاشات التفصيلية (بالعرض العام) --}}
                     @if($fbView)
-                    <flux:sidebar.group expandable :expanded="true" :heading="__('home.fr_grp_screens')">
+                    <x-sidebar-group :open="true" :label="__('home.fr_grp_screens')" icon="rectangle-stack">
                         <flux:sidebar.item icon="star" :href="route('feedback-results.ratings')" :current="request()->routeIs('feedback-results.ratings')" wire:navigate>
                             {{ __('home.fr_ratings') }}
                         </flux:sidebar.item>
@@ -446,27 +446,27 @@
                         <flux:sidebar.item icon="device-phone-mobile" :href="route('feedback-results.digital')" :current="request()->routeIs('feedback-results.digital')" wire:navigate>
                             {{ __('home.fr_menu_digital') }}
                         </flux:sidebar.item>
-                    </flux:sidebar.group>
+                    </x-sidebar-group>
                     @endif
 
                     {{-- ٤) البلاغات والرسائل — لكل نوعٍ صلاحيته (الشكر بالعرض، والبلاغات للسوبر أدمن وحده) --}}
                     @if($fbMsgTypes !== [])
-                    <flux:sidebar.group expandable :expanded="true" :heading="__('home.fr_grp_messages')">
+                    <x-sidebar-group :open="true" :label="__('home.fr_grp_messages')" icon="inbox">
                         @foreach($fbMsgTypes as $msgType)
                         <flux:sidebar.item :icon="\App\Models\FeedbackMessage::config($msgType)['icon']" :href="route('feedback-results.messages', $msgType)" :current="request()->routeIs('feedback-results.messages') && request()->route('messageType') === $msgType" wire:navigate>
                             {{ __('home.fr_menu_msg_'.$msgType) }}
                         </flux:sidebar.item>
                         @endforeach
-                    </flux:sidebar.group>
+                    </x-sidebar-group>
                     @endif
 
                     {{-- ٥) المراجعة (أمنية) — مطوية افتراضياً، وتُفتح إن كانت الصفحة الحالية فيها --}}
                     @if($fbRejected)
-                    <flux:sidebar.group expandable :expanded="request()->routeIs('feedback-results.rejected')" :heading="__('home.fr_grp_review')">
+                    <x-sidebar-group :open="request()->routeIs('feedback-results.rejected')" :label="__('home.fr_grp_review')" icon="shield-exclamation">
                         <flux:sidebar.item icon="shield-exclamation" :href="route('feedback-results.rejected')" :current="request()->routeIs('feedback-results.rejected')" wire:navigate>
                             {{ __('home.fr_rejected') }}
                         </flux:sidebar.item>
-                    </flux:sidebar.group>
+                    </x-sidebar-group>
                     @endif
                     @endif {{-- /branch: feedback --}}
 

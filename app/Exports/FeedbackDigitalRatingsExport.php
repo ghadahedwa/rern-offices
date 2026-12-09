@@ -45,7 +45,11 @@ class FeedbackDigitalRatingsExport implements FromQuery, ShouldAutoSize, WithEve
     public function headings(): array
     {
         $questions = [];
-        foreach (array_keys(FeedbackDigitalRating::QUESTIONS) as $key) {
+        foreach (FeedbackDigitalRating::QUESTIONS as $key => [$type]) {
+            if ($type === 'text') {
+                continue;   // النصّان الحرّان (٢٠٤ · ٢١٠) يُقرآن من «آراء المواطنين» وحدها
+            }
+
             $questions[] = ltrim($key, 'q').' — '.__('home.fr_dg_'.$key);
         }
 
@@ -61,6 +65,10 @@ class FeedbackDigitalRatingsExport implements FromQuery, ShouldAutoSize, WithEve
     {
         $answers = [];
         foreach (FeedbackDigitalRating::QUESTIONS as $key => [$type]) {
+            if ($type === 'text') {
+                continue;
+            }
+
             // الدرجة رقماً قابلاً للحساب في Excel، والباقي بمسمّاه
             $answers[] = $type === 'scale' ? $row->{$key} : $row->answerLabel($key);
         }

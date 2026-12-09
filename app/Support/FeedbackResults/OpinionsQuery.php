@@ -73,19 +73,19 @@ final class OpinionsQuery
 
         switch ($tab) {
             case 'rating':
-                $parts[] = RatingsQuery::build($filters, $user, $search)->toBase()
+                $parts[] = RatingsQuery::build($filters, $user, $search, inText: true)->toBase()
                     ->select(self::columns('rating', 'overall_rating', 'notes', 'NULL'));
                 break;
 
             case 'suggestion':
-                $parts[] = SuggestionsQuery::build($filters, $user, $search)->toBase()
+                $parts[] = SuggestionsQuery::build($filters, $user, $search, inText: true)->toBase()
                     ->select(self::columns('suggestion', 'NULL', 'other_suggestion', 'NULL'));
                 break;
 
             case 'digital':
                 // نصّان حرّان اختياريان: يُعرض مَن كتب نصاً وحده (أغلب الآراء بلا نص فتغرق الصفحة)
                 foreach (['digital_problem' => 'q204', 'digital_reason' => 'q210'] as $kind => $column) {
-                    $parts[] = DigitalRatingsQuery::build($filters, $user, $search)->toBase()
+                    $parts[] = DigitalRatingsQuery::build($filters, $user, $search, inText: true)->toBase()
                         ->whereNotNull($column)->where($column, '!=', '')
                         ->select(self::columns($kind, 'NULL', $column, 'NULL'));
                 }
@@ -99,7 +99,7 @@ final class OpinionsQuery
 
             default:   // رسائل: thanks · needs · idea · problem · behavior
                 // أفكار التطوير بلا محافظة فلا نطاق محافظات عليها — يراها كلها مَن يفتح تابها (FeedbackAccess)
-                $parts[] = MessagesQuery::build($tab, MessagesQuery::filtersFor($tab, $filters), $user, $search, scoped: (bool) FeedbackMessage::config($tab)['office'])
+                $parts[] = MessagesQuery::build($tab, MessagesQuery::filtersFor($tab, $filters), $user, $search, scoped: (bool) FeedbackMessage::config($tab)['office'], inText: true)
                     ->toBase()
                     ->select(self::columns($tab, 'NULL', 'body', 'employee_name'));
         }

@@ -84,20 +84,7 @@ class FeedbackDigitalSummaryExport implements WithMultipleSheets
                 ])->all(),
             ),
 
-            $this->textsSheet('q204'),
-            $this->textsSheet('q210'),
         ];
-    }
-
-    private function textsSheet(string $key): FeedbackDashboardSheet
-    {
-        $block = $this->report->texts($key, limit: null);
-
-        return new FeedbackDashboardSheet(
-            $block['title'],
-            [__('home.fr_date'), __('home.fr_office'), __('home.fr_export_text')],
-            $block['items']->map(fn ($i) => [LocalTime::date($i['date']), $i['office'], $i['text']])->all(),
-        );
     }
 
     /** «٣٥٪ (٧ من ٢٠)» — النسبة مع عدّها ومقامها. */

@@ -21,6 +21,7 @@ final class RatingsQuery
         ?User $user = null,
         string $search = '',
         bool $trashed = false,
+        bool $inText = false,
     ): Builder {
         $query = FeedbackRating::query();
 
@@ -29,13 +30,13 @@ final class RatingsQuery
         }
 
         return $filters->apply(FeedbackScope::apply($query, $user))
-            ->when(trim($search) !== '', function ($q) use ($search) {
+            ->when(trim($search) !== '', function ($q) use ($search, $inText) {
                 $term = trim($search);
                 $norm = ArabicText::normalize($term);
-                $q->where(function ($sub) use ($term, $norm) {
+                $q->where(function ($sub) use ($term, $norm, $inText) {
                     $sub->whereRaw(ArabicText::sqlNormalize('name').' LIKE ?', ["%{$norm}%"])
-                        // نص الملاحظة الحر: أغنى ما في البيانات، ومطبَّع عربياً مثل الاسم
-                        ->orWhereRaw(ArabicText::sqlNormalize('notes').' LIKE ?', ["%{$norm}%"])
+                        // نص الملاحظة الحر: يُبحث فيه من «آراء المواطنين» وحدها ($inText) — النصوص الحرة لا تظهر في الشاشات الأخرى
+                        ->when($inText, fn ($s) => $s->orWhereRaw(ArabicText::sqlNormalize('notes').' LIKE ?', ["%{$norm}%"]))
                         ->orWhere('national_id', 'like', "%{$term}%")
                         ->orWhere('phone', 'like', "%{$term}%");
                 });

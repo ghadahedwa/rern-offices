@@ -357,3 +357,134 @@ it('مقرٌّ لا يظهر في «الأعلى» و«الأدنى» معاً �
     expect($offices['top'])->toHaveCount(2)->and($offices['bottom'])->toHaveCount(1)
         ->and($topIds->intersect($bottomIds)->all())->toBe([]);
 });
+
+/* ===================== القائمة والحذف والتصدير والتدقيق (2026-12-09) ===================== */
+
+/** مشرف بـfeedback.view وما يُضاف من صلاحيات، مربوط بمحافظات. */
+function satUserWith(array $abilities, array $governorates): User
+{
+    $user = User::factory()->create();
+    foreach (array_merge(['feedback.view'], $abilities) as $ability) {
+        $user->givePermissionTo(\Spatie\Permission\Models\Permission::findOrCreate($ability, 'web'));
+    }
+    $user->governorates()->sync(collect($governorates)->pluck('id')->all());
+    app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+
+    return $user->fresh();
+}
+
+function satSheet(object $export): array
+{
+    $path = tempnam(sys_get_temp_dir(), 'xlsx');
+    file_put_contents($path, \Maatwebsite\Excel\Facades\Excel::raw($export, \Maatwebsite\Excel\Excel::XLSX));
+    $rows = \PhpOffice\PhpSpreadsheet\IOFactory::createReader('Xlsx')->load($path)->getSheet(0)->toArray();
+    unlink($path);
+
+    return $rows;
+}
+
+it('القائمة تعرض التقييمات بالمقر والهاتف والدرجة، بنطاق المحافظات، وتبحث بالهاتف واسم المقر', function () {
+    $mine = \App\Models\Governorate::factory()->create();
+    $other = \App\Models\Governorate::factory()->create();
+    $officeA = \App\Models\Office::factory()->public()->create(['governorate_id' => $mine->id, 'name' => 'مقر الشرقية']);
+    $officeB = \App\Models\Office::factory()->public()->create(['governorate_id' => $other->id, 'name' => 'مقر خارج النطاق']);
+    FeedbackSatisfaction::factory()->create(['score' => 9, 'office_id' => $officeA->id, 'governorate_id' => $mine->id, 'phone' => '01011112222']);
+    FeedbackSatisfaction::factory()->create(['score' => 2, 'office_id' => $officeB->id, 'governorate_id' => $other->id, 'phone' => '01099998888']);
+
+    $test = Livewire::actingAs(satUserWith([], [$mine]))->test(SatisfactionSummary::class)
+        ->assertSee('مقر الشرقية')->assertSee('01011112222')
+        ->assertDontSee('مقر خارج النطاق')->assertDontSee('01099998888')
+        ->assertViewHas('rows', fn ($rows) => $rows->total() === 1);
+
+    $test->set('search', '01011112222')->assertSee('مقر الشرقية');
+    $test->set('search', 'الشرقيه')->assertSee('مقر الشرقية');   // بحث عربي مطبَّع
+    $test->set('search', '0109999')->assertDontSee('مقر الشرقية');
+});
+
+it('الحذف الجماعي إلى سلة بـfeedback.delete فيخرج من الأرقام، ويُسترجع، وبلا الصلاحية ٤٠٣', function () {
+    $gov = \App\Models\Governorate::factory()->create();
+    $office = \App\Models\Office::factory()->public()->create(['governorate_id' => $gov->id]);
+    satSeedAt($office, [8 => 3]);
+    $ids = FeedbackSatisfaction::pluck('id')->all();
+
+    // بلا feedback.delete
+    Livewire::actingAs(satUserWith([], [$gov]))->test(SatisfactionSummary::class)
+        ->set('selected', [(string) $ids[0]])->call('deleteSelected')->assertForbidden();
+    expect(FeedbackSatisfaction::count())->toBe(3);
+
+    $component = Livewire::actingAs(satUserWith(['feedback.delete'], [$gov]))->test(SatisfactionSummary::class)
+        ->set('selected', [(string) $ids[0], (string) $ids[1]])->call('deleteSelected');
+
+    expect(FeedbackSatisfaction::count())->toBe(1)                                   // الملخص يتجاهل المحذوف
+        ->and(FeedbackSatisfaction::onlyTrashed()->count())->toBe(2)
+        ->and((new SatisfactionReport(user: satAdmin()))->all()['n'])->toBe(1);
+
+    $component->set('showTrashed', true)->assertViewHas('rows', fn ($rows) => $rows->total() === 2)
+        ->set('selected', [(string) $ids[0]])->call('restoreSelected');
+    expect(FeedbackSatisfaction::count())->toBe(2);
+});
+
+it('معرّف مدسوس من محافظة أخرى لا يُحذف', function () {
+    $mine = \App\Models\Governorate::factory()->create();
+    $other = \App\Models\Governorate::factory()->create();
+    satSeedAt(\App\Models\Office::factory()->public()->create(['governorate_id' => $mine->id]), [8 => 1]);
+    satSeedAt(\App\Models\Office::factory()->public()->create(['governorate_id' => $other->id]), [8 => 1]);
+    $theirs = FeedbackSatisfaction::where('governorate_id', $other->id)->value('id');
+
+    Livewire::actingAs(satUserWith(['feedback.delete'], [$mine]))->test(SatisfactionSummary::class)
+        ->set('selected', [(string) $theirs])->call('deleteSelected');
+
+    expect(FeedbackSatisfaction::count())->toBe(2);
+});
+
+it('ملف Excel: صف لكل تقييم بالمحافظة والمقر والدرجة، والهاتف بخانة التصدير وحدها', function () {
+    $gov = \App\Models\Governorate::factory()->create(['name' => 'البحيرة']);
+    $office = \App\Models\Office::factory()->public()->create(['governorate_id' => $gov->id, 'name' => 'مقر دمنهور']);
+    FeedbackSatisfaction::factory()->create(['score' => 7, 'office_id' => $office->id, 'governorate_id' => $gov->id, 'phone' => '01055556666']);
+
+    $component = Livewire::actingAs(satUserWith(['feedback.export'], [$gov]))->test(SatisfactionSummary::class);
+
+    $closed = collect(satSheet($component->instance()->excelExport()))->flatten()->implode('|');
+    expect($closed)->toContain('البحيرة')->toContain('مقر دمنهور')->toContain('7')->not->toContain('01055556666');
+
+    $component->set('exportPersonal', true);
+    $open = collect(satSheet($component->instance()->excelExport()))->flatten()->implode('|');
+    expect($open)->toContain('01055556666');
+});
+
+it('تقرير PDF بـfeedback.export وfeedback.view معاً، بنطاق المحافظات', function () {
+    $gov = \App\Models\Governorate::factory()->create(['name' => 'الغربية']);
+    satSeedAt(\App\Models\Office::factory()->public()->create(['governorate_id' => $gov->id, 'name' => 'مقر طنطا']), [9 => 31]);
+
+    $this->actingAs(satUserWith([], [$gov]))->get(route('feedback-results.satisfaction.pdf'))->assertForbidden();   // بلا تصدير
+
+    $response = $this->actingAs(satUserWith(['feedback.export'], [$gov]))->get(route('feedback-results.satisfaction.pdf'));
+    $response->assertOk();
+    expect(substr($response->getContent(), 0, 4))->toBe('%PDF');
+});
+
+it('الإرسال يحفظ الـIP والمتصفح، وتظهر تقييمات مدى الرضا في مؤشرات التدقيق عند تجاوز الحدّ', function () {
+    config(['feedback.ip_cluster_alert' => 3, 'feedback.ip_max_per_day_per_office' => 100, 'feedback.ip_max_per_minute' => 100]);
+    $office = \App\Models\Office::factory()->public()->create();
+
+    foreach (['a', 'b', 'c'] as $i => $c) {
+        satForm($office, str_repeat($c, 32), '0101234567'.$i)->set('score', 6)->call('submit')->assertSet('submitted', true);
+    }
+
+    expect(FeedbackSatisfaction::first()->ip_address)->toBe('127.0.0.1');
+
+    $clusters = (new \App\Support\FeedbackResults\DashboardReport(new \App\Support\FeedbackResults\FeedbackFilterSet, satAdmin()))->ipClusters();
+    expect($clusters->pluck('type')->all())->toContain('satisfaction')
+        ->and($clusters->firstWhere('type', 'satisfaction')['total'])->toBe(3)
+        ->and($clusters->firstWhere('type', 'satisfaction')['devices'])->toBe(3);
+});
+
+it('نسبة مجهول الرسائل في اللوحة تدخل الأنواع المفتوحة', function () {
+    $office = \App\Models\Office::factory()->public()->create();
+    \App\Models\FeedbackMessage::factory()->count(2)->create(['type' => 'thanks', 'office_id' => $office->id]);
+    \App\Models\FeedbackMessage::factory()->create(['type' => 'behavior', 'office_id' => $office->id, 'national_id' => null, 'phone' => null, 'name' => null]);
+
+    $share = (new \App\Support\FeedbackResults\DashboardReport(new \App\Support\FeedbackResults\FeedbackFilterSet, satAdmin()))->identityShare();
+
+    expect($share['messages'])->toBe(['total' => 3, 'anonymous' => 1, 'percent' => 33.3]);
+});

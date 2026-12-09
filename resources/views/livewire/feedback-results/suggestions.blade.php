@@ -40,12 +40,11 @@
                     @include('livewire.partials.sortable-th', [
                         'column' => 'created_at', 'label' => __('home.fr_date'), 'thClass' => 'w-[11%] max-sm:hidden',
                     ])
-                    <th class="px-3 py-3 font-medium sm:w-[22%]">{{ __('home.fr_office') }}</th>
-                    <th class="px-3 py-3 font-medium w-[18%] max-sm:hidden">{{ __('home.fr_citizen') }}</th>
+                    <th class="px-3 py-3 font-medium sm:w-[32%]">{{ __('home.fr_office') }}</th>
+                    <th class="px-3 py-3 font-medium w-[26%] max-sm:hidden">{{ __('home.fr_citizen') }}</th>
                     @include('livewire.partials.sortable-th', [
-                        'column' => 'topics_count', 'label' => __('home.fr_topics_count'), 'thClass' => 'w-[10%]',
+                        'column' => 'topics_count', 'label' => __('home.fr_topics_count'), 'thClass' => 'w-[17%]',
                     ])
-                    <th class="px-3 py-3 font-medium w-[25%] hidden xl:table-cell">{{ __('home.fr_other_suggestion') }}</th>
                     <th class="px-3 py-3 font-medium w-[6%]">{{ __('home.fr_details') }}</th>
                 </tr>
             </thead>
@@ -78,11 +77,6 @@
                             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold
                                 {{ $suggestion->topics_count > 0 ? 'bg-[#c9a847]/15 text-[#b8962e] dark:text-[#c9a847]' : 'bg-zinc-100 dark:bg-zinc-700 text-zinc-400' }}">
                                 {{ $suggestion->topics_count }}
-                            </span>
-                        </td>
-                        <td class="px-3 py-3 text-zinc-600 dark:text-zinc-300 hidden xl:table-cell">
-                            <span class="block truncate" title="{{ $suggestion->other_suggestion }}">
-                                {{ $suggestion->other_suggestion ?: '—' }}
                             </span>
                         </td>
                         <td class="px-3 py-3">
@@ -128,16 +122,7 @@
                                     <p class="text-sm text-zinc-400 mb-4">{{ __('home.fr_no_topics') }}</p>
                                 @endforelse
 
-                                <div class="flex items-center gap-3 mb-3">
-                                    <div class="w-1 h-5 bg-[#c9a847] rounded-full"></div>
-                                    <h3 class="text-sm font-semibold text-zinc-600 dark:text-zinc-400 uppercase tracking-wide">
-                                        {{ __('home.fr_other_suggestion') }}
-                                    </h3>
-                                </div>
-                                <p class="text-sm text-zinc-700 dark:text-zinc-200 whitespace-pre-line">
-                                    {{ $suggestion->other_suggestion ?: '—' }}
-                                </p>
-
+                                {{-- الاقتراح الحر يُقرأ من «آراء المواطنين» وحدها --}}
                                 <p class="mt-4 text-xs text-zinc-400">
                                     {{ __('home.fr_ip') }}: {{ $suggestion->ip_address ?? '—' }}
                                 </p>
