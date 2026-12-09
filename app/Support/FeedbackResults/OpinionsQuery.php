@@ -2,6 +2,7 @@
 
 namespace App\Support\FeedbackResults;
 
+use App\Models\FeedbackMessage;
 use App\Models\FeedbackSuggestion;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -10,23 +11,54 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * تقرير «آراء المواطنين»: التقييمات والمقترحات في جدول واحد — بيانات المواطن
- * والمقر والمحافظة والرأي المكتوب (ملاحظة التقييم · «اكتب اقتراحك»).
+ * «آراء المواطنين» — كل نصٍّ حر في تاب بمصدره (طلب العميل 2026-12-09):
+ * التقييمات · المقترحات · الخدمات الإلكترونية (المشاكل المكتوبة + أسباب عدم الاستخدام) ·
+ * الإشادة · أصحاب الهمم · أفكار التطوير · المشكلات · السلوك غير اللائق.
  *
- * ⚠️ كل نصف يُبنى من كلاس استعلام شاشته (RatingsQuery / SuggestionsQuery) لا من جديد:
- *    النطاق والفلاتر والبحث والسلة هناك، فلا يخرج التقرير بصفوف تخالف الشاشتين.
+ * ⚠️ كل تاب يُبنى من كلاس استعلام شاشته الأصلية (RatingsQuery / SuggestionsQuery /
+ *    DigitalRatingsQuery / MessagesQuery) لا من جديد: النطاق والفلاتر والبحث والسلة هناك،
+ *    فلا تخرج الصفحة بصفوف تخالف الشاشات الأصلية.
  *
- * الاتحاد يُلفّ في استعلام خارجي يضمّ أسماء المقر والمحافظة — الضمّ داخل كل نصف
- * كان سيجعل أعمدة الفلاتر غير المؤهَّلة (name · created_at · office_id) ملتبسة.
+ * الأعمدة موحَّدة بين المصادر (kind · id · created_at · governorate_id · office_id · name ·
+ * national_id · phone · overall_rating · opinion · employee_name)، وتُلفّ في استعلامٍ خارجي
+ * يضمّ أسماء المقر والمحافظة — الضمّ داخل كل مصدر كان سيجعل أعمدة الفلاتر ملتبسة.
  */
 final class OpinionsQuery
 {
-    public const TYPES = ['rating', 'suggestion'];
+    /** التابات بترتيبها — المصدر الواحد في FeedbackAccess. */
+    public const TABS = FeedbackAccess::OPINION_TABS;
 
-    /** النوع من الرابط بقائمة بيضاء — القيمة المجهولة = الكل. */
-    public static function type(string $type): string
+    /**
+     * التاب المعروض: من الرابط بقائمة بيضاء **ومما يفتحه المستخدم** — القيمة المجهولة أو التي
+     * لا يملك صلاحيتها تسقط إلى أول تابٍ له (لا تُفرغ الشاشة ولا تفتح بلاغاً حسّاساً برابط).
+     * يرجع '' لمن لا يفتح تابات أصلاً.
+     */
+    public static function type(string $type, ?User $user): string
     {
-        return in_array($type, self::TYPES, true) ? $type : '';
+        $allowed = FeedbackAccess::viewableOpinionTabs($user);
+
+        return in_array($type, $allowed, true) ? $type : ($allowed[0] ?? '');
+    }
+
+    /** اسم التاب كما يظهر للمستخدم. */
+    public static function tabLabel(string $tab): string
+    {
+        return match ($tab) {
+            'rating'     => __('home.fr_ratings'),
+            'suggestion' => __('home.fr_suggestions'),
+            'digital'    => __('home.fr_type_digital'),
+            default      => __('home.fr_msg_'.$tab),
+        };
+    }
+
+    /** أعمدة كل مصدر بالترتيب نفسه — الاتحاد يطابق الأعمدة بالموضع. */
+    private static function columns(string $kind, string $overall, string $opinion, string $employee): array
+    {
+        return [
+            DB::raw("'{$kind}' as kind"), 'id', 'created_at', 'governorate_id', 'office_id',
+            'name', 'national_id', 'phone', DB::raw("{$overall} as overall_rating"),
+            DB::raw("{$opinion} as opinion"), DB::raw("{$employee} as employee_name"),
+        ];
     }
 
     public static function build(
@@ -36,21 +68,40 @@ final class OpinionsQuery
         string $type = '',
         string $dir = 'desc',
     ): Builder {
-        $type  = self::type($type);
+        $tab   = self::type($type, $user);
         $parts = [];
 
-        if ($type !== 'suggestion') {
-            $parts[] = RatingsQuery::build($filters, $user, $search)->toBase()->select([
-                DB::raw("'rating' as kind"), 'id', 'created_at', 'governorate_id', 'office_id',
-                'name', 'national_id', 'phone', 'overall_rating', DB::raw('notes as opinion'),
-            ]);
-        }
+        switch ($tab) {
+            case 'rating':
+                $parts[] = RatingsQuery::build($filters, $user, $search)->toBase()
+                    ->select(self::columns('rating', 'overall_rating', 'notes', 'NULL'));
+                break;
 
-        if ($type !== 'rating') {
-            $parts[] = SuggestionsQuery::build($filters, $user, $search)->toBase()->select([
-                DB::raw("'suggestion' as kind"), 'id', 'created_at', 'governorate_id', 'office_id',
-                'name', 'national_id', 'phone', DB::raw('NULL as overall_rating'), DB::raw('other_suggestion as opinion'),
-            ]);
+            case 'suggestion':
+                $parts[] = SuggestionsQuery::build($filters, $user, $search)->toBase()
+                    ->select(self::columns('suggestion', 'NULL', 'other_suggestion', 'NULL'));
+                break;
+
+            case 'digital':
+                // نصّان حرّان اختياريان: يُعرض مَن كتب نصاً وحده (أغلب الآراء بلا نص فتغرق الصفحة)
+                foreach (['digital_problem' => 'q204', 'digital_reason' => 'q210'] as $kind => $column) {
+                    $parts[] = DigitalRatingsQuery::build($filters, $user, $search)->toBase()
+                        ->whereNotNull($column)->where($column, '!=', '')
+                        ->select(self::columns($kind, 'NULL', $column, 'NULL'));
+                }
+                break;
+
+            case '':
+                // لا يفتح تابات — استعلام فارغ (يُرجع صفراً)
+                $parts[] = RatingsQuery::build($filters, $user, $search)->toBase()->whereRaw('1 = 0')
+                    ->select(self::columns('rating', 'overall_rating', 'notes', 'NULL'));
+                break;
+
+            default:   // رسائل: thanks · needs · idea · problem · behavior
+                // أفكار التطوير بلا محافظة فلا نطاق محافظات عليها — يراها كلها مَن يفتح تابها (FeedbackAccess)
+                $parts[] = MessagesQuery::build($tab, MessagesQuery::filtersFor($tab, $filters), $user, $search, scoped: (bool) FeedbackMessage::config($tab)['office'])
+                    ->toBase()
+                    ->select(self::columns($tab, 'NULL', 'body', 'employee_name'));
         }
 
         $union = array_shift($parts);
@@ -85,6 +136,20 @@ final class OpinionsQuery
         return FeedbackSuggestion::withTrashed()->with('topics:id,name')->whereKey($ids)->get()
             ->mapWithKeys(fn ($s) => [$s->id => $s->topics->pluck('name')->implode('، ')])
             ->all();
+    }
+
+    /** نوع الصفّ كما يُكتب في العمود (الإشادة · مشكلة مكتوبة · …). */
+    public static function kindLabel(string $kind): string
+    {
+        return __('home.fr_type_'.$kind);
+    }
+
+    /** الرأي المكتوب ومعه اسم الموظف حين يكون (الإشادة) — للتصدير والطباعة. */
+    public static function opinionWithEmployee(object $row): ?string
+    {
+        $employee = filled($row->employee_name ?? null) ? __('home.fr_msg_employee').': '.$row->employee_name : null;
+
+        return collect([$employee, $row->opinion])->filter(fn ($v) => filled($v))->implode("\n") ?: null;
     }
 
     /**

@@ -48,7 +48,7 @@ class FeedbackOpinionsExport implements FromArray, ShouldAutoSize, WithEvents, W
         return $this->rows->map(fn ($row) => array_merge(
             [
                 LocalTime::date($row->created_at),
-                __('home.fr_type_'.$row->kind),
+                OpinionsQuery::kindLabel($row->kind),
                 $row->governorate_name ?? '—',
                 $row->office_name ?? __('home.fr_deleted_office'),
                 __('home.fr_identity_'.(OpinionsQuery::isAnonymous($row) ? 'anonymous' : 'identified')),
@@ -57,7 +57,7 @@ class FeedbackOpinionsExport implements FromArray, ShouldAutoSize, WithEvents, W
             [
                 $row->overall_rating !== null ? (int) $row->overall_rating : null,
                 $row->kind === 'suggestion' ? ($topics[$row->id] ?? null) : null,
-                $row->opinion,
+                OpinionsQuery::opinionWithEmployee($row),
             ],
         ))->all();
     }

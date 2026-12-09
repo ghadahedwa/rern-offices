@@ -341,3 +341,48 @@ it('لا يفتح سلة المحذوفات لمن ليس له feedback.delete �
     expect($component->instance()->viewingTrash())->toBeFalse()
         ->and($component->viewData('ratings')->total())->toBe(0);
 });
+
+/* ===================== «آراء المواطنين» بصلاحيتها وحدها (2026-12-09) ===================== */
+
+it('صلاحية feedback.opinions تفتح شاشة الآراء وحدها وتحجب باقي شاشات النتائج', function () {
+    $user = scopedUser([FeedbackAccess::OPINIONS], [Governorate::factory()->create()]);
+
+    $this->actingAs($user)->get(route('feedback-results.opinions'))->assertOk();
+
+    foreach (['dashboard', 'ratings', 'suggestions', 'digital', 'digital-summary', 'rejected'] as $screen) {
+        $this->actingAs($user)->get(route('feedback-results.'.$screen))->assertForbidden();
+    }
+});
+
+it('صاحبها يدخل الفرع ويهبط على شاشة الآراء، وقائمته فيها بند الآراء وحده', function () {
+    $user = scopedUser([FeedbackAccess::OPINIONS], [Governorate::factory()->create()]);
+
+    expect(Branch::canAccess('feedback', $user))->toBeTrue()
+        ->and(PermissionGroups::needsGovernorates([FeedbackAccess::OPINIONS]))->toBeTrue()
+        ->and(Branch::landingUrlFor($user))->toBe(route('feedback-results.opinions'));
+
+    $html = $this->actingAs($user)->get(route('feedback-results.opinions'))->getContent();
+    // href بعلامتَي الاقتباس: رابط اللوحة (/feedback-results) بادئةٌ لروابط الشاشات الأخرى
+    expect($html)->toContain('href="'.route('feedback-results.opinions').'"')
+        ->and($html)->not->toContain('href="'.route('feedback-results.dashboard').'"')
+        ->and($html)->not->toContain('href="'.route('feedback-results.ratings').'"');
+});
+
+it('صاحب feedback.view وحده يبقى يفتح شاشة الآراء، ومن لا صلاحية له لا', function () {
+    $this->actingAs(scopedUser([FeedbackAccess::VIEW], [Governorate::factory()->create()]))
+        ->get(route('feedback-results.opinions'))->assertOk();
+
+    $this->actingAs(User::factory()->create())->get(route('feedback-results.opinions'))->assertForbidden();
+});
+
+it('صاحب feedback.opinions يرى آراء محافظاته وحدها', function () {
+    $mine = Governorate::factory()->create();
+    $other = Governorate::factory()->create();
+    ratingIn($mine)->update(['notes' => 'ملاحظة داخل نطاقي']);
+    ratingIn($other)->update(['notes' => 'ملاحظة خارج نطاقي']);
+
+    $this->actingAs(scopedUser([FeedbackAccess::OPINIONS], [$mine]));
+
+    Livewire::test(\App\Livewire\FeedbackResults\Opinions::class)
+        ->assertSee('ملاحظة داخل نطاقي')->assertDontSee('ملاحظة خارج نطاقي');
+});

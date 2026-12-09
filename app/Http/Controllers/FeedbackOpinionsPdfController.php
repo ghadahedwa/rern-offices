@@ -20,7 +20,7 @@ class FeedbackOpinionsPdfController extends Controller
         $this->guardPdf($request);
 
         $filters = FeedbackFilterSet::fromRequest($request);
-        $type    = OpinionsQuery::type($this->param($request, 'type'));
+        $type    = OpinionsQuery::type($this->param($request, 'type'), $request->user());
 
         $query = OpinionsQuery::build(
             $filters,

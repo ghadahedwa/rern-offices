@@ -208,7 +208,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     //    محروسة داخل الإجراء نفسه لأنها تصل في طلب مستقل عن فتح الشاشة.
     // ⚠️ الـmiddleware مصفاة خشنة (مَن يدخل الفرع أصلاً)، والحارس الفعلي في mount()
     //    لكل شاشة — لأن «المحاولات المرفوضة» تُفتح بـfeedback.rejected وحدها.
-    Route::middleware('role_or_permission:super-admin|feedback.view|feedback.rejected')
+    Route::middleware('role_or_permission:super-admin|feedback.view|feedback.rejected|feedback.opinions')
         ->prefix('feedback-results')
         ->name('feedback-results.')
         ->group(function () {

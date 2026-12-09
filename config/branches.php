@@ -61,9 +61,10 @@ return [
         'label'         => 'home.branch_feedback',
         'icon'          => 'chat-bubble-left-right',
         'default_route' => 'feedback-results.dashboard',
-        // مَن له المرفوضات وحدها يدخل عليها مباشرة — اللوحة تردّه ٤٠٣
+        // مَن له المرفوضات أو «آراء المواطنين» وحدهما يدخل عليهما مباشرة — اللوحة تردّه ٤٠٣
         'entries' => [
             'feedback-results.dashboard' => 'feedback.view',
+            'feedback-results.opinions'  => 'feedback.opinions',
             'feedback-results.rejected'  => 'feedback.rejected',
         ],
         'route_patterns' => [
@@ -76,6 +77,7 @@ return [
             'feedback.export',
             'feedback.delete',
             'feedback.rejected',
+            'feedback.opinions',
         ],
     ],
 

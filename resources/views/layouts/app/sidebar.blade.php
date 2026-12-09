@@ -401,11 +401,16 @@
                         {{ __('home.fr_suggestions') }}
                     </flux:sidebar.item>
 
-                    @if(Route::has('feedback-results.opinions'))
+                    @endcan
+
+                    {{-- «آراء المواطنين»: بصلاحيتها وحدها أو بالعرض العام — خارج @can('feedback.view') --}}
+                    @if(Route::has('feedback-results.opinions') && \App\Support\FeedbackResults\FeedbackAccess::canViewOpinions(auth()->user()))
                     <flux:sidebar.item icon="chat-bubble-left-right" :href="route('feedback-results.opinions')" :current="request()->routeIs('feedback-results.opinions')" wire:navigate>
                         {{ __('home.fr_opinions') }}
                     </flux:sidebar.item>
                     @endif
+
+                    @can('feedback.view')
 
                     <flux:sidebar.item icon="device-phone-mobile" :href="route('feedback-results.digital')" :current="request()->routeIs('feedback-results.digital')" wire:navigate>
                         {{ __('home.fr_digital') }}

@@ -38,6 +38,7 @@ final class MessagesQuery
         ?User $user = null,
         string $search = '',
         bool $trashed = false,
+        bool $scoped = true,
     ): Builder {
         $query = FeedbackMessage::query()->ofType($type);
 
@@ -45,7 +46,9 @@ final class MessagesQuery
             $query->onlyTrashed();
         }
 
-        return $filters->apply(FeedbackScope::apply($query, $user))
+        // $scoped = false لأفكار التطوير في «آراء المواطنين»: بلا مقر ولا محافظة، فنطاق المحافظات
+        // يُسقط كل صفوفها عمّن ليس سوبر أدمن. والفحص (من يرى التاب) في FeedbackAccess قبل الاستدعاء.
+        return $filters->apply($scoped ? FeedbackScope::apply($query, $user) : $query)
             ->when(trim($search) !== '', function ($q) use ($search) {
                 $term = trim($search);
                 $norm = ArabicText::normalize($term);

@@ -2,6 +2,7 @@
 
 use App\Exports\FeedbackOpinionsExport;
 use App\Livewire\FeedbackResults\Opinions;
+use App\Models\FeedbackMessage;
 use App\Models\FeedbackRating;
 use App\Models\FeedbackSuggestion;
 use App\Models\Governorate;
@@ -18,7 +19,7 @@ use Spatie\Permission\PermissionRegistrar;
 
 uses(RefreshDatabase::class);
 
-/** تقرير «آراء المواطنين»: التقييمات والمقترحات معاً بالمواطن والمقر والرأي المكتوب. */
+/** «آراء المواطنين»: كل نصٍّ حر في تاب بمصدره، بالمواطن والمقر والرأي المكتوب. */
 function opinionsUser(array $abilities, array $governorates): User
 {
     $user = User::factory()->create();
@@ -51,20 +52,22 @@ function opinionsSheet(object $export): array
     return $rows;
 }
 
-it('يجمع التقييمات والمقترحات في جدول واحد بالرأي المكتوب والمقر والمحافظة', function () {
+it('كل تاب فيه نصوص مصدره وحده بالرأي المكتوب والمقر والمحافظة', function () {
     $gov    = Governorate::factory()->create(['name' => 'المنوفية']);
     $office = opinionsOffice($gov);
     FeedbackRating::factory()->create(['office_id' => $office->id, 'name' => 'منى سالم', 'notes' => 'الموظف متعاون جداً']);
     FeedbackSuggestion::factory()->create(['office_id' => $office->id, 'name' => 'حسن علي', 'other_suggestion' => 'زيادة عدد الشبابيك']);
 
-    Livewire::actingAs(opinionsAdmin())->test(Opinions::class)
-        ->assertSee('الموظف متعاون جداً')
-        ->assertSee('زيادة عدد الشبابيك')
-        ->assertSee('منى سالم')
-        ->assertSee('حسن علي')
-        ->assertSee($office->name)
-        ->assertSee('المنوفية')
-        ->assertViewHas('rows', fn ($rows) => $rows->total() === 2);
+    $test = Livewire::actingAs(opinionsAdmin())->test(Opinions::class);
+
+    // أول تاب «التقييمات» (لا «الكل»)
+    $test->assertSet('type', '')->assertViewHas('active', 'rating')
+        ->assertSee('الموظف متعاون جداً')->assertSee('منى سالم')->assertSee($office->name)->assertSee('المنوفية')
+        ->assertDontSee('زيادة عدد الشبابيك')
+        ->assertViewHas('rows', fn ($rows) => $rows->total() === 1);
+
+    $test->set('type', 'suggestion')
+        ->assertSee('زيادة عدد الشبابيك')->assertSee('حسن علي')->assertDontSee('الموظف متعاون جداً');
 });
 
 it('يعرض الصفوف بلا نص مكتوب أيضاً، والمقترح بعناوينه المختارة', function () {
@@ -75,13 +78,15 @@ it('يعرض الصفوف بلا نص مكتوب أيضاً، والمقترح �
     $topic      = SuggestionTopic::create(['suggestion_domain_id' => $domain->id, 'key' => 't', 'name' => 'توفير أماكن انتظار', 'order' => 1]);
     $suggestion->topics()->attach($topic->id);
 
-    Livewire::actingAs(opinionsAdmin())->test(Opinions::class)
-        ->assertViewHas('rows', fn ($rows) => $rows->total() === 2)
-        ->assertSee(__('home.fr_no_text'))
-        ->assertSee($topic->name);
+    $test = Livewire::actingAs(opinionsAdmin())->test(Opinions::class);
+
+    $test->assertViewHas('rows', fn ($rows) => $rows->total() === 1)->assertSee(__('home.fr_no_text'));
+
+    $test->set('type', 'suggestion')
+        ->assertViewHas('rows', fn ($rows) => $rows->total() === 1)->assertSee($topic->name);
 });
 
-it('يفلتر بالنوع والفترة', function () {
+it('يفلتر بالتاب والفترة، والتاب المدسوس يسقط إلى أول تاب', function () {
     $office = opinionsOffice();
     $this->travelTo(CarbonImmutable::parse('2026-03-10 10:00'));
     FeedbackRating::factory()->create(['office_id' => $office->id, 'notes' => 'تقييم مارس']);
@@ -97,12 +102,13 @@ it('يفلتر بالنوع والفترة', function () {
     $test->set('type', 'suggestion')
         ->assertSee('اقتراح مايو')->assertDontSee('تقييم مايو');
 
-    $test->set('type', '')->set('from', '2026-05-01')->set('to', '2026-05-31')
-        ->assertSee('تقييم مايو')->assertSee('اقتراح مايو')->assertDontSee('تقييم مارس');
+    $test->set('type', 'rating')->set('from', '2026-05-01')->set('to', '2026-05-31')
+        ->assertSee('تقييم مايو')->assertDontSee('تقييم مارس');
 
-    // نوعٌ مدسوس في الرابط = الكل لا جدولٌ فارغ
+    // تابٌ مدسوس في الرابط = أول تاب لا جدولٌ فارغ
     $test->set('from', '')->set('to', '')->set('type', 'x')
-        ->assertViewHas('rows', fn ($rows) => $rows->total() === 3);
+        ->assertViewHas('active', 'rating')
+        ->assertViewHas('rows', fn ($rows) => $rows->total() === 2);
 });
 
 it('يقصر الآراء على محافظات المستخدم', function () {
@@ -158,7 +164,7 @@ it('يولّد الـPDF بفلاتر الشاشة', function () {
     expect(substr($response->getContent(), 0, 4))->toBe('%PDF');
 });
 
-it('نوعٌ مدسوس في رابط الـPDF يُقرأ «الكل» لا عنواناً بمفتاح لغة مفقود', function () {
+it('تابٌ مدسوس في رابط الـPDF يسقط إلى أول تاب لا عنواناً بمفتاح لغة مفقود', function () {
     FeedbackRating::factory()->create(['office_id' => opinionsOffice()->id, 'notes' => 'رأي']);
 
     $captured = null;
@@ -170,5 +176,91 @@ it('نوعٌ مدسوس في رابط الـPDF يُقرأ «الكل» لا ع�
         ->get(route('feedback-results.opinions.pdf', ['type' => 'xyz']))
         ->assertOk();
 
-    expect($captured)->toBe('');
+    expect($captured)->toBe('rating');
+});
+
+/* ===================== التابات الثمانية (2026-12-09) ===================== */
+
+it('السوبر أدمن وصاحب feedback.opinions يريان التابات الثمانية، وصاحب «عرض النتائج» الأربعة العادية فقط', function () {
+    $gov = Governorate::factory()->create();
+
+    Livewire::actingAs(opinionsAdmin())->test(Opinions::class)
+        ->assertViewHas('tabs', FeedbackAccess::OPINION_TABS);
+
+    Livewire::actingAs(opinionsUser([FeedbackAccess::OPINIONS], [$gov]))->test(Opinions::class)
+        ->assertViewHas('tabs', FeedbackAccess::OPINION_TABS);
+
+    Livewire::actingAs(opinionsUser([FeedbackAccess::VIEW], [$gov]))->test(Opinions::class)
+        ->assertViewHas('tabs', ['rating', 'suggestion', 'digital', 'thanks']);
+});
+
+it('البلاغ الحسّاس لا يُفتح برابط لمن لا يفتح تابه — يسقط إلى أول تاب', function () {
+    $gov = Governorate::factory()->create();
+    $office = opinionsOffice($gov);
+    FeedbackMessage::factory()->create(['type' => 'behavior', 'office_id' => $office->id, 'body' => 'بلاغ سلوك سرّي']);
+
+    Livewire::actingAs(opinionsUser([FeedbackAccess::VIEW], [$gov]))->test(Opinions::class)
+        ->set('type', 'behavior')
+        ->assertViewHas('active', 'rating')->assertDontSee('بلاغ سلوك سرّي');
+
+    Livewire::actingAs(opinionsUser([FeedbackAccess::OPINIONS], [$gov]))->test(Opinions::class)
+        ->set('type', 'behavior')
+        ->assertViewHas('active', 'behavior')->assertSee('بلاغ سلوك سرّي');
+});
+
+it('تاب الرسائل يعرض نصّها واسم الموظف في الإشادة، ويقصرها على محافظات المستخدم', function () {
+    $mine = Governorate::factory()->create();
+    $other = Governorate::factory()->create();
+    FeedbackMessage::factory()->create(['type' => 'thanks', 'office_id' => opinionsOffice($mine)->id, 'body' => 'شكراً للموظفة سارة', 'employee_name' => 'سارة يوسف']);
+    FeedbackMessage::factory()->create(['type' => 'thanks', 'office_id' => opinionsOffice($other)->id, 'body' => 'شكر محافظة أخرى']);
+    // رسالة من نوعٍ آخر لا تظهر في تاب الإشادة
+    FeedbackMessage::factory()->create(['type' => 'problem', 'office_id' => opinionsOffice($mine)->id, 'body' => 'مشكلة في الشباك']);
+
+    Livewire::actingAs(opinionsUser([FeedbackAccess::OPINIONS], [$mine]))->test(Opinions::class)
+        ->set('type', 'thanks')
+        ->assertSee('شكراً للموظفة سارة')->assertSee('سارة يوسف')
+        ->assertDontSee('شكر محافظة أخرى')->assertDontSee('مشكلة في الشباك');
+});
+
+it('أفكار التطوير بلا محافظة يراها صاحب الصلاحية كلها ولو كانت له محافظات', function () {
+    FeedbackMessage::factory()->create(['type' => 'idea', 'office_id' => null, 'governorate_id' => null, 'employee_name' => null, 'body' => 'فكرة للجمهورية']);
+
+    Livewire::actingAs(opinionsUser([FeedbackAccess::OPINIONS], [Governorate::factory()->create()]))->test(Opinions::class)
+        ->set('type', 'idea')->assertSee('فكرة للجمهورية')
+        ->assertViewHas('rows', fn ($rows) => $rows->total() === 1);
+});
+
+it('تاب الخدمات الإلكترونية يعرض النصّين الحرّين لمن كتب نصاً وحده، كلٌّ بنوعه', function () {
+    $office = opinionsOffice();
+    \App\Models\FeedbackDigitalRating::factory()->create(['office_id' => $office->id, 'q204' => 'الموقع بطيء', 'q210' => 'لا أعرف المنصة']);
+    \App\Models\FeedbackDigitalRating::factory()->create(['office_id' => $office->id, 'q204' => null, 'q210' => 'سبب فقط']);
+    \App\Models\FeedbackDigitalRating::factory()->create(['office_id' => $office->id, 'q204' => '', 'q210' => null]);   // بلا نص: لا يظهر
+
+    Livewire::actingAs(opinionsAdmin())->test(Opinions::class)
+        ->set('type', 'digital')
+        ->assertViewHas('rows', fn ($rows) => $rows->total() === 3)
+        ->assertSee('الموقع بطيء')->assertSee('لا أعرف المنصة')->assertSee('سبب فقط')
+        ->assertSee(__('home.fr_type_digital_problem'))->assertSee(__('home.fr_type_digital_reason'));
+});
+
+it('صاحب feedback.opinions وحده يفتح PDF الآراء بتابه، وبلا feedback.export لا', function () {
+    $gov = Governorate::factory()->create();
+    FeedbackMessage::factory()->create(['type' => 'needs', 'office_id' => opinionsOffice($gov)->id, 'body' => 'احتياج في الملف']);
+
+    $this->actingAs(opinionsUser([FeedbackAccess::OPINIONS], [$gov]))
+        ->get(route('feedback-results.opinions.pdf', ['type' => 'needs']))->assertForbidden();
+
+    $response = $this->actingAs(opinionsUser([FeedbackAccess::OPINIONS, FeedbackAccess::EXPORT], [$gov]))
+        ->get(route('feedback-results.opinions.pdf', ['type' => 'needs']));
+    $response->assertOk();
+    expect(substr($response->getContent(), 0, 4))->toBe('%PDF');
+});
+
+it('ملف Excel لتاب الإشادة فيه نص الشكر واسم الموظف', function () {
+    FeedbackMessage::factory()->create(['type' => 'thanks', 'office_id' => opinionsOffice()->id, 'body' => 'شكر في الملف', 'employee_name' => 'منى فتحي']);
+
+    $component = Livewire::actingAs(opinionsAdmin())->test(Opinions::class)->set('type', 'thanks');
+    $cells = collect(opinionsSheet($component->instance()->excelExport()))->flatten()->implode('|');
+
+    expect($cells)->toContain('شكر في الملف')->toContain('منى فتحي')->toContain(__('home.fr_type_thanks'));
 });

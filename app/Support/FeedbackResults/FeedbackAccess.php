@@ -31,12 +31,54 @@ final class FeedbackAccess
      */
     public const REJECTED = 'feedback.rejected';
 
+    /**
+     * شاشة «آراء المواطنين» وحدها — كل النصوص الحرة في تاباتٍ (طلب العميل 2026-12-09).
+     * صلاحية مستقلة عن `VIEW`: صاحبها يرى هذه الشاشة فقط بلا لوحة ولا شاشات النتائج الأخرى،
+     * ومن له `VIEW` يبقى يفتحها كما كان.
+     */
+    public const OPINIONS = 'feedback.opinions';
+
     /** كل صلاحيات الموديول — تقرأها الهجرة الزارعة وconfig/branches.php. */
-    public const ALL = [self::VIEW, self::EXPORT, self::DELETE, self::REJECTED];
+    public const ALL = [self::VIEW, self::EXPORT, self::DELETE, self::REJECTED, self::OPINIONS];
 
     public static function canView(?User $user): bool
     {
         return (bool) $user?->can(self::VIEW);
+    }
+
+    /** شاشة «آراء المواطنين»: بصلاحيتها أو بالعرض العام (لا يفقد صاحب `VIEW` شاشةً كانت له). */
+    public static function canViewOpinions(?User $user): bool
+    {
+        return (bool) ($user?->can(self::OPINIONS) || $user?->can(self::VIEW));
+    }
+
+    /**
+     * تابات «آراء المواطنين» بترتيبها — لكلٍّ مصدر نصٍّ حر. «digital» نصّان: المشاكل المكتوبة
+     * وأسباب عدم الاستخدام. وغير النصوص الاعتيادية الأربعة الأولى، البلاغات الحساسة لا يراها
+     * إلا صاحب `OPINIONS` والسوبر أدمن.
+     */
+    public const OPINION_TABS = ['rating', 'suggestion', 'digital', 'thanks', 'needs', 'idea', 'problem', 'behavior'];
+
+    /** تابات صاحب «عرض النتائج» وحده (كما كانت شاشاته) — الباقي بـ`OPINIONS`. */
+    private const VIEW_TABS = ['rating', 'suggestion', 'digital', 'thanks'];
+
+    public static function canViewOpinionTab(?User $user, string $tab): bool
+    {
+        if ($user === null || ! in_array($tab, self::OPINION_TABS, true)) {
+            return false;
+        }
+
+        if ($user->hasRole('super-admin') || $user->can(self::OPINIONS)) {
+            return true;
+        }
+
+        return $user->can(self::VIEW) && in_array($tab, self::VIEW_TABS, true);
+    }
+
+    /** @return array<int, string> التابات التي يفتحها المستخدم بترتيبها */
+    public static function viewableOpinionTabs(?User $user): array
+    {
+        return array_values(array_filter(self::OPINION_TABS, fn (string $tab) => self::canViewOpinionTab($user, $tab)));
     }
 
     public static function canExport(?User $user): bool

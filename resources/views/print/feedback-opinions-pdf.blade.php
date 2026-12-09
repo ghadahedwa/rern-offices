@@ -7,7 +7,7 @@
 </head>
 <body>
 
-@include('print.includes.feedback-header', ['title' => __('home.fr_opinions').' — '.($type !== '' ? __('home.fr_'.$type.'s') : __('home.fr_all_types'))])
+@include('print.includes.feedback-header', ['title' => __('home.fr_opinions').' — '.\App\Support\FeedbackResults\OpinionsQuery::tabLabel($type)])
 
 @if($total > $maxRows)
     <div class="warn">{{ __('home.fr_export_capped', ['shown' => $maxRows, 'total' => $total]) }}</div>
@@ -31,7 +31,7 @@
             <tr>
                 <td>{{ \App\Support\LocalTime::date($row->created_at) }}</td>
                 <td>
-                    {{ __('home.fr_type_'.$row->kind) }}
+                    {{ \App\Support\FeedbackResults\OpinionsQuery::kindLabel($row->kind) }}
                     @if($row->overall_rating !== null)
                         <div class="muted" style="font-size:7.5pt">{{ (int) $row->overall_rating }}/5</div>
                     @endif
@@ -45,7 +45,7 @@
                     </td>
                 @endif
                 <td class="rt-start" style="font-size:8pt">
-                    {{ filled($row->opinion) ? $row->opinion : '—' }}
+                    {{ \App\Support\FeedbackResults\OpinionsQuery::opinionWithEmployee($row) ?? '—' }}
                     @if($row->kind === 'suggestion' && ($topics[$row->id] ?? '') !== '')
                         <div class="muted" style="font-size:7.5pt">{{ __('home.fr_topics') }}: {{ $topics[$row->id] }}</div>
                     @endif

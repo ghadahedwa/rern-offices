@@ -16,9 +16,9 @@ use Livewire\Component;
 use Livewire\WithPagination;
 
 /**
- * تقرير «آراء المواطنين» — التقييمات والمقترحات معاً بالمواطن والمقر والمحافظة
- * والرأي المكتوب، على فترة يحدّدها المستخدم. قراءة وتصدير فقط: الحذف والسلة
- * في الشاشتين الأصليتين.
+ * «آراء المواطنين» — كل نصٍّ حر في تاب بمصدره (التقييمات · المقترحات · الخدمات الإلكترونية ·
+ * الإشادة · أصحاب الهمم · أفكار التطوير · المشكلات · السلوك غير اللائق)، بالمواطن والمقر والمحافظة
+ * والرأي المكتوب على فترة يحدّدها المستخدم. قراءة وتصدير فقط: الحذف والسلة في الشاشات الأصلية.
  */
 #[Layout('layouts.app')]
 #[Title('آراء المواطنين')]
@@ -29,7 +29,7 @@ class Opinions extends Component
     #[Url(as: 'q', except: '')]
     public string $search = '';
 
-    /** تقييم / اقتراح / الكل — يُفحص بالقائمة البيضاء في OpinionsQuery::type. */
+    /** التاب — يُفحص بالقائمة البيضاء ومما يفتحه المستخدم في OpinionsQuery::type. */
     #[Url(as: 'type', except: '')]
     public string $type = '';
 
@@ -38,7 +38,8 @@ class Opinions extends Component
 
     public function mount(): void
     {
-        abort_unless(FeedbackAccess::canView(Auth::user()), 403);
+        abort_unless(FeedbackAccess::canViewOpinions(Auth::user()), 403);
+        abort_if(FeedbackAccess::viewableOpinionTabs(Auth::user()) === [], 403);
     }
 
     public function updatingSearch(): void
@@ -59,16 +60,27 @@ class Opinions extends Component
 
     public function resetFilters(): void
     {
-        $this->reset('governorate_id', 'office_id', 'from', 'to', 'identity', 'type');
+        $this->reset('governorate_id', 'office_id', 'from', 'to', 'identity');
         $this->afterFilterChange();
     }
 
     public function hasActiveFilters(): bool
     {
-        return OpinionsQuery::type($this->type) !== ''
-            || $this->governorate_id !== '' || $this->office_id !== ''
+        return $this->governorate_id !== '' || $this->office_id !== ''
             || $this->from !== '' || $this->to !== ''
             || $this->filterSet()->identity !== '';
+    }
+
+    /** التاب المعروض فعلاً (بعد الفحص بالقائمة البيضاء وبما يفتحه المستخدم). */
+    public function activeTab(): string
+    {
+        return OpinionsQuery::type($this->type, Auth::user());
+    }
+
+    /** أفكار التطوير بلا مقر ولا محافظة — منسدلتاهما تُخفيان في تابها. */
+    public function showsOfficeFilters(): bool
+    {
+        return $this->activeTab() !== 'idea';
     }
 
     protected function query(): Builder
@@ -80,7 +92,7 @@ class Opinions extends Component
 
     protected function exportBaseName(): string
     {
-        return 'feedback-opinions';
+        return 'feedback-opinions-'.$this->activeTab();
     }
 
     protected function pdfRouteName(): ?string
@@ -106,9 +118,7 @@ class Opinions extends Component
             $params['q'] = $this->search;
         }
 
-        if (($type = OpinionsQuery::type($this->type)) !== '') {
-            $params['type'] = $type;
-        }
+        $params['type'] = $this->activeTab();
 
         if ($this->sortDir === 'asc') {
             $params['dir'] = 'asc';
@@ -132,6 +142,8 @@ class Opinions extends Component
 
         return view('livewire.feedback-results.opinions', [
             'rows'   => $rows,
+            'tabs'   => FeedbackAccess::viewableOpinionTabs(Auth::user()),
+            'active' => $this->activeTab(),
             'topics' => OpinionsQuery::topicsFor($rows->getCollection()),
         ]);
     }

@@ -9,20 +9,23 @@
         <span class="text-sm text-zinc-500 dark:text-zinc-400">{{ $rows->total() }}</span>
     </div>
 
+    {{-- التابات: لكل مصدر نصٍّ حر تاب (ما يفتحه المستخدم منها فقط) --}}
+    <div class="flex flex-wrap gap-1.5" role="tablist">
+        @foreach($tabs as $tab)
+            <button type="button" role="tab" wire:key="op-tab-{{ $tab }}" wire:click="$set('type', '{{ $tab }}')"
+                    class="px-3.5 py-2 rounded-lg border text-sm font-medium transition {{ $active === $tab
+                        ? 'border-[#c9a847] bg-[#c9a847] text-white'
+                        : 'border-zinc-300 dark:border-zinc-600 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-700' }}">
+                {{ \App\Support\FeedbackResults\OpinionsQuery::tabLabel($tab) }}
+            </button>
+        @endforeach
+    </div>
+
     @include('livewire.feedback-results.includes.filters')
 
-    {{-- النوع + البحث + التصدير --}}
+
+    {{-- البحث + التصدير --}}
     <div class="flex flex-wrap items-center gap-3">
-        <div class="inline-flex rounded-lg border border-zinc-300 dark:border-zinc-600 overflow-hidden text-xs">
-            @foreach(['' => __('home.fr_all_types'), 'rating' => __('home.fr_ratings'), 'suggestion' => __('home.fr_suggestions')] as $key => $label)
-                <button type="button" wire:click="$set('type', '{{ $key }}')"
-                        class="px-3 py-2 font-medium transition {{ \App\Support\FeedbackResults\OpinionsQuery::type($type) === $key
-                            ? 'bg-[#c9a847] text-white'
-                            : 'text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-700' }}">
-                    {{ $label }}
-                </button>
-            @endforeach
-        </div>
         <div class="max-w-sm flex-1 min-w-50">
             <input wire:model.live.debounce.300ms="search" type="text"
                    placeholder="{{ __('home.fr_search_placeholder') }}"
@@ -64,7 +67,7 @@
                         <td class="px-3 py-3">
                             <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium whitespace-nowrap
                                 {{ $row->kind === 'rating' ? 'bg-[#c9a847]/15 text-[#b8962e] dark:text-[#c9a847]' : 'bg-sky-100 dark:bg-sky-900/40 text-sky-700 dark:text-sky-300' }}">
-                                {{ __('home.fr_type_'.$row->kind) }}
+                                {{ \App\Support\FeedbackResults\OpinionsQuery::kindLabel($row->kind) }}
                             </span>
                             @if($row->overall_rating !== null)
                                 <span class="block mt-1 text-xs text-zinc-500 dark:text-zinc-400 whitespace-nowrap">★ {{ (int) $row->overall_rating }}/5</span>
