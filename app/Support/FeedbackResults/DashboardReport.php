@@ -41,6 +41,11 @@ final class DashboardReport
         return max(1, (int) config('feedback.min_ratings_for_ranking', 5));
     }
 
+    /**
+     * ⚠️ «التقييم العام» خرج من فورم تقييم الخدمة (2026-12-09 — صار كارتاً مستقلاً)، فالتقييمات
+     * الجديدة بلا `overall_rating`. المتوسطات والترتيب والاتجاه أدناه تأخذ `overall_rating` حيث وُجد
+     * (فلا يتغيّر رقمٌ قديم) وإلا **متوسط المحاور الخمسة الإلزامية** — وإلا ظهر كل مقرٍّ جديد بصفر.
+     */
     public function ratingsQuery(): Builder
     {
         return RatingsQuery::build($this->filters, $this->user);
@@ -78,7 +83,7 @@ final class DashboardReport
     public function kpis(): array
     {
         $agg = $this->ratingsQuery()
-            ->selectRaw('COUNT(*) as total, AVG(overall_rating) as avg_overall, COUNT(DISTINCT office_id) as offices')
+            ->selectRaw('COUNT(*) as total, AVG(COALESCE(overall_rating, (rating_speed + rating_staff + rating_queue + rating_cleanliness + rating_clarity) / 5.0)) as avg_overall, COUNT(DISTINCT office_id) as offices')
             ->first();
 
         return [
@@ -148,7 +153,7 @@ final class DashboardReport
     {
         $rows = $this->ratingsQuery()
             ->whereNotNull('office_id')
-            ->selectRaw('office_id, COUNT(*) as total, AVG(overall_rating) as avg_overall')
+            ->selectRaw('office_id, COUNT(*) as total, AVG(COALESCE(overall_rating, (rating_speed + rating_staff + rating_queue + rating_cleanliness + rating_clarity) / 5.0)) as avg_overall')
             ->groupBy('office_id')
             ->get();
 
@@ -180,7 +185,7 @@ final class DashboardReport
     {
         $rows = $this->ratingsQuery()
             ->whereNotNull('office_id')
-            ->selectRaw('office_id, COUNT(*) as total, AVG(overall_rating) as avg_overall')
+            ->selectRaw('office_id, COUNT(*) as total, AVG(COALESCE(overall_rating, (rating_speed + rating_staff + rating_queue + rating_cleanliness + rating_clarity) / 5.0)) as avg_overall')
             ->groupBy('office_id')
             ->get();
 
@@ -202,7 +207,7 @@ final class DashboardReport
     {
         $rows = $this->ratingsQuery()
             ->whereNotNull('governorate_id')
-            ->selectRaw('governorate_id, COUNT(*) as total, AVG(overall_rating) as avg_overall')
+            ->selectRaw('governorate_id, COUNT(*) as total, AVG(COALESCE(overall_rating, (rating_speed + rating_staff + rating_queue + rating_cleanliness + rating_clarity) / 5.0)) as avg_overall')
             ->groupBy('governorate_id')
             ->get();
 
@@ -230,7 +235,7 @@ final class DashboardReport
             $query->where('created_at', '>=', now()->subMonths(11)->startOfMonth());
         }
 
-        $rows = $query->selectRaw(self::monthExpression().' as ym, COUNT(*) as total, AVG(overall_rating) as avg_overall')
+        $rows = $query->selectRaw(self::monthExpression().' as ym, COUNT(*) as total, AVG(COALESCE(overall_rating, (rating_speed + rating_staff + rating_queue + rating_cleanliness + rating_clarity) / 5.0)) as avg_overall')
             ->groupBy('ym')->orderBy('ym')->get();
 
         return $rows->map(fn ($r) => [
