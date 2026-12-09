@@ -386,62 +386,88 @@
                     @endif {{-- /branch: finance --}}
 
                     @if($currentBranch === 'feedback')
-                    {{-- الشاشات الثلاث بـfeedback.view، والمرفوضات بصلاحيتها المستقلة —
-                         رابط يؤدي إلى ٤٠٣ أسوأ من غيابه --}}
-                    @can('feedback.view')
-                    <flux:sidebar.item icon="squares-2x2" :href="route('feedback-results.dashboard')" :current="request()->routeIs('feedback-results.dashboard')" wire:navigate>
-                        {{ __('home.fr_dashboard') }}
-                    </flux:sidebar.item>
+                    {{-- خمس مجموعات قابلة للطيّ (طلب المستخدمة 2026-12-09): الأرقام والتحليل · النصوص الحرة ·
+                         الشاشات التفصيلية · البلاغات والرسائل · المراجعة. المجموعة التي لا بند ظاهراً للمستخدم فيها لا تظهر،
+                         وتُفتح كلها افتراضياً إلا «المراجعة» (أمنية نادرة الاستعمال) — وأي مجموعة فيها الصفحة الحالية تُفتح.
+                         ⚠️ كل بند يبقى بحارس صلاحيته كما كان: رابط يؤدي إلى ٤٠٣ أسوأ من غيابه. --}}
+                    @php
+                        $fbUser    = auth()->user();
+                        $fbView    = $fbUser?->can('feedback.view');
+                        $fbOpinions = Route::has('feedback-results.opinions') && \App\Support\FeedbackResults\FeedbackAccess::canViewOpinions($fbUser);
+                        $fbSatis   = Route::has('feedback-results.satisfaction') && $fbView;
+                        $fbMsgTypes = Route::has('feedback-results.messages')
+                            ? \App\Support\FeedbackResults\FeedbackAccess::viewableMessageTypes($fbUser) : [];
+                        $fbRejected = $fbUser?->can('feedback.rejected');
 
-                    <flux:sidebar.item icon="star" :href="route('feedback-results.ratings')" :current="request()->routeIs('feedback-results.ratings')" wire:navigate>
-                        {{ __('home.fr_ratings') }}
-                    </flux:sidebar.item>
+                    @endphp
 
-                    <flux:sidebar.item icon="light-bulb" :href="route('feedback-results.suggestions')" :current="request()->routeIs('feedback-results.suggestions')" wire:navigate>
-                        {{ __('home.fr_suggestions') }}
-                    </flux:sidebar.item>
+                    {{-- ١) الأرقام والتحليل --}}
+                    @if($fbView || $fbSatis)
+                    <flux:sidebar.group expandable :expanded="true" :heading="__('home.fr_grp_numbers')">
+                        @if($fbView)
+                        <flux:sidebar.item icon="squares-2x2" :href="route('feedback-results.dashboard')" :current="request()->routeIs('feedback-results.dashboard')" wire:navigate>
+                            {{ __('home.fr_menu_dashboard') }}
+                        </flux:sidebar.item>
 
-                    @endcan
+                        <flux:sidebar.item icon="chart-bar" :href="route('feedback-results.digital-summary')" :current="request()->routeIs('feedback-results.digital-summary')" wire:navigate>
+                            {{ __('home.fr_menu_dg_summary') }}
+                        </flux:sidebar.item>
+                        @endif
 
-                    {{-- «آراء المواطنين»: بصلاحيتها وحدها أو بالعرض العام — خارج @can('feedback.view') --}}
-                    @if(Route::has('feedback-results.opinions') && \App\Support\FeedbackResults\FeedbackAccess::canViewOpinions(auth()->user()))
-                    <flux:sidebar.item icon="chat-bubble-left-right" :href="route('feedback-results.opinions')" :current="request()->routeIs('feedback-results.opinions')" wire:navigate>
-                        {{ __('home.fr_opinions') }}
-                    </flux:sidebar.item>
+                        {{-- مدى رضا المواطن — بالعرض العام ونطاق المحافظات (الكارت بمحافظة ومقر) --}}
+                        @if($fbSatis)
+                        <flux:sidebar.item icon="face-smile" :href="route('feedback-results.satisfaction')" :current="request()->routeIs('feedback-results.satisfaction')" wire:navigate>
+                            {{ __('home.fr_menu_satisfaction') }}
+                        </flux:sidebar.item>
+                        @endif
+                    </flux:sidebar.group>
                     @endif
 
-                    @can('feedback.view')
-
-                    <flux:sidebar.item icon="device-phone-mobile" :href="route('feedback-results.digital')" :current="request()->routeIs('feedback-results.digital')" wire:navigate>
-                        {{ __('home.fr_digital') }}
-                    </flux:sidebar.item>
-
-                    <flux:sidebar.item icon="chart-bar" :href="route('feedback-results.digital-summary')" :current="request()->routeIs('feedback-results.digital-summary')" wire:navigate>
-                        {{ __('home.fr_dg_summary') }}
-                    </flux:sidebar.item>
-                    @endcan
-
-                    {{-- مدى رضا المواطن — للسوبر أدمن وحده (الكارت بلا مقر فلا نطاق يقصره) --}}
-                    @if(Route::has('feedback-results.satisfaction') && auth()->user()?->hasRole('super-admin'))
-                    <flux:sidebar.item icon="face-smile" :href="route('feedback-results.satisfaction')" :current="request()->routeIs('feedback-results.satisfaction')" wire:navigate>
-                        {{ __('home.fr_satisfaction') }}
-                    </flux:sidebar.item>
+                    {{-- ٢) النصوص الحرة: «آراء المواطنين» بصلاحيتها وحدها أو بالعرض العام --}}
+                    @if($fbOpinions)
+                    <flux:sidebar.group expandable :expanded="true" :heading="__('home.fr_grp_texts')">
+                        <flux:sidebar.item icon="chat-bubble-left-right" :href="route('feedback-results.opinions')" :current="request()->routeIs('feedback-results.opinions')" wire:navigate>
+                            {{ __('home.fr_opinions') }}
+                        </flux:sidebar.item>
+                    </flux:sidebar.group>
                     @endif
 
-                    {{-- رسائل المواطنين — لكل نوعٍ صلاحيته (الشكر بالعرض، والبلاغات للسوبر أدمن وحده) --}}
-                    @if(Route::has('feedback-results.messages'))
-                    @foreach(\App\Support\FeedbackResults\FeedbackAccess::viewableMessageTypes(auth()->user()) as $msgType)
-                    <flux:sidebar.item :icon="\App\Models\FeedbackMessage::config($msgType)['icon']" :href="route('feedback-results.messages', $msgType)" :current="request()->routeIs('feedback-results.messages') && request()->route('messageType') === $msgType" wire:navigate>
-                        {{ __('home.fr_msg_'.$msgType) }}
-                    </flux:sidebar.item>
-                    @endforeach
+                    {{-- ٣) الشاشات التفصيلية (بالعرض العام) --}}
+                    @if($fbView)
+                    <flux:sidebar.group expandable :expanded="true" :heading="__('home.fr_grp_screens')">
+                        <flux:sidebar.item icon="star" :href="route('feedback-results.ratings')" :current="request()->routeIs('feedback-results.ratings')" wire:navigate>
+                            {{ __('home.fr_ratings') }}
+                        </flux:sidebar.item>
+
+                        <flux:sidebar.item icon="light-bulb" :href="route('feedback-results.suggestions')" :current="request()->routeIs('feedback-results.suggestions')" wire:navigate>
+                            {{ __('home.fr_suggestions') }}
+                        </flux:sidebar.item>
+
+                        <flux:sidebar.item icon="device-phone-mobile" :href="route('feedback-results.digital')" :current="request()->routeIs('feedback-results.digital')" wire:navigate>
+                            {{ __('home.fr_menu_digital') }}
+                        </flux:sidebar.item>
+                    </flux:sidebar.group>
                     @endif
 
-                    @can('feedback.rejected')
-                    <flux:sidebar.item icon="shield-exclamation" :href="route('feedback-results.rejected')" :current="request()->routeIs('feedback-results.rejected')" wire:navigate>
-                        {{ __('home.fr_rejected') }}
-                    </flux:sidebar.item>
-                    @endcan
+                    {{-- ٤) البلاغات والرسائل — لكل نوعٍ صلاحيته (الشكر بالعرض، والبلاغات للسوبر أدمن وحده) --}}
+                    @if($fbMsgTypes !== [])
+                    <flux:sidebar.group expandable :expanded="true" :heading="__('home.fr_grp_messages')">
+                        @foreach($fbMsgTypes as $msgType)
+                        <flux:sidebar.item :icon="\App\Models\FeedbackMessage::config($msgType)['icon']" :href="route('feedback-results.messages', $msgType)" :current="request()->routeIs('feedback-results.messages') && request()->route('messageType') === $msgType" wire:navigate>
+                            {{ __('home.fr_menu_msg_'.$msgType) }}
+                        </flux:sidebar.item>
+                        @endforeach
+                    </flux:sidebar.group>
+                    @endif
+
+                    {{-- ٥) المراجعة (أمنية) — مطوية افتراضياً، وتُفتح إن كانت الصفحة الحالية فيها --}}
+                    @if($fbRejected)
+                    <flux:sidebar.group expandable :expanded="request()->routeIs('feedback-results.rejected')" :heading="__('home.fr_grp_review')">
+                        <flux:sidebar.item icon="shield-exclamation" :href="route('feedback-results.rejected')" :current="request()->routeIs('feedback-results.rejected')" wire:navigate>
+                            {{ __('home.fr_rejected') }}
+                        </flux:sidebar.item>
+                    </flux:sidebar.group>
+                    @endif
                     @endif {{-- /branch: feedback --}}
 
                     @if($currentBranch === 'system')

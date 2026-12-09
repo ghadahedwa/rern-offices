@@ -13,25 +13,8 @@
         <h1 class="text-2xl font-semibold text-zinc-800 dark:text-zinc-100">{{ __('home.fr_sat_title') }}</h1>
     </div>
 
-    {{-- الفترة --}}
-    <div class="{{ $card }}">
-        <div class="flex flex-wrap items-end gap-4">
-            <div>
-                <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">{{ __('home.fr_sat_from') }}</label>
-                <input type="date" wire:model.live="dateFrom" class="{{ $inp }}">
-            </div>
-            <div>
-                <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">{{ __('home.fr_sat_to') }}</label>
-                <input type="date" wire:model.live="dateTo" class="{{ $inp }}">
-            </div>
-            <div class="flex flex-wrap gap-2">
-                <button type="button" wire:click="period('month')" class="{{ $chip }}">{{ __('home.fr_sat_p_month') }}</button>
-                <button type="button" wire:click="period('quarter')" class="{{ $chip }}">{{ __('home.fr_sat_p_quarter') }}</button>
-                <button type="button" wire:click="period('year')" class="{{ $chip }}">{{ __('home.fr_sat_p_year') }}</button>
-                <button type="button" wire:click="period('all')" class="{{ $chip }}">{{ __('home.fr_sat_p_all') }}</button>
-            </div>
-        </div>
-    </div>
+    {{-- الفلاتر المشتركة: المحافظة والمقر والفترة (بلا فلتر هوية) --}}
+    @include('livewire.feedback-results.includes.filters')
 
     {{-- ١) المنهجية — أربعة أسطر --}}
     <div class="{{ $card }}">
@@ -147,6 +130,84 @@
         </div>
         <p class="mt-3 text-xs text-zinc-400">{{ __('home.fr_sat_small_note', ['min' => $minCell]) }}</p>
     </div>
+
+    {{-- ٥) التفصيل بالمحافظة — العيّنة الصغيرة باهتة وبعد الكافية --}}
+    @if(count($governorates) > 0 && ! $this->governorate_id)
+    <div class="{{ $card }}">
+        <div class="flex items-center gap-3 mb-5">
+            <div class="w-1 h-5 bg-[#c9a847] rounded-full"></div>
+            <h3 class="text-sm font-semibold text-zinc-600 dark:text-zinc-400 uppercase tracking-wide">{{ __('home.fr_sat_sec_gov') }}</h3>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-start">
+                <thead>
+                    <tr class="text-xs text-zinc-500 dark:text-zinc-400 border-b border-zinc-200 dark:border-zinc-700">
+                        <th class="py-2 text-start font-medium">{{ __('home.fr_governorate') }}</th>
+                        <th class="py-2 text-start font-medium">{{ __('home.fr_sat_c_n') }}</th>
+                        <th class="py-2 text-start font-medium">{{ __('home.fr_sat_k_pct') }}</th>
+                        <th class="py-2 text-start font-medium">{{ __('home.fr_sat_k_index') }}</th>
+                        <th class="py-2 text-start font-medium">{{ __('home.fr_sat_k_mean') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach($governorates as $g)
+                        <tr wire:key="sat-gov-{{ $g['id'] }}" class="border-b border-zinc-100 dark:border-zinc-800 {{ $g['small'] ? 'opacity-50' : '' }}" @if($g['small']) title="{{ __('home.fr_sat_small_row', ['min' => $minCell]) }}" @endif>
+                            <td class="py-2 font-medium text-zinc-800 dark:text-zinc-100">{{ $g['name'] }}</td>
+                            <td class="py-2">{{ number_format($g['n']) }}</td>
+                            <td class="py-2">{{ $fmt($g['satisfiedPct']) }}%</td>
+                            <td class="py-2">{{ $fmt($g['index']) }}</td>
+                            <td class="py-2">{{ $fmt($g['mean']) }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+        <p class="mt-3 text-xs text-zinc-400">{{ __('home.fr_sat_small_note', ['min' => $minCell]) }}</p>
+    </div>
+    @endif
+
+    {{-- ٥-ب) المقرات: أعلى عشرة وأدنى عشرة بين الكافية العيّنة، والباقي عدّاد --}}
+    @if($offices['total'] > 0)
+    <div class="{{ $card }}">
+        <div class="flex items-center gap-3 mb-5">
+            <div class="w-1 h-5 bg-[#c9a847] rounded-full"></div>
+            <h3 class="text-sm font-semibold text-zinc-600 dark:text-zinc-400 uppercase tracking-wide">{{ __('home.fr_sat_sec_office') }}</h3>
+        </div>
+
+        @if($offices['top'] === [])
+            <p class="text-sm text-zinc-400 py-2">{{ __('home.fr_sat_office_none', ['min' => $minCell]) }}</p>
+        @else
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                @foreach(['top' => 'fr_sat_office_top', 'bottom' => 'fr_sat_office_bottom'] as $key => $title)
+                    @continue($offices[$key] === [])
+                    <div>
+                        <h4 class="text-sm font-medium text-zinc-700 dark:text-zinc-200 mb-2">{{ __('home.'.$title) }}</h4>
+                        <table class="w-full text-sm text-start">
+                            <tbody>
+                                @foreach($offices[$key] as $o)
+                                    <tr wire:key="sat-off-{{ $key }}-{{ $o['id'] }}" class="border-b border-zinc-100 dark:border-zinc-800">
+                                        <td class="py-2">
+                                            <span class="block font-medium text-zinc-800 dark:text-zinc-100">{{ $o['name'] }}</span>
+                                            <span class="block text-xs text-zinc-400">{{ $o['governorate'] }} · {{ __('home.fr_sat_n', ['n' => number_format($o['n'])]) }}</span>
+                                        </td>
+                                        <td class="py-2 text-end whitespace-nowrap">
+                                            <span class="block font-semibold text-zinc-800 dark:text-zinc-100">{{ $fmt($o['index']) }}</span>
+                                            <span class="block text-xs text-zinc-400">{{ $fmt($o['satisfiedPct']) }}%</span>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endforeach
+            </div>
+        @endif
+
+        @if($offices['insufficient'] > 0)
+            <p class="mt-4 text-xs text-zinc-500 dark:text-zinc-400">{{ __('home.fr_sat_office_insufficient', ['count' => $offices['insufficient'], 'min' => $minCell]) }}</p>
+        @endif
+    </div>
+    @endif
 
     {{-- ٦) جودة البيانات --}}
     <div class="{{ $card }}">

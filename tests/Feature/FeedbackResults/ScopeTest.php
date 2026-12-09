@@ -386,3 +386,50 @@ it('صاحب feedback.opinions يرى آراء محافظاته وحدها', fun
     Livewire::test(\App\Livewire\FeedbackResults\Opinions::class)
         ->assertSee('ملاحظة داخل نطاقي')->assertDontSee('ملاحظة خارج نطاقي');
 });
+
+/* ===================== قائمة رأي المواطن: خمس مجموعات قابلة للطيّ (2026-12-09) ===================== */
+
+/** عدد مجموعات القائمة المفتوحة وإجماليها في الصفحة (flux يكتب `open` على ui-disclosure المفتوحة). */
+function feedbackMenuGroups(string $html): array
+{
+    preg_match_all('/<ui-disclosure[^>]*>/', $html, $m);
+
+    return ['total' => count($m[0]), 'open' => count(array_filter($m[0], fn ($tag) => str_contains($tag, ' open')))];
+}
+
+it('السوبر أدمن يرى المجموعات الخمس، والمراجعة وحدها مطوية', function () {
+    $html = $this->actingAs(scopeAdmin())->get(route('feedback-results.dashboard'))->assertOk()->getContent();
+
+    foreach (['fr_grp_numbers', 'fr_grp_texts', 'fr_grp_screens', 'fr_grp_messages', 'fr_grp_review'] as $key) {
+        expect($html)->toContain(__('home.'.$key));
+    }
+
+    expect(feedbackMenuGroups($html))->toBe(['total' => 5, 'open' => 4]);
+});
+
+it('مجموعة المراجعة تُفتح إن كانت الصفحة الحالية فيها', function () {
+    $html = $this->actingAs(scopeAdmin())->get(route('feedback-results.rejected'))->assertOk()->getContent();
+
+    expect(feedbackMenuGroups($html))->toBe(['total' => 5, 'open' => 5]);
+});
+
+it('صاحب «آراء المواطنين» وحدها لا يرى إلا مجموعة النصوص الحرة', function () {
+    $html = $this->actingAs(scopedUser([FeedbackAccess::OPINIONS], [Governorate::factory()->create()]))
+        ->get(route('feedback-results.opinions'))->assertOk()->getContent();
+
+    expect($html)->toContain(__('home.fr_grp_texts'))
+        ->and($html)->not->toContain(__('home.fr_grp_numbers'))
+        ->and($html)->not->toContain(__('home.fr_grp_screens'))
+        ->and($html)->not->toContain(__('home.fr_grp_messages'))
+        ->and($html)->not->toContain(__('home.fr_grp_review'))
+        ->and(feedbackMenuGroups($html)['total'])->toBe(1);
+});
+
+it('صاحب «عرض النتائج» يرى الأرقام والنصوص والتفصيلية والإشادة وحدها بلا مراجعة', function () {
+    $html = $this->actingAs(scopedUser([FeedbackAccess::VIEW], [Governorate::factory()->create()]))
+        ->get(route('feedback-results.dashboard'))->assertOk()->getContent();
+
+    expect(feedbackMenuGroups($html)['total'])->toBe(4)   // أرقام · نصوص · تفصيلية · رسائل (الإشادة)
+        ->and($html)->not->toContain(__('home.fr_grp_review'))
+        ->and($html)->toContain(__('home.fr_menu_satisfaction'));   // مدى الرضا بالعرض العام ونطاق المحافظات
+});

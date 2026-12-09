@@ -2,69 +2,58 @@
 
 namespace App\Livewire\FeedbackResults;
 
+use App\Livewire\FeedbackResults\Concerns\WithFeedbackFilters;
+use App\Support\FeedbackResults\FeedbackAccess;
+use App\Support\FeedbackResults\FeedbackFilterSet;
 use App\Support\FeedbackResults\SatisfactionReport;
-use App\Support\LocalTime;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
-use Livewire\Attributes\Url;
 use Livewire\Component;
 
 /**
- * «مدى رضا المواطن» — تقرير كارت «رضاك عن الخدمة» (نجوم بلا هوية).
- * الأرقام كلها من SatisfactionReport. بلا نطاق محافظات (الكارت بلا مقر)، فهو للسوبر أدمن وحده.
+ * «مدى رضا المواطن» — تقرير كارت «مدى رضائك بشكل عام».
+ * الأرقام كلها من SatisfactionReport. صاحب `feedback.view` بنطاق محافظاته (الكارت صار بمحافظة ومقر
+ * فلا مبرّر لحصره بالسوبر أدمن)، وفلاتر المحافظة والمقر والفترة المشتركة، وتفصيل بالمحافظة والمقر.
  */
 #[Layout('layouts.app')]
 #[Title('مدى رضا المواطن')]
 class SatisfactionSummary extends Component
 {
-    /** حدّا الفترة (تاريخ بتوقيت القاهرة) — يصلان من الرابط فتُفحصان قبل الاستعمال. */
-    #[Url(as: 'from', except: '')]
-    public string $dateFrom = '';
-
-    #[Url(as: 'to', except: '')]
-    public string $dateTo = '';
+    use WithFeedbackFilters;
 
     public function mount(): void
     {
-        abort_unless(Auth::user()?->hasRole('super-admin'), 403);
+        abort_unless(FeedbackAccess::canView(Auth::user()), 403);
     }
 
-    /** اختصار فترة: month · quarter · year · all */
-    public function period(string $key): void
+    /** لا هوية في هذا الكارت (لا اسم ولا رقم قومي) — فلتر الهوية لا معنى له. */
+    public function showsIdentityFilter(): bool
     {
-        $today = LocalTime::at(now());
-
-        [$from, $to] = match ($key) {
-            'month'   => [$today->copy()->startOfMonth(), $today],
-            'quarter' => [$today->copy()->subMonths(2)->startOfMonth(), $today],
-            'year'    => [$today->copy()->startOfYear(), $today],
-            default   => [null, null],
-        };
-
-        $this->dateFrom = $from?->format('Y-m-d') ?? '';
-        $this->dateTo = $to?->format('Y-m-d') ?? '';
+        return false;
     }
 
-    /** تاريخ تالف من الرابط يُهمَل — وإلا ظنّ المدير أن الفلتر مطبَّق وهو لا يعمل. */
+    /** التاريخ يصل من الرابط: التالف يُهمَل (وإلا ظنّ المدير أن الفلتر مطبَّق وهو لا يعمل)، والمقلوب يُعدَّل. */
     private function validDate(string $value): ?string
     {
-        return LocalTime::dayStart($value) && preg_match('/^\d{4}-\d{2}-\d{2}$/', trim($value)) ? trim($value) : null;
+        return FeedbackFilterSet::parse($value)?->toDateString();
     }
 
     public function render()
     {
-        $from = $this->validDate($this->dateFrom);
-        $to = $this->validDate($this->dateTo);
+        $from = $this->validDate($this->from);
+        $to = $this->validDate($this->to);
 
-        // المقلوب يُعدَّل لا يُخرج شاشة فارغة بلا سبب
         if ($from && $to && $from > $to) {
             [$from, $to] = [$to, $from];
         }
 
-        return view('livewire.feedback-results.satisfaction-summary', (new SatisfactionReport($from, $to))->all() + [
-            'from' => $from,
-            'to'   => $to,
-        ]);
+        $filters = $this->filterSet();
+
+        return view('livewire.feedback-results.satisfaction-summary',
+            (new SatisfactionReport($from, $to, $filters->governorateId, $filters->officeId, Auth::user()))->all() + [
+                'from' => $from,
+                'to'   => $to,
+            ]);
     }
 }

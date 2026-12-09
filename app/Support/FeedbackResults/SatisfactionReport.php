@@ -4,6 +4,9 @@ namespace App\Support\FeedbackResults;
 
 use App\Models\FeedbackRejectedAttempt;
 use App\Models\FeedbackSatisfaction;
+use App\Models\Governorate;
+use App\Models\Office;
+use App\Models\User;
 use App\Services\FeedbackGate;
 use App\Support\LocalTime;
 use Illuminate\Database\Eloquent\Builder;
@@ -19,6 +22,10 @@ use Illuminate\Database\Eloquent\Builder;
  * ⚠️ قواعد النشر: لا يُنشر المتوسط وحده · لا «هامش خطأ» (عينة اختيارية لا عشوائية) ·
  *    أي خلية أقل من MIN_CELL تقييماً تُعلَّم «عيّنة صغيرة» فتُعرض باهتة.
  * ⚠️ لا «نسبة استجابة»: مقامها عدد المعاملات المنتهية والنظام لا يسجّلها.
+ *
+ * النطاق (2026-12-09): الكارت صار بمحافظة ومقر، فالتقرير بنطاق محافظات المستخدم (FeedbackScope) وبفلتري
+ * المحافظة والمقر، وبتفصيل بالمحافظة والمقر. ⚠️ صفوف ما قبل إلزام المقر بلا محافظة فلا يراها غير السوبر أدمن
+ * (ولا تدخل جدولي التفصيل — تُجمع «بلا مقر»). والتواريخ بحدود يوم القاهرة كما كانت لا بحدود FeedbackFilterSet (UTC).
  */
 final class SatisfactionReport
 {
@@ -28,11 +35,26 @@ final class SatisfactionReport
     /** شهور الاتجاه حين لا فلتر فترة. */
     private const DEFAULT_MONTHS = 12;
 
-    public function __construct(private readonly ?string $from = null, private readonly ?string $to = null) {}
+    public function __construct(
+        private readonly ?string $from = null,
+        private readonly ?string $to = null,
+        private readonly string $governorateId = '',
+        private readonly string $officeId = '',
+        private readonly ?User $user = null,
+    ) {}
 
     private function base(): Builder
     {
-        return FeedbackSatisfaction::query()
+        // $user = null بلا نطاق (الاختبارات والاستعمال الداخلي)؛ المعرّفان من الرابط فيُفحصان بـctype_digit
+        $query = FeedbackSatisfaction::query();
+
+        if ($this->user !== null) {
+            $query = FeedbackScope::apply($query, $this->user);
+        }
+
+        return $query
+            ->when(ctype_digit($this->governorateId), fn ($q) => $q->where('governorate_id', $this->governorateId))
+            ->when(ctype_digit($this->officeId), fn ($q) => $q->where('office_id', $this->officeId))
             ->when(LocalTime::dayStart($this->from), fn ($q, $d) => $q->where('created_at', '>=', $d->utc()))
             ->when(LocalTime::dayAfter($this->to), fn ($q, $d) => $q->where('created_at', '<', $d->utc()));
     }
@@ -47,6 +69,8 @@ final class SatisfactionReport
 
         return $summary + [
             'monthly'        => $this->monthly(),
+            'governorates'   => $this->byGovernorate(),
+            'offices'        => $this->byOffice(),
             'duplicates'     => $this->rejected('duplicate_window'),
             'rejectedOther'  => $this->rejected(null, except: 'duplicate_window'),
             'minCell'        => self::MIN_CELL,
@@ -129,11 +153,87 @@ final class SatisfactionReport
         return $out;
     }
 
-    /** محاولات «رضاك عن الخدمة» المرفوضة في الفترة — صندوق جودة البيانات. */
+    /**
+     * تفصيل بمحافظة: صفٌّ لكل محافظة بأرقامها (المؤشرات نفسها). المحافظات دون حدّ العينة بعد المرتَّبة
+     * وتُعلَّم — لا تُرتَّب فوق غيرها بعشرة تقييمات.
+     *
+     * @return array<int, array>
+     */
+    private function byGovernorate(): array
+    {
+        $names = Governorate::pluck('name', 'id');
+
+        return $this->grouped('governorate_id', fn ($id) => $names[$id] ?? null);
+    }
+
+    /**
+     * تفصيل بمقر — كل المقرات التي لها تقييم، مرتَّبة (الكافية العيّنة أولاً بالمؤشر تنازلياً ثم الباقي).
+     * الشاشة تعرض أعلى/أدنى عشرة، والباقي عدّاد.
+     *
+     * @return array{all: array<int, array>, top: array<int, array>, bottom: array<int, array>, insufficient: int, total: int}
+     */
+    private function byOffice(): array
+    {
+        $offices = Office::with('governorate:id,name')->whereIn('id', $this->base()->whereNotNull('office_id')->select('office_id')->distinct()->pluck('office_id'))
+            ->get(['id', 'name', 'governorate_id'])->keyBy('id');
+
+        $rows = $this->grouped('office_id', fn ($id) => $offices[$id]->name ?? null);
+        foreach ($rows as &$row) {
+            $row['governorate'] = $offices[$row['id']]->governorate->name ?? '—';
+        }
+        unset($row);
+
+        $enough = array_values(array_filter($rows, fn ($r) => ! $r['small']));
+
+        return [
+            'all'          => $rows,
+            // نصفان بلا تداخل: مقرٌّ لا يظهر في «الأعلى» و«الأدنى» معاً حين تقلّ المقرات عن عشرين
+            'top'          => array_slice($enough, 0, min(10, (int) ceil(count($enough) / 2))),
+            'bottom'       => array_slice(array_reverse($enough), 0, min(10, intdiv(count($enough), 2))),
+            'insufficient' => count($rows) - count($enough),
+            'total'        => count($rows),
+        ];
+    }
+
+    /**
+     * يجمّع درجات الاستعلام الأساسي بعمودٍ ويحسب مؤشرات كل مجموعة. الصفوف بلا قيمة في العمود
+     * (ما قبل إلزام المقر) لا تدخل — «بلا مقر» رقم واحد خارج الجدول.
+     *
+     * @param  callable(int): ?string  $label
+     * @return array<int, array>
+     */
+    private function grouped(string $column, callable $label): array
+    {
+        $counts = [];
+        foreach ($this->base()->whereNotNull($column)->selectRaw("{$column} as g, score, COUNT(*) as c")->groupBy('g', 'score')->get() as $row) {
+            $counts[(int) $row->g][(int) $row->score] = (int) $row->c;
+        }
+
+        $out = [];
+        foreach ($counts as $id => $perScore) {
+            $out[] = ['id' => $id, 'name' => $label($id) ?? '—'] + self::summarize($perScore);
+        }
+
+        // الكافية العيّنة أولاً بالمؤشر تنازلياً، ثم الباقي بعددها — العيّنة الصغيرة لا تتصدّر
+        usort($out, function (array $a, array $b) {
+            if ($a['small'] !== $b['small']) {
+                return $a['small'] <=> $b['small'];
+            }
+
+            return $a['small'] ? $b['n'] <=> $a['n'] : $b['index'] <=> $a['index'];
+        });
+
+        return $out;
+    }
+
+    /** محاولات «مدى رضائك» المرفوضة في الفترة — صندوق جودة البيانات. */
     private function rejected(?string $reason, ?string $except = null): int
     {
         return FeedbackRejectedAttempt::query()
             ->where('type', FeedbackGate::TYPE_SATISFACTION)
+            ->when($this->user !== null, fn ($q) => FeedbackScope::apply($q, $this->user))
+            ->when(ctype_digit($this->officeId), fn ($q) => $q->where('office_id', $this->officeId))
+            ->when(ctype_digit($this->governorateId), fn ($q) => $q->whereHas('office', fn ($o) => $o->where('governorate_id', $this->governorateId)))
             ->when($reason, fn ($q, $r) => $q->where('reason', $r))
             ->when($except, fn ($q, $r) => $q->where('reason', '!=', $r))
             ->when(LocalTime::dayStart($this->from), fn ($q, $d) => $q->where('created_at', '>=', $d->utc()))

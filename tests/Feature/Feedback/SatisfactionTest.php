@@ -224,13 +224,102 @@ it('صندوق جودة البيانات يعدّ التكرارات المرف�
 
 /* ===== الشاشة الإدارية ===== */
 
-it('الشاشة للسوبر أدمن وحده', function () {
+it('الشاشة بـfeedback.view ونطاق المحافظات، وبلا الصلاحية ٤٠٣', function () {
     $this->get(route('feedback-results.satisfaction'))->assertRedirect();   // بلا دخول
 
     $limited = User::factory()->create();
     $this->actingAs($limited)->get(route('feedback-results.satisfaction'))->assertForbidden();
+    Livewire::actingAs($limited)->test(SatisfactionSummary::class)->assertForbidden();   // حارس mount
 
-    Livewire::actingAs($limited)->test(SatisfactionSummary::class)->assertForbidden();   // حارس mount خلف الراوت
+    // صاحب «آراء المواطنين» وحدها لا يفتحها (الأرقام بصلاحية العرض)
+    $opinions = User::factory()->create();
+    $opinions->givePermissionTo(\Spatie\Permission\Models\Permission::findOrCreate('feedback.opinions', 'web'));
+    $this->actingAs($opinions->fresh())->get(route('feedback-results.satisfaction'))->assertForbidden();
+
+    $viewer = User::factory()->create();
+    $viewer->givePermissionTo(\Spatie\Permission\Models\Permission::findOrCreate('feedback.view', 'web'));
+    $this->actingAs($viewer->fresh())->get(route('feedback-results.satisfaction'))->assertOk();
+});
+
+/** مشرف بـfeedback.view مربوط بمحافظات بعينها. */
+function satViewer(array $governorates): User
+{
+    $user = User::factory()->create();
+    $user->givePermissionTo(\Spatie\Permission\Models\Permission::findOrCreate('feedback.view', 'web'));
+    $user->governorates()->sync(collect($governorates)->pluck('id')->all());
+    app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+
+    return $user->fresh();
+}
+
+/** تقييمات بمقر بعينه: [الدرجة ← العدد]. */
+function satSeedAt(\App\Models\Office $office, array $counts): void
+{
+    foreach ($counts as $score => $count) {
+        FeedbackSatisfaction::factory()->count($count)->create(['score' => $score, 'office_id' => $office->id, 'governorate_id' => $office->governorate_id]);
+    }
+}
+
+it('المشرف يرى أرقام محافظاته وحدها، والسوبر أدمن الكل', function () {
+    $mine = \App\Models\Governorate::factory()->create();
+    $other = \App\Models\Governorate::factory()->create();
+    satSeedAt(\App\Models\Office::factory()->public()->create(['governorate_id' => $mine->id]), [10 => 3]);
+    satSeedAt(\App\Models\Office::factory()->public()->create(['governorate_id' => $other->id]), [1 => 7]);
+
+    expect((new SatisfactionReport(user: satViewer([$mine])))->all()['n'])->toBe(3)
+        ->and((new SatisfactionReport(user: satViewer([])))->all()['n'])->toBe(0)         // بلا محافظات = لا شيء
+        ->and((new SatisfactionReport(user: satAdmin()))->all()['n'])->toBe(10)
+        ->and((new SatisfactionReport)->all()['n'])->toBe(10);                             // بلا مستخدم بلا نطاق
+});
+
+it('فلتر المحافظة والمقر يضيّق، وقيمة غير رقمية تُهمَل', function () {
+    $gov = \App\Models\Governorate::factory()->create();
+    $officeA = \App\Models\Office::factory()->public()->create(['governorate_id' => $gov->id]);
+    $officeB = \App\Models\Office::factory()->public()->create(['governorate_id' => $gov->id]);
+    satSeedAt($officeA, [10 => 2]);
+    satSeedAt($officeB, [1 => 5]);
+
+    expect((new SatisfactionReport(governorateId: (string) $gov->id))->all()['n'])->toBe(7)
+        ->and((new SatisfactionReport(officeId: (string) $officeA->id))->all()['n'])->toBe(2)
+        ->and((new SatisfactionReport(governorateId: '1 OR 1=1'))->all()['n'])->toBe(7);   // تالف = بلا فلتر لا حقن
+});
+
+it('التفصيل بالمحافظة والمقر: العيّنة الكافية مرتّبة بالمؤشر والصغيرة بعدها', function () {
+    $gov = \App\Models\Governorate::factory()->create(['name' => 'المنيا']);
+    $best = \App\Models\Office::factory()->public()->create(['governorate_id' => $gov->id, 'name' => 'مقر ممتاز']);
+    $worst = \App\Models\Office::factory()->public()->create(['governorate_id' => $gov->id, 'name' => 'مقر ضعيف']);
+    $tiny = \App\Models\Office::factory()->public()->create(['governorate_id' => $gov->id, 'name' => 'مقر صغير']);
+    satSeedAt($best, [10 => 30]);
+    satSeedAt($worst, [2 => 30]);
+    satSeedAt($tiny, [10 => 3]);   // أعلى مؤشراً لكن أقل من ٣٠ — لا يتصدّر
+
+    $all = (new SatisfactionReport)->all();
+
+    expect(collect($all['offices']['all'])->pluck('name')->all())->toBe(['مقر ممتاز', 'مقر ضعيف', 'مقر صغير'])
+        ->and($all['offices']['top'][0]['name'])->toBe('مقر ممتاز')
+        ->and($all['offices']['bottom'][0]['name'])->toBe('مقر ضعيف')
+        ->and($all['offices']['insufficient'])->toBe(1)
+        ->and($all['governorates'])->toHaveCount(1)
+        ->and($all['governorates'][0]['name'])->toBe('المنيا')->and($all['governorates'][0]['n'])->toBe(63);
+});
+
+it('الصفوف القديمة بلا مقر تدخل الأرقام العامة لا جدولي التفصيل، ولا يراها إلا السوبر أدمن', function () {
+    FeedbackSatisfaction::factory()->count(4)->create(['score' => 8, 'office_id' => null, 'governorate_id' => null]);
+
+    $all = (new SatisfactionReport(user: satAdmin()))->all();
+    expect($all['n'])->toBe(4)->and($all['offices']['total'])->toBe(0)->and($all['governorates'])->toBe([]);
+
+    expect((new SatisfactionReport(user: satViewer([\App\Models\Governorate::factory()->create()])))->all()['n'])->toBe(0);
+});
+
+it('الشاشة تعرض جدولَي المحافظة والمقر وفلاتر المحافظة والمقر', function () {
+    $gov = \App\Models\Governorate::factory()->create(['name' => 'سوهاج']);
+    satSeedAt(\App\Models\Office::factory()->public()->create(['governorate_id' => $gov->id, 'name' => 'مقر سوهاج الرئيسي']), [9 => 40]);
+
+    Livewire::actingAs(satAdmin())->test(SatisfactionSummary::class)
+        ->assertSee(__('home.fr_sat_sec_gov'))->assertSee(__('home.fr_sat_sec_office'))
+        ->assertSee('سوهاج')->assertSee('مقر سوهاج الرئيسي')
+        ->assertSee(__('home.fr_governorate'))->assertSee(__('home.fr_office'));
 });
 
 it('الشاشة تعرض الأرقام الثلاثة معاً وبجانبها ن، والتعريف والحدود', function () {
@@ -253,5 +342,18 @@ it('تاريخ تالف من الرابط يُهمَل، والمقلوب يُع
         ->test(SatisfactionSummary::class)->assertSee('ن = 2');
 
     Livewire::actingAs(satAdmin())->test(SatisfactionSummary::class)
-        ->set('dateFrom', '2026-11-30')->set('dateTo', '2026-11-01')->assertSee('ن = 2');
+        ->set('from', '2026-11-30')->set('to', '2026-11-01')->assertSee('ن = 2');
+});
+
+it('مقرٌّ لا يظهر في «الأعلى» و«الأدنى» معاً حين تقلّ المقرات', function () {
+    foreach ([10, 8, 5] as $score) {
+        satSeedAt(\App\Models\Office::factory()->public()->create(), [$score => 30]);
+    }
+
+    $offices = (new SatisfactionReport)->all()['offices'];
+    $topIds = collect($offices['top'])->pluck('id');
+    $bottomIds = collect($offices['bottom'])->pluck('id');
+
+    expect($offices['top'])->toHaveCount(2)->and($offices['bottom'])->toHaveCount(1)
+        ->and($topIds->intersect($bottomIds)->all())->toBe([]);
 });

@@ -218,10 +218,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::livewire('opinions', \App\Livewire\FeedbackResults\Opinions::class)->name('opinions');
             Route::livewire('digital', \App\Livewire\FeedbackResults\DigitalRatings::class)->name('digital');
             Route::livewire('digital/summary', \App\Livewire\FeedbackResults\DigitalSummary::class)->name('digital-summary');
-            // مدى رضا المواطن (كارت النجوم بلا مقر فلا نطاق محافظات) — للسوبر أدمن وحده، والحارس الثاني في mount()
-            Route::livewire('satisfaction', \App\Livewire\FeedbackResults\SatisfactionSummary::class)
-                ->middleware('role:super-admin')
-                ->name('satisfaction');
+            // مدى رضا المواطن — بـfeedback.view ونطاق المحافظات (الكارت صار بمحافظة ومقر، 2026-12-09)؛ الحارس في mount()
+            Route::livewire('satisfaction', \App\Livewire\FeedbackResults\SatisfactionSummary::class)->name('satisfaction');
             Route::livewire('messages/{messageType}', \App\Livewire\FeedbackResults\Messages::class)
                 ->whereIn('messageType', \App\Models\FeedbackMessage::types())
                 ->name('messages');
