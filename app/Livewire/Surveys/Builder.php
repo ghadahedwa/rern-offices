@@ -69,6 +69,18 @@ class Builder extends Component
     /** نافذة تأكيد النشر */
     public bool $confirmingPublish = false;
 
+    /** حالة السؤال المفتوح عند فتحه — يرجع إليها «إلغاء» (يكتبها الخادم وحده) */
+    #[Locked]
+    public ?array $editingSnapshot = null;
+
+    /** المفتوح سؤالٌ أُضيف أو نُسخ لتوّه ولم يُغلق بعد — «إلغاء» يحذفه بدل أن يرجعه */
+    #[Locked]
+    public bool $editingIsNew = false;
+
+    /** سؤالٌ عليه إجابات ينتظر تأكيد السوبر أدمن لحذفه (uid) */
+    #[Locked]
+    public ?string $deletingUid = null;
+
     /** السؤال المفتوح للتعديل (uid) */
     public ?string $editing = null;
 
@@ -266,16 +278,70 @@ class Builder extends Component
             'max'      => '',
         ];
         $this->editing = $uid;
+        $this->editingSnapshot = null;
+        $this->editingIsNew = true;
     }
 
     public function edit(string $uid): void
     {
-        $this->editing = $this->indexOf($uid) === null ? null : $uid;
+        // فتح سؤالٍ آخر دون «تم» على المفتوح = إلغاؤه (لا يبقى تعديلٌ لم يُؤكَّد)
+        if ($this->editing !== null && $this->editing !== $uid) {
+            $this->cancelEditing();
+        }
+
+        $index = $this->indexOf($uid);
+        $this->editing = $index === null ? null : $uid;
+        $this->editingSnapshot = $index === null ? null : $this->questions[$index];
+        $this->editingIsNew = false;
     }
 
+    /** «إلغاء»: السؤال الجديد/المنسوخ يُحذف، وغيره يرجع لما كان عند فتحه */
+    public function cancelEditing(): void
+    {
+        $index = $this->editing === null ? null : $this->indexOf($this->editing);
+
+        if ($index !== null) {
+            if ($this->editingIsNew) {
+                array_splice($this->questions, $index, 1);
+            } elseif ($this->editingSnapshot !== null && ($this->editingSnapshot['uid'] ?? null) === $this->editing) {
+                $this->questions[$index] = $this->editingSnapshot;
+            }
+        }
+
+        $this->editing = null;
+        $this->editingSnapshot = null;
+        $this->editingIsNew = false;
+        $this->resetValidation();
+    }
+
+    /** «تم»: لا تُغلق البطاقة وعنوانها (أو أحد خياراتها) فارغ — تظهر الرسالة وتبقى مفتوحة */
     public function doneEditing(): void
     {
+        $index = $this->editing === null ? null : $this->indexOf($this->editing);
+
+        if ($index !== null) {
+            $question = $this->questions[$index];
+            $rules = ["questions.$index.label" => ['required', 'string', 'max:500']];
+            if (QuestionTypes::hasOptions($question['type'] ?? '')) {
+                $rules["questions.$index.options.*.label"] = ['required', 'string', 'max:200', 'distinct'];
+            }
+            $attributes = [
+                "questions.$index.label"                => __('home.sv_attr_label', ['n' => $index + 1]),
+                "questions.$index.options.*.label"      => __('home.sv_attr_option', ['n' => $index + 1]),
+            ];
+
+            try {
+                $this->validate($rules, [], $attributes);
+            } catch (ValidationException $e) {
+                Flux::toast(variant: 'warning', text: __('home.sv_done_incomplete'));
+
+                throw $e;
+            }
+        }
+
         $this->editing = null;
+        $this->editingSnapshot = null;
+        $this->editingIsNew = false;
     }
 
     public function removeQuestion(string $uid): void
@@ -287,9 +353,13 @@ class Builder extends Component
             return;
         }
 
-        // سؤالٌ عليه إجابات لا يُحذف (وإلا ضاعت) — ولو دُسّ النداء فـpersist() لا يحذفه كذلك
+        // سؤالٌ عليه إجابات لا يُحذف من هنا (وإلا ضاعت) — حذفه للسوبر أدمن وحده بالتأكيد (confirmRemoveAnswered)
         if ($this->questionLocked($this->questions[$index]['id'] ?? null)) {
-            Flux::toast(variant: 'warning', text: __('home.sv_q_locked_delete'));
+            if (Auth::user()?->hasRole('super-admin')) {
+                $this->deletingUid = $uid;
+            } else {
+                Flux::toast(variant: 'warning', text: __('home.sv_q_locked_delete'));
+            }
 
             return;
         }
@@ -301,6 +371,51 @@ class Builder extends Component
         $this->resetValidation();
     }
 
+    /** عدد الإجابات التي ستُحذف مع السؤال المنتظر تأكيد حذفه (للنافذة) */
+    #[Computed]
+    public function deletingAnswersCount(): int
+    {
+        $index = $this->deletingUid === null ? null : $this->indexOf($this->deletingUid);
+        $id = $index === null ? null : ($this->questions[$index]['id'] ?? null);
+
+        return $id ? SurveyAnswer::where('question_id', $id)->count() : 0;
+    }
+
+    /**
+     * حذف سؤالٍ عليه إجابات — للسوبر أدمن وحده، ويُحذف السؤال وإجاباته **فوراً ونهائياً** (الحذف يتتالى في الجدول).
+     * ⚠️ السوبر أدمن يُفحص هنا من جديد، والسؤال يُقرأ مقصوراً على أسئلة هذا الاستبيان.
+     */
+    public function confirmRemoveAnswered(): void
+    {
+        $this->guard();
+        abort_unless(Auth::user()?->hasRole('super-admin'), 403);
+
+        $uid = $this->deletingUid;
+        $this->deletingUid = null;
+        $index = $uid === null ? null : $this->indexOf($uid);
+        $id = $index === null ? null : ($this->questions[$index]['id'] ?? null);
+        if (! $id || ! $this->surveyId) {
+            return;
+        }
+
+        DB::transaction(function () use ($id) {
+            Survey::lockForUpdate()->findOrFail($this->surveyId)->questions()->whereKey($id)->delete();
+        });
+
+        array_splice($this->questions, $index, 1);
+        if ($this->editing === $uid) {
+            $this->editing = null;
+        }
+        unset($this->answeredIds, $this->savedOptionKeys, $this->deletingAnswersCount);
+        $this->resetValidation();
+        Flux::toast(variant: 'success', text: __('home.sv_q_deleted_with_answers'));
+    }
+
+    public function cancelRemoveAnswered(): void
+    {
+        $this->deletingUid = null;
+    }
+
     public function duplicateQuestion(string $uid): void
     {
         $this->guard();
@@ -309,9 +424,12 @@ class Builder extends Component
         if ($index === null || count($this->questions) >= self::MAX_QUESTIONS) {
             return;
         }
-        $copy = ['uid' => 'q'.$this->nextUid++, 'id' => null] + $this->questions[$index];
+        // النسخة تأخذ النوع والخيارات والإجبارية وحدها — العنوان والشرح فارغان ليكتب لها الباني ما يخصّها
+        $copy = ['uid' => 'q'.$this->nextUid++, 'id' => null, 'label' => '', 'help' => ''] + $this->questions[$index];
         array_splice($this->questions, $index + 1, 0, [$copy]);
         $this->editing = $copy['uid'];
+        $this->editingSnapshot = null;
+        $this->editingIsNew = true;
         $this->resetValidation();
     }
 
@@ -621,12 +739,21 @@ class Builder extends Component
                 $model = $question['id'] ? $survey->questions()->whereKey($question['id'])->first() : null;
 
                 if ($model && isset($answered[$model->id])) {
-                    // مقفول: الترتيب + الخيارات الجديدة وحدها (نصّه ونوعه وإجباريّته وحدّاه وخياراته المحفوظة من الجدول)
+                    // مقفول: الترتيب + العنوان والشرح + مسمّيات الخيارات + الخيارات الجديدة
+                    // (نوعه وإجباريّته وحدّاه ومفاتيح خياراته من الجدول — الإجابة تحفظ المفتاح فيبقى معناها)
                     $options = $model->options;
                     if (QuestionTypes::hasOptions($model->type) && is_array($options)) {
                         $known = array_column($options, 'key');
                         // ⚠️ من الخيارات المرسَلة خاماً لا من `$data`: النوع المرسَل قد يكون مدسوساً فيُسقطها
                         $sent = array_values(array_map(fn ($o) => ['key' => $o['key'], 'label' => trim($o['label'])], $question['options'] ?? []));
+                        // مسمّى الخيار الموجود يتغيّر (الفارغ يُتجاهل)
+                        $newLabels = [];
+                        foreach ($sent as $option) {
+                            if ($option['label'] !== '') {
+                                $newLabels[$option['key']] = $option['label'];
+                            }
+                        }
+                        $options = array_map(fn ($o) => ['key' => $o['key'], 'label' => $newLabels[$o['key']] ?? $o['label']], $options);
                         foreach ($sent as $option) {
                             if (! in_array($option['key'], $known, true) && count($options) < self::MAX_OPTIONS) {
                                 $options[] = $option;
@@ -634,7 +761,13 @@ class Builder extends Component
                             }
                         }
                     }
-                    $model->update(['position' => $position + 1, 'options' => $options]);
+                    $model->update([
+                        'position' => $position + 1,
+                        'options'  => $options,
+                        // العنوان لا يُفرَّغ (الفارغ يُترك كما هو)، والشرح يجوز تفريغه
+                        'label'    => $data['label'] !== '' ? $data['label'] : $model->label,
+                        'help'     => $data['help'],
+                    ]);
                 } else {
                     $model ? $model->update($data) : $model = $survey->questions()->create($data);
                 }

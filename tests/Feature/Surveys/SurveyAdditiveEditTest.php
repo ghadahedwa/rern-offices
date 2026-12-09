@@ -55,7 +55,7 @@ it('adds a new question and a new option to a published survey — old answers s
         ->and($survey->isPublished())->toBeTrue();
 });
 
-it('ignores edits to an answered question — label, help, required, type, removed saved option — keeping the saved values', function () {
+it('lets an answered question change label, help and option names — but not type, required or saved option keys', function () {
     $this->actingAs(svManager());
     $survey = aeSurvey();
     $original = aeQ($survey, 'هل يوجد منحدر؟');
@@ -67,9 +67,118 @@ it('ignores edits to an answered question — label, help, required, type, remov
         ->call('saveChanges')->assertHasNoErrors();
 
     $fresh = $original->fresh();
-    expect($fresh->label)->toBe('هل يوجد منحدر؟')->and($fresh->help)->toBeNull()->and($fresh->required)->toBeFalse()
-        ->and($fresh->type)->toBe('single')
-        ->and($fresh->options)->toBe([['key' => 'o1', 'label' => 'يوجد'], ['key' => 'o2', 'label' => 'لا يوجد'], ['key' => 'o9', 'label' => 'جديد']]);
+    expect($fresh->label)->toBe('نصٌّ آخر')->and($fresh->help)->toBe('شرح')                  // العنوان والشرح يتغيّران
+        ->and($fresh->required)->toBeFalse()->and($fresh->type)->toBe('single')               // النوع والإجبارية لا
+        ->and($fresh->options)->toBe([['key' => 'o1', 'label' => 'غُيّر'], ['key' => 'o2', 'label' => 'لا يوجد'], ['key' => 'o9', 'label' => 'جديد']]);
+    // الإجابة تحفظ المفتاح فتبقى على الخيار نفسه بمسمّاه الجديد
+    expect(SurveyAnswer::where('question_id', $original->id)->value('value_text'))->toBe('o1');
+});
+
+it('duplicates a question with type and options but an empty label and help, opened for editing', function () {
+    $this->actingAs(svManager());
+    $survey = aeSurvey();
+    aeQ($survey, 'هل يوجد منحدر؟')->update(['help' => 'شرح السؤال']);
+
+    $component = Livewire::test(Builder::class, ['survey' => $survey->fresh()])
+        ->call('duplicateQuestion', 'q1')->assertCount('questions', 4);
+
+    $copy = $component->get('questions')[1];
+    expect($copy['label'])->toBe('')->and($copy['help'])->toBe('')->and($copy['id'])->toBeNull()
+        ->and($copy['type'])->toBe('single')->and($copy['options'])->toHaveCount(2);
+    $component->assertSet('editing', $copy['uid']);
+});
+
+it('refuses to save when a copied question is left without a label — blank or spaces only', function () {
+    $this->actingAs(svManager());
+    $survey = aeSurvey();
+
+    foreach (['', '   '] as $blank) {
+        Livewire::test(Builder::class, ['survey' => $survey->fresh()])
+            ->call('duplicateQuestion', 'q1')
+            ->set('questions.1.label', $blank)
+            ->call('saveChanges')
+            ->assertHasErrors(['questions.1.label'])
+            ->assertSet('editing', fn ($uid) => $uid !== null);             // يفتح السؤال الناقص
+        expect($survey->questions()->count())->toBe(3);                      // لم يُحفظ شيء
+    }
+});
+
+it('refuses «done» on an open question without a label or with a blank option, and closes it once complete', function () {
+    $this->actingAs(svManager());
+    $survey = aeSurvey();
+
+    $component = Livewire::test(Builder::class, ['survey' => $survey->fresh()])
+        ->call('duplicateQuestion', 'q1');                                   // النسخة بلا عنوان، مفتوحة
+    $uid = $component->get('editing');
+
+    $component->call('doneEditing')->assertHasErrors(['questions.1.label'])->assertSet('editing', $uid);
+
+    $component->set('questions.1.label', 'عنوان')->set('questions.1.options.1.label', '')
+        ->call('doneEditing')->assertHasErrors(['questions.1.options.1.label'])->assertSet('editing', $uid);
+
+    $component->set('questions.1.options.1.label', 'خيار آخر')
+        ->call('doneEditing')->assertHasNoErrors()->assertSet('editing', null);
+});
+
+it('cancel reverts an edited question to how it was, and removes a question just added or copied', function () {
+    $this->actingAs(svManager());
+    $survey = aeSurvey();
+
+    $component = Livewire::test(Builder::class, ['survey' => $survey->fresh()])
+        ->call('edit', 'q3')
+        ->set('questions.2.label', 'تغيّر')->set('questions.2.help', 'شرح')
+        ->call('cancelEditing')
+        ->assertSet('questions.2.label', 'بلا إجابة')->assertSet('questions.2.help', '')->assertSet('editing', null);
+
+    // سؤال أُضيف لتوّه: يُحذف
+    $component->call('addQuestion', 'text')->assertCount('questions', 4)
+        ->call('cancelEditing')->assertCount('questions', 3)->assertSet('editing', null);
+
+    // نسخة: تُحذف، والأصل سليم
+    $component->call('duplicateQuestion', 'q1')->assertCount('questions', 4)
+        ->call('cancelEditing')->assertCount('questions', 3)->assertSet('questions.0.label', 'هل يوجد منحدر؟');
+
+    // سؤال أُضيف ثم أُغلق بـ«تم»: صار موجوداً، فإلغاء فتحه التالي يرجّعه ولا يحذفه
+    $component->call('addQuestion', 'text')->set('questions.3.label', 'جديد');
+    $uid = $component->get('editing');
+    $component->call('doneEditing')
+        ->call('edit', $uid)->assertSet('editing', $uid)->set('questions.3.label', 'غُيّر')->call('cancelEditing')
+        ->assertCount('questions', 4)->assertSet('questions.3.label', 'جديد');
+});
+
+it('opening another question without «done» cancels the open one — but adding a question keeps what was typed', function () {
+    $this->actingAs(svManager());
+    $survey = aeSurvey();
+
+    Livewire::test(Builder::class, ['survey' => $survey->fresh()])
+        ->call('edit', 'q1')->set('questions.0.label', 'تغيّر دون تأكيد')
+        ->call('edit', 'q2')                                                  // سؤالٌ آخر: الأول يُلغى
+        ->assertSet('questions.0.label', 'هل يوجد منحدر؟')->assertSet('editing', 'q2')
+        ->call('addQuestion', 'text')->set('questions.3.label', 'سؤال كتبته')   // الإضافة لا تُلغي المفتوح
+        ->call('addQuestion', 'text')
+        ->assertCount('questions', 5)->assertSet('questions.3.label', 'سؤال كتبته');
+});
+
+it('lets only a super-admin delete an answered question — with its answers — after confirming', function () {
+    $this->actingAs(svManager());
+    $survey = aeSurvey();
+    $q = aeQ($survey, 'هل يوجد منحدر؟');
+
+    // المدير العادي: يُرفض ولا يظهر تأكيد
+    Livewire::test(Builder::class, ['survey' => $survey])
+        ->call('removeQuestion', 'q1')->assertSet('deletingUid', null)
+        ->call('confirmRemoveAnswered')->assertForbidden();
+    expect(SurveyQuestion::find($q->id))->not->toBeNull();
+
+    $this->actingAs(srAdmin());
+    Livewire::test(Builder::class, ['survey' => $survey])
+        ->call('removeQuestion', 'q1')->assertSet('deletingUid', 'q1')
+        ->assertSee('1')                                                    // عدد الإجابات في النافذة
+        ->call('confirmRemoveAnswered')->assertCount('questions', 2);
+
+    expect(SurveyQuestion::find($q->id))->toBeNull()
+        ->and(SurveyAnswer::where('question_id', $q->id)->count())->toBe(0)
+        ->and(SurveyAnswer::count())->toBe(1);                              // إجابة السؤال الآخر باقية
 });
 
 it('never deletes an answered question — even when a forged call omits it — but deletes an unanswered one', function () {

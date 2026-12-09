@@ -252,19 +252,22 @@
                     @if($isOpen)
                         <div class="flex items-center justify-between gap-2">
                             <span class="text-sm font-semibold text-[#b8962e]">{{ $i + 1 }} · {{ QuestionTypes::icon($q['type']) }} {{ QuestionTypes::label($q['type']) }}</span>
-                            <button type="button" wire:click="doneEditing" class="text-xs px-3 py-1 rounded-full bg-zinc-200 text-zinc-700 hover:bg-zinc-300 dark:bg-zinc-700 dark:text-zinc-200">{{ __('home.sv_done') }}</button>
+                            <div class="flex items-center gap-2">
+                                <button type="button" wire:click="cancelEditing" class="text-xs px-3 py-1 rounded-full border border-zinc-300 text-zinc-600 hover:bg-zinc-100 dark:border-zinc-600 dark:text-zinc-300 dark:hover:bg-zinc-800">{{ __('home.cancel') }}</button>
+                                <button type="button" wire:click="doneEditing" class="text-xs px-3 py-1 rounded-full bg-zinc-200 text-zinc-700 hover:bg-zinc-300 dark:bg-zinc-700 dark:text-zinc-200">{{ __('home.sv_done') }}</button>
+                            </div>
                         </div>
                         @if($locked)
                             <p class="text-xs rounded-md bg-amber-50 dark:bg-amber-900/20 text-amber-800 dark:text-amber-300 px-3 py-2">🔒 {{ __('home.sv_q_locked_note') }}</p>
                         @endif
                         <div>
                             <label class="text-xs text-zinc-500">{{ $isSection ? __('home.sv_section_title') : __('home.sv_q_label') }}</label>
-                            <input type="text" wire:model.blur="questions.{{ $i }}.label" class="{{ $inp }}" maxlength="500" @disabled($locked) />
+                            <input type="text" wire:model.blur="questions.{{ $i }}.label" class="{{ $inp }}" maxlength="500" />
                             @error('questions.'.$i.'.label')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
                         </div>
                         <div>
                             <label class="text-xs text-zinc-500">{{ __('home.sv_q_help') }}</label>
-                            <input type="text" wire:model.blur="questions.{{ $i }}.help" class="{{ $inp }}" maxlength="500" @disabled($locked) />
+                            <input type="text" wire:model.blur="questions.{{ $i }}.help" class="{{ $inp }}" maxlength="500" />
                         </div>
 
                         @if(QuestionTypes::hasOptions($q['type']))
@@ -272,12 +275,12 @@
                                 <label class="text-xs text-zinc-500">{{ __('home.sv_q_options') }}</label>
                                 <div class="space-y-1.5 mt-1">
                                     @foreach($q['options'] as $j => $option)
-                                        {{-- الخيار المحفوظ في سؤالٍ مقفول: نصّه ثابت ولا ✕ (ناسٌ اختاروه) — المضاف الجديد حرّ --}}
+                                        {{-- الخيار المحفوظ في سؤالٍ مقفول: مسمّاه يتعدّل ولا ✕ (ناسٌ اختاروه) — المضاف الجديد حرّ --}}
                                         @php($optionLocked = $locked && in_array($option['key'], $savedKeys, true))
                                         <div class="flex items-center gap-2" wire:key="sv-q-{{ $q['uid'] }}-o-{{ $option['key'] }}">
                                             <span class="text-zinc-300">{{ $q['type'] === 'multi' ? '☐' : '○' }}</span>
                                             <input type="text" wire:model.blur="questions.{{ $i }}.options.{{ $j }}.label" class="{{ $inp }} py-1.5" maxlength="200"
-                                                   placeholder="{{ __('home.sv_option_n', ['n' => $j + 1]) }}" @disabled($optionLocked) />
+                                                   placeholder="{{ __('home.sv_option_n', ['n' => $j + 1]) }}" />
                                             @if($optionLocked)
                                                 <span class="px-1 text-zinc-300" title="{{ __('home.sv_q_locked_note') }}">🔒</span>
                                             @else
@@ -327,12 +330,12 @@
                                 @if($isSection)
                                     <div class="flex items-center gap-2">
                                         <div class="w-1 h-5 bg-[#c9a847] rounded-full"></div>
-                                        <span class="font-semibold text-zinc-800 dark:text-zinc-100">{{ $q['label'] !== '' ? $q['label'] : __('home.sv_untitled') }}</span>
+                                        <span class="font-semibold {{ trim($q['label']) !== '' ? 'text-zinc-800 dark:text-zinc-100' : 'text-red-500' }}">{{ trim($q['label']) !== '' ? $q['label'] : __('home.sv_untitled') }}</span>
                                     </div>
                                 @else
                                     <div class="flex items-center gap-2">
                                         <span class="text-zinc-400 text-sm">{{ $i + 1 }}</span>
-                                        <span class="font-semibold text-zinc-800 dark:text-zinc-100 truncate">{{ $q['label'] !== '' ? $q['label'] : __('home.sv_untitled') }}</span>
+                                        <span class="font-semibold truncate {{ trim($q['label']) !== '' ? 'text-zinc-800 dark:text-zinc-100' : 'text-red-500' }}">{{ trim($q['label']) !== '' ? $q['label'] : __('home.sv_untitled') }}</span>
                                         @if($q['required'] && QuestionTypes::canBeRequired($q['type']))<span class="text-red-500">*</span>@endif
                                     </div>
                                 @endif
@@ -348,6 +351,9 @@
                                 <button type="button" wire:click="duplicateQuestion('{{ $q['uid'] }}')" class="px-1.5 py-1 text-zinc-500 hover:text-zinc-800">{{ __('home.sv_duplicate_q') }}</button>
                                 @if($locked)
                                     <span class="px-1.5 py-1 text-amber-600" title="{{ __('home.sv_q_locked_note') }}">🔒 {{ __('home.sv_q_has_answers') }}</span>
+                                    @role('super-admin')
+                                        <button type="button" wire:click="removeQuestion('{{ $q['uid'] }}')" class="px-1.5 py-1 text-red-500 hover:text-red-700">{{ __('home.delete') }}</button>
+                                    @endrole
                                 @else
                                     <button type="button" wire:click="removeQuestion('{{ $q['uid'] }}')" class="px-1.5 py-1 text-red-500 hover:text-red-700">{{ __('home.delete') }}</button>
                                 @endif
@@ -374,6 +380,24 @@
                 </div>
         </div>
     </div>
+
+    {{-- حذف سؤالٍ عليه إجابات (سوبر أدمن) — نهائيٌّ ويحذف إجاباته --}}
+    @if($deletingUid !== null)
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" wire:click.self="cancelRemoveAnswered">
+        <div class="w-full max-w-md rounded-2xl shadow-2xl overflow-hidden border-2 border-red-500 bg-white dark:bg-zinc-900">
+            <div class="px-5 py-3.5 bg-red-600 text-white text-sm font-semibold">{{ __('home.sv_q_delete_answered_title') }}</div>
+            <div class="px-5 py-6 space-y-5">
+                <p class="text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed">{{ __('home.sv_q_delete_answered_confirm', ['n' => $this->deletingAnswersCount]) }}</p>
+                <div class="flex gap-2 justify-end">
+                    <button type="button" wire:click="cancelRemoveAnswered"
+                            class="border border-zinc-300 dark:border-zinc-600 text-zinc-600 dark:text-zinc-300 text-sm rounded-lg px-4 py-2">{{ __('home.cancel') }}</button>
+                    <button type="button" wire:click="confirmRemoveAnswered" wire:loading.attr="disabled"
+                            class="bg-red-600 hover:bg-red-700 text-white text-sm font-semibold rounded-lg px-4 py-2">{{ __('home.delete') }}</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    @endif
 
     {{-- تأكيد النشر — الأسئلة تُقفل بعده، فلا يقع بضغطةٍ عابرة --}}
     @if($editable)
