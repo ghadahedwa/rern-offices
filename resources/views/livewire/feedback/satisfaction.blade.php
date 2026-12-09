@@ -59,32 +59,19 @@
   <div class="fb-hero">
     <span class="eyebrow">رأيك يهمنا</span>
     <h1>مدى رضائك <span class="accent">بشكل عام</span></h1>
-    <p class="lead">اختر نجمة واحدة تعبّر عن مدى رضاك عن الخدمة بشكل عام. بلا اسم ولا بيانات.</p>
+    <p class="lead">حدد عدد النجوم تعبيراً عن مدى رضائك عن المقر.</p>
   </div>
 
-  @if($blocked)
-    <div class="blocked">
-      <div class="ic">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
-      </div>
-      <p>
-        وصلنا تقييمك من هذا الجهاز مؤخراً، ولا يتيح النظام التقييم أكثر من مرة كل أسبوع.<br>
-        يمكنك المحاولة اعتباراً من <span class="date">{{ $retryDate }}</span>.
-      </p>
-      <div class="alts">
-        <a href="{{ route('feedback') }}" wire:navigate class="alt">العودة للرئيسية</a>
-      </div>
-    </div>
-  @else
   <form wire:submit="submit" class="fb-card">
-    {{-- honeypot: حقل مصيدة مخفي (visually-hidden كباقي الفورمات) --}}
-    <div aria-hidden="true" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">
-      <label>Website</label>
-      <input type="text" tabindex="-1" autocomplete="off" wire:model="website" />
-    </div>
+    {{-- المحافظة والمقر والهاتف (الاسم والرقم القومي لا يظهران) + honeypot --}}
+    @include('livewire.feedback.includes.identity-fields', ['phoneLast' => true])
 
+    @if(! $gateBlocked)
+    <div class="stage2">
+    <div class="sec">
+    <div class="sec-head"><span class="bar"></span><h2>مدى رضائك</h2></div>
     <div x-data="{ v: @entangle('score'), hover: 0, labels: @js($labels) }">
-      <div class="sat-grid" @mouseleave="hover = 0" role="radiogroup" aria-label="رضاك عن الخدمة">
+      <div class="sat-grid" @mouseleave="hover = 0" role="radiogroup" aria-label="مدى رضائك بشكل عام">
         <template x-for="i in 10" :key="i">
           <button type="button" class="sat-star" :class="(hover || v) >= i ? 'on' : ''"
                   @mouseenter="hover = i" @click="v = i" :aria-label="i + ' من 10: ' + labels[i]"
@@ -95,10 +82,11 @@
         </template>
       </div>
 
-      <div class="sat-name" :class="v ? '' : 'empty'" aria-live="polite" x-text="v ? labels[v] : 'اختر نجمة'"></div>
+      <div class="sat-name" :class="v ? '' : 'empty'" aria-live="polite" x-text="v ? labels[v] : 'اختر عدد النجوم'"></div>
       <div class="sat-ends"><span><b>1</b> غير راضٍ تماماً</span><span><b>10</b> راضٍ تماماً</span></div>
     </div>
     @error('score')<p class="err" style="text-align:center">{{ $message }}</p>@enderror
+    </div>
     @error('gate')<div class="gate-error">{{ $message }}</div>@enderror
 
     <button type="submit" class="submit-btn" wire:loading.attr="disabled">
@@ -106,8 +94,22 @@
       <span wire:loading wire:target="submit">جارٍ الإرسال...</span>
       <svg wire:loading.remove wire:target="submit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
     </button>
+    </div>
+    @elseif($gateBlocked)
+    <div class="blocked">
+      <div class="ic">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+      </div>
+      <p>
+        وصلنا تقييمك لهذا المقر مؤخراً، ولا يتيح النظام التقييم أكثر من مرة كل أسبوع.<br>
+        يمكنك المحاولة اعتباراً من <span class="date">{{ $gateRetryDate }}</span>.
+      </p>
+      <div class="alts">
+        <a href="{{ route('feedback') }}" wire:navigate class="alt">العودة للرئيسية</a>
+      </div>
+    </div>
+    @endif
   </form>
-  @endif
 @endif
 
 </div>

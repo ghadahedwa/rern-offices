@@ -33,7 +33,6 @@ class Rating extends Component
     public ?int $rating_cleanliness = null;
     public ?int $rating_clarity = null;
     public ?int $rating_accessibility = null; // اختياري
-    public ?int $overall_rating = null;
     public string $notes = '';
 
     public bool $submitted = false;
@@ -95,7 +94,6 @@ class Rating extends Component
             'rating_cleanliness'   => $this->rating_cleanliness,
             'rating_clarity'       => $this->rating_clarity,
             'rating_accessibility' => $this->rating_accessibility,
-            'overall_rating'       => $this->overall_rating,
             'notes'                => $this->notes ?: null,
             'ip_address'           => $ip,
             'user_agent'           => request()->userAgent(),
@@ -124,7 +122,6 @@ class Rating extends Component
             'rating_cleanliness'   => ['required', 'integer', 'between:1,5'],
             'rating_clarity'       => ['required', 'integer', 'between:1,5'],
             'rating_accessibility' => ['nullable', 'integer', 'between:1,5'],
-            'overall_rating'       => ['required', 'integer', 'between:1,5'],
             'notes'                => ['nullable', 'string', 'max:1000'],
         ];
     }
@@ -144,7 +141,6 @@ class Rating extends Component
             'rating_cleanliness'   => 'نظافة المقر',
             'rating_clarity'       => 'وضوح الإجراءات والرسوم',
             'rating_accessibility' => 'تيسير الخدمة لذوي الإعاقة',
-            'overall_rating'       => 'التقييم العام',
             'notes'                => 'الملاحظات',
         ];
     }

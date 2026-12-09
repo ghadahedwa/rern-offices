@@ -7,6 +7,10 @@
 @php($identityHint = $identityHint ?? null)
 @php($showNationalId = $this->identityField('national_id') !== 'none')
 @php($showPhone = $this->identityField('phone') !== 'none')
+{{-- الاسم قد لا يظهر (كارت «مدى رضائك»: المحافظة والمقر والهاتف فقط) --}}
+@php($showName = $this->identityField('name') !== 'none')
+{{-- $phoneLast: الهاتف بعد المحافظة والمقر (كارت «مدى رضائك») بدل قبلهما --}}
+@php($phoneLast = $phoneLast ?? false)
 
 {{-- honeypot: حقل مصيدة مخفي — المواطن لا يراه، والبوت يملؤه فيُكشف.
      نستخدم نمط visually-hidden (لا يزيح خارج الشاشة) لتجنّب سكرول أفقي في RTL. --}}
@@ -23,8 +27,9 @@
   @endif
 
   {{-- بلا رقم قومي (تقييم الخدمة): الاسم والهاتف في سطر واحد بدل سطرين --}}
-  @php($nameWithPhone = ! $showNationalId && $showPhone)
+  @php($nameWithPhone = $showName && ! $showNationalId && $showPhone)
 
+  @if($showName)
   <div @class(['grid2' => $nameWithPhone])>
   <div class="field">
     <label>الاسم</label>
@@ -41,9 +46,10 @@
     </div>
   @endif
   </div>
+  @endif
 
-  @if($showNationalId || ($showPhone && ! $nameWithPhone))
-  <div class="grid2">
+  @if(! $phoneLast && ($showNationalId || ($showPhone && ! $nameWithPhone)))
+  <div @class(['grid2' => $showNationalId && $showPhone])>
     @if($showNationalId)
     <div class="field">
       <label>الرقم القومي</label>
@@ -101,6 +107,15 @@
       </div>
       @error('office_id')<p class="err">{{ $message }}</p>@enderror
     </div>
+  </div>
+  @endif
+
+  @if($phoneLast && $showPhone)
+  <div class="field">
+    <label>رقم الهاتف المحمول</label>
+    <input type="tel" inputmode="numeric" maxlength="11" class="inp" wire:model.live.debounce.600ms="phone"
+           oninput="this.value = digitsOnly(this.value)" placeholder="01XXXXXXXXX" />
+    @error('phone')<p class="err">{{ $message }}</p>@enderror
   </div>
   @endif
 </div>

@@ -120,7 +120,7 @@ it('يحفظ التقييم الصحيح', function () {
         ->set('rating_queue', 3)
         ->set('rating_cleanliness', 5)
         ->set('rating_clarity', 4)
-        ->set('overall_rating', 4)
+        
         ->call('submit')
         ->assertHasNoErrors()
         ->assertSet('submitted', true);
@@ -142,7 +142,7 @@ it('يمنع الحفظ عند التكرار حتى لو وصل الإرسال 
     identify(Livewire::test(Rating::class), $office)
         ->set('wait_time', 'under_15')
         ->set('rating_speed', 5)->set('rating_staff', 5)->set('rating_queue', 5)
-        ->set('rating_cleanliness', 5)->set('rating_clarity', 5)->set('overall_rating', 5)
+        ->set('rating_cleanliness', 5)->set('rating_clarity', 5)
         ->call('submit')
         ->assertSet('gateBlocked', true)
         ->assertSet('submitted', false);
@@ -172,7 +172,7 @@ it('يمنع الإرسال عند تجاوز حد الجهاز في الدقي�
     identify(Livewire::test(Rating::class), $office)
         ->set('wait_time', 'under_15')
         ->set('rating_speed', 5)->set('rating_staff', 5)->set('rating_queue', 5)
-        ->set('rating_cleanliness', 5)->set('rating_clarity', 5)->set('overall_rating', 5)
+        ->set('rating_cleanliness', 5)->set('rating_clarity', 5)
         ->call('submit')
         ->assertHasErrors('gate')
         ->assertSet('submitted', false);

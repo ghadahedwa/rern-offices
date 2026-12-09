@@ -55,7 +55,7 @@ function anonFill($component, Office $office)
         ->set('office_id', $office->id)
         ->set('wait_time', 'under_15')
         ->set('rating_speed', 5)->set('rating_staff', 4)->set('rating_queue', 3)
-        ->set('rating_cleanliness', 5)->set('rating_clarity', 4)->set('overall_rating', 4);
+        ->set('rating_cleanliness', 5)->set('rating_clarity', 4);
 }
 
 function anonAdmin(): User

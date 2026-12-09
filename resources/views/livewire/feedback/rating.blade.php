@@ -21,13 +21,6 @@
 .stars-input .star:hover{transform:scale(1.15)}
 .stars-input .star.on{color:var(--accent)}
 
-/* overall — بارز */
-.overall{margin-top:6px;text-align:center;background:var(--accent-tint);
-  border:1px solid color-mix(in srgb,var(--accent) 40%,var(--line));border-radius:16px;padding:18px}
-.overall .lbl{font-family:'Reem Kufi',sans-serif;font-size:14px;font-weight:600;color:var(--ink);margin-bottom:10px}
-.overall .stars-input{justify-content:center;gap:8px}
-.overall .stars-input .star svg{width:38px;height:38px}
-
 @media (max-width:520px){
   .crit{flex-direction:column;align-items:flex-start;gap:6px}
   .stars-input .star svg{width:30px;height:30px}
@@ -101,22 +94,6 @@
           @foreach($criteria as $model => [$label, $optional])
             @include('livewire.feedback.includes.star-row', ['label' => $label, 'model' => $model, 'optional' => $optional])
           @endforeach
-        </div>
-
-        {{-- التقييم العام --}}
-        <div class="sec">
-          <div class="overall" x-data="{ v: @entangle('overall_rating'), hover: 0 }" @mouseleave="hover = 0">
-            <div class="lbl">مدى رضائك عن الخدمة بشكل عام</div>
-            <div class="stars-input" role="radiogroup" aria-label="التقييم العام">
-              <template x-for="i in 5" :key="i">
-                <button type="button" class="star" :class="(hover || v) >= i ? 'on' : ''"
-                        @mouseenter="hover = i" @click="v = i" :aria-label="i + ' من 5'">
-                  <svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L4.5 9.2l5.9-.9Z"/></svg>
-                </button>
-              </template>
-            </div>
-            @error('overall_rating')<p class="err">{{ $message }}</p>@enderror
-          </div>
         </div>
 
         {{-- ملاحظات --}}

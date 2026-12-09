@@ -16,12 +16,20 @@ use Spatie\Permission\Models\Role;
 uses(RefreshDatabase::class);
 
 /**
- * «رضاك عن الخدمة» — عشر نجوم بلا هوية ولا مقر ولا IP، وتقرير «مدى رضا المواطن».
+ * «مدى رضائك بشكل عام» — عشر نجوم + المحافظة والمقر والهاتف (إلزامية)، وتقرير «مدى رضا المواطن».
  * ورقة المواصفات: ١–٤ سلبي · ٥ محايد · ٦–١٠ إيجابي، والمؤشر = (المتوسط − ١) ÷ ٩ × ١٠٠.
  */
-function satForm(string $device = 'dddddddddddddddddddddddddddddddd')
+const SAT_PHONE = '01012345678';
+
+/** الفورم من جهاز بعينه وقد اختير المقر وكُتب الهاتف. */
+function satForm(?\App\Models\Office $office = null, string $device = 'dddddddddddddddddddddddddddddddd', string $phone = SAT_PHONE)
 {
-    return Livewire::withCookies([FeedbackDevice::COOKIE => $device])->test(Satisfaction::class);
+    $office ??= \App\Models\Office::factory()->public()->create();
+
+    return Livewire::withCookies([FeedbackDevice::COOKIE => $device])->test(Satisfaction::class)
+        ->set('governorate_id', $office->governorate_id)
+        ->set('office_id', $office->id)
+        ->set('phone', $phone);
 }
 
 function satAdmin(): User
@@ -47,22 +55,49 @@ it('الرئيسية فيها الكارت بعد «تقييم الخدمات ا
     expect(strpos($html, route('feedback.digital')))->toBeLessThan(strpos($html, route('feedback.satisfaction')));
 });
 
-it('الصفحة عشر نجوم بلا خانة هوية ولا مقر، وتُصدر رمز الجهاز', function () {
+it('الصفحة فيها المحافظة والهاتف بلا اسم ولا رقم قومي، وتُصدر رمز الجهاز', function () {
     $this->get(route('feedback.satisfaction'))->assertOk()
-        ->assertSee('مدى رضائك')->assertSee('غير راضٍ تماماً')->assertSee('راضٍ تماماً')
-        ->assertDontSeeHtml('wire:model.live="governorate_id"')
-        ->assertDontSeeHtml('wire:model.live="national_id"')
-        ->assertDontSeeHtml('wire:model.live="phone"')
+        ->assertSee('مدى رضائك')->assertSee('المحافظة')->assertSee('رقم الهاتف المحمول')
+        ->assertSeeHtml('wire:model.live="governorate_id"')
+        ->assertSeeHtml('wire:model.live.debounce.600ms="phone"')
+        ->assertDontSeeHtml('wire:model="name"')
+        ->assertDontSeeHtml('wire:model.live.debounce.600ms="national_id"')
         ->assertCookie(FeedbackDevice::COOKIE);
 });
 
-it('الإرسال يحفظ الدرجة والرمز فقط', function () {
-    satForm()->set('score', 7)->call('submit')->assertSet('submitted', true);
+it('النجوم ظاهرة من أول الصفحة مع المقر والهاتف، وتختفي عند الحجب', function () {
+    Livewire::test(Satisfaction::class)->assertSee('غير راضٍ تماماً');
+
+    $office = \App\Models\Office::factory()->public()->create();
+    satForm($office)->set('score', 9)->call('submit');
+    satForm($office)->assertSet('gateBlocked', true)->assertDontSee('غير راضٍ تماماً');
+});
+
+it('الإرسال يحفظ الدرجة والمقر والهاتف ورمز الجهاز، والمحافظة من المقر', function () {
+    $office = \App\Models\Office::factory()->public()->create();
+
+    satForm($office)->set('score', 7)->call('submit')->assertSet('submitted', true);
 
     $row = FeedbackSatisfaction::sole();
-    expect($row->score)->toBe(7)->and($row->device_token)->toBe('dddddddddddddddddddddddddddddddd');
-    expect(\Illuminate\Support\Facades\Schema::getColumnListing('feedback_satisfactions'))
-        ->toBe(['id', 'score', 'device_token', 'created_at', 'updated_at']);   // لا اسم ولا هاتف ولا IP ولا مقر
+    expect($row->score)->toBe(7)->and($row->office_id)->toBe($office->id)
+        ->and($row->governorate_id)->toBe($office->governorate_id)
+        ->and($row->phone)->toBe(SAT_PHONE)
+        ->and($row->device_token)->toBe('dddddddddddddddddddddddddddddddd');
+});
+
+it('الهاتف إلزامي وبصيغة مصرية صحيحة', function (string $phone) {
+    satForm(null, 'dddddddddddddddddddddddddddddddd', $phone)->set('score', 7)->call('submit')->assertHasErrors('phone');
+
+    expect(FeedbackSatisfaction::count())->toBe(0);
+})->with(['', '123', '01312345678', '0101234567a']);
+
+it('المقر إلزامي ولا يُقبل مقر غير ظاهر للمواطن', function () {
+    Livewire::test(Satisfaction::class)->set('phone', SAT_PHONE)->set('score', 7)->call('submit')
+        ->assertHasErrors(['governorate_id', 'office_id']);
+
+    $hidden = \App\Models\Office::factory()->create();   // نوعه غير عام
+    satForm($hidden)->set('score', 7)->call('submit')->assertHasErrors('office_id');
+    expect(FeedbackSatisfaction::count())->toBe(0);
 });
 
 it('بلا درجة أو بدرجة خارج السلّم لا يُحفظ شيء', function (mixed $score) {
@@ -71,43 +106,44 @@ it('بلا درجة أو بدرجة خارج السلّم لا يُحفظ شيء
     expect(FeedbackSatisfaction::count())->toBe(0);
 })->with([null, 0, 11, -3]);
 
-it('تقييمٌ واحد لكل جهاز خلال المدة، وبعدها يُسمح', function () {
-    satForm()->set('score', 9)->call('submit');
+it('تقييمٌ واحد لكل مقر خلال المدة بالجهاز أو الهاتف، وبعدها يُسمح', function () {
+    $office = \App\Models\Office::factory()->public()->create();
+    satForm($office)->set('score', 9)->call('submit');
 
-    satForm()->set('score', 2)->call('submit')->assertSet('blocked', true)->assertSet('submitted', false);
+    satForm($office, 'dddddddddddddddddddddddddddddddd', '01112345678')->assertSet('gateBlocked', true);   // الجهاز نفسه وهاتف آخر
+    satForm($office, str_repeat('b', 32))->assertSet('gateBlocked', true);                                  // الهاتف نفسه وجهاز آخر
+    satForm($office)->set('score', 2)->call('submit')->assertSet('submitted', false);
     expect(FeedbackSatisfaction::count())->toBe(1);
 
     $this->travel((int) config('feedback.window_days') + 1)->days();
-    satForm()->set('score', 2)->call('submit')->assertSet('submitted', true);
+    satForm($office)->set('score', 2)->call('submit')->assertSet('submitted', true);
     expect(FeedbackSatisfaction::count())->toBe(2);
 });
 
-it('جهاز آخر لا يُحجب بتقييم غيره', function () {
-    satForm('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')->set('score', 9)->call('submit');
+it('جهاز وهاتف آخران، أو مقرٌّ آخر، لا يُحجبان بتقييم غيرهما', function () {
+    $office = \App\Models\Office::factory()->public()->create();
+    satForm($office, str_repeat('a', 32))->set('score', 9)->call('submit');
 
-    satForm('bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb')->set('score', 4)->call('submit')->assertSet('submitted', true);
-    expect(FeedbackSatisfaction::count())->toBe(2);
+    satForm($office, str_repeat('b', 32), '01112345678')->set('score', 4)->call('submit')->assertSet('submitted', true);
+    satForm(null, str_repeat('a', 32))->set('score', 4)->call('submit')->assertSet('submitted', true);   // مقر آخر بالجهاز والهاتف نفسيهما
+    expect(FeedbackSatisfaction::count())->toBe(3);
 });
 
-it('الحجب يظهر من فتح الصفحة بلا تسجيل رفض، وتكرار الإرسال يُسجَّل مرة بلا IP ولا متصفح', function () {
-    $stale = satForm();   // صفحة فُتحت قبل أن يُرسل الجهاز نفسه من تبويبٍ آخر
-    satForm()->set('score', 9)->call('submit');
-
-    satForm()->assertSet('blocked', true);
+it('الحجب يُسجَّل عند دخوله من اختيار المقر، وكل رفض بالمقر والهاتف', function () {
+    $office = \App\Models\Office::factory()->public()->create();
+    $stale = satForm($office);   // صفحة فُتحت قبل أن يُرسل الجهاز نفسه من تبويبٍ آخر
+    satForm($office)->set('score', 9)->call('submit');
     expect(FeedbackRejectedAttempt::count())->toBe(0);
 
-    $stale->set('score', 5)->call('submit')->call('submit');
+    satForm($office)->assertSet('gateBlocked', true);   // الفحص التفاعلي كباقي الفورمات: يُسجَّل دخول الحجب مرة
+    $stale->set('score', 5)->call('submit');
 
-    $rejected = FeedbackRejectedAttempt::sole();
-    expect($rejected->type)->toBe('satisfaction')->and($rejected->reason)->toBe('duplicate_window')
-        ->and($rejected->ip_address)->toBeNull()->and($rejected->user_agent)->toBeNull()->and($rejected->device_token)->toBeNull();
-});
-
-it('بلا رمز جهاز لا يُحجب أحد (الشرط الفارغ يطابق كل الصفوف)', function () {
-    FeedbackSatisfaction::factory()->create(['device_token' => '']);   // صفٌّ بلا رمز فعلي
-
-    expect(app(FeedbackGate::class)->satisfactionRetryDate(null))->toBeNull()
-        ->and(app(FeedbackGate::class)->satisfactionRetryDate(''))->toBeNull();
+    $rejected = FeedbackRejectedAttempt::all();
+    expect($rejected)->toHaveCount(2)
+        ->and($rejected->pluck('type')->unique()->all())->toBe(['satisfaction'])
+        ->and($rejected->pluck('reason')->unique()->all())->toBe(['duplicate_window'])
+        ->and($rejected->pluck('office_id')->unique()->all())->toBe([$office->id])
+        ->and($rejected->pluck('phone')->filter()->unique()->values()->all())->toBe([SAT_PHONE]);   // الفحص التفاعلي يسبق كتابة الهاتف فيُسجَّل بلا هاتف
 });
 
 it('المصيدة تُظهر «شكراً» بلا حفظ', function () {
@@ -117,15 +153,16 @@ it('المصيدة تُظهر «شكراً» بلا حفظ', function () {
         ->and(FeedbackRejectedAttempt::sole()->reason)->toBe('honeypot');
 });
 
-it('سقف الـIP اليومي يوقف السيل ولو تغيّر رمز الجهاز', function () {
+it('سقف الـIP اليومي لكل مقر يوقف السيل ولو تغيّر الجهاز والهاتف', function () {
     config(['feedback.ip_max_per_day_per_office' => 2, 'feedback.ip_max_per_minute' => 100]);
-    RateLimiter::clear('feedback:satisfaction:127.0.0.1');
+    $office = \App\Models\Office::factory()->public()->create();
+    RateLimiter::clear('feedback:office:127.0.0.1:'.$office->id);
 
-    foreach (['a', 'b'] as $i => $c) {
-        satForm(str_repeat($c, 32))->set('score', 6)->call('submit')->assertSet('submitted', true);
+    foreach (['a' => '01012345671', 'b' => '01012345672'] as $c => $phone) {
+        satForm($office, str_repeat($c, 32), $phone)->set('score', 6)->call('submit')->assertSet('submitted', true);
     }
 
-    satForm(str_repeat('c', 32))->set('score', 6)->call('submit')->assertHasErrors('gate')->assertSet('submitted', false);
+    satForm($office, str_repeat('c', 32), '01012345673')->set('score', 6)->call('submit')->assertHasErrors('gate')->assertSet('submitted', false);
     expect(FeedbackSatisfaction::count())->toBe(2)
         ->and(FeedbackRejectedAttempt::sole()->reason)->toBe('ip_daily_cap');
 });
@@ -177,8 +214,9 @@ it('الاتجاه الشهري يفصل الشهور، وفلتر الفترة 
 });
 
 it('صندوق جودة البيانات يعدّ التكرارات المرفوضة', function () {
-    $stale = satForm();
-    satForm()->set('score', 9)->call('submit');
+    $office = \App\Models\Office::factory()->public()->create();
+    $stale = satForm($office);
+    satForm($office)->set('score', 9)->call('submit');
     $stale->set('score', 9)->call('submit');
 
     expect((new SatisfactionReport)->all()['duplicates'])->toBe(1);

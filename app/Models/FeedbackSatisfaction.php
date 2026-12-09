@@ -18,7 +18,7 @@ class FeedbackSatisfaction extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['score', 'device_token'];
+    protected $fillable = ['score', 'governorate_id', 'office_id', 'phone', 'device_token'];
 
     protected $casts = ['score' => 'integer'];
 

@@ -81,7 +81,7 @@ it('يقبل أرقام المحمول المصرية الصحيحة', function 
         ->set('office_id', $office->id)
         ->set('wait_time', 'under_15')
         ->set('rating_speed', 5)->set('rating_staff', 5)->set('rating_queue', 5)
-        ->set('rating_cleanliness', 5)->set('rating_clarity', 5)->set('overall_rating', 5)
+        ->set('rating_cleanliness', 5)->set('rating_clarity', 5)
         ->call('submit')
         ->assertHasNoErrors();
 })->with(['010' => '01012345678', '011' => '01112345678', '012' => '01212345678', '015' => '01512345678']);
@@ -97,7 +97,7 @@ it('يرفض رقم الهاتف غير الصحيح', function (string $phone) 
         ->set('office_id', $office->id)
         ->set('wait_time', 'under_15')
         ->set('rating_speed', 5)->set('rating_staff', 5)->set('rating_queue', 5)
-        ->set('rating_cleanliness', 5)->set('rating_clarity', 5)->set('overall_rating', 5)
+        ->set('rating_cleanliness', 5)->set('rating_clarity', 5)
         ->call('submit')
         ->assertHasErrors('phone')
         ->assertSet('submitted', false);
@@ -129,7 +129,7 @@ it('يرفض التقييم لمقر من نوع غير ظاهر للمواطن'
         ->set('office_id', $office->id)
         ->set('wait_time', 'under_15')
         ->set('rating_speed', 5)->set('rating_staff', 5)->set('rating_queue', 5)
-        ->set('rating_cleanliness', 5)->set('rating_clarity', 5)->set('overall_rating', 5)
+        ->set('rating_cleanliness', 5)->set('rating_clarity', 5)
         ->call('submit')
         ->assertHasErrors('office_id')
         ->assertSet('submitted', false);
@@ -165,7 +165,7 @@ it('يرفض مقراً غير موجود أصلاً', function () {
         ->set('office_id', 999999)
         ->set('wait_time', 'under_15')
         ->set('rating_speed', 5)->set('rating_staff', 5)->set('rating_queue', 5)
-        ->set('rating_cleanliness', 5)->set('rating_clarity', 5)->set('overall_rating', 5)
+        ->set('rating_cleanliness', 5)->set('rating_clarity', 5)
         ->call('submit')
         ->assertHasErrors('office_id');
 
@@ -184,7 +184,7 @@ it('يحفظ محافظة المقر لا المحافظة المرسَلة', fu
         ->set('office_id', $office->id)
         ->set('wait_time', 'under_15')
         ->set('rating_speed', 5)->set('rating_staff', 5)->set('rating_queue', 5)
-        ->set('rating_cleanliness', 5)->set('rating_clarity', 5)->set('overall_rating', 5)
+        ->set('rating_cleanliness', 5)->set('rating_clarity', 5)
         ->call('submit')
         ->assertHasNoErrors();
 

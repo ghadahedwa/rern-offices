@@ -111,8 +111,13 @@ class FeedbackGate
 
         // withTrashed: الصف المحذوف إدارياً (سلة المحذوفات) يظل حارساً للنافذة.
         // بدونها يصير حذف رأي عبثي من شاشة النتائج إذناً لصاحبه بإعادة إرساله فوراً.
-        $last = $this->queryFor($type)
-            ->withTrashed()
+        // «مدى رضائك» بلا سلة محذوفات (لا SoftDeletes) — withTrashed لا يوجد عليه.
+        $query = $this->queryFor($type);
+        if (in_array(\Illuminate\Database\Eloquent\SoftDeletes::class, class_uses_recursive($query->getModel()), true)) {
+            $query->withTrashed();
+        }
+
+        $last = $query
             ->when($officeId === null,
                 fn ($q) => $q->whereNull('office_id'),
                 fn ($q) => $q->where('office_id', $officeId))
@@ -139,43 +144,6 @@ class FeedbackGate
                 'matched_at' => $last->created_at,
             ],
         ];
-    }
-
-    /**
-     * قفل «رضاك عن الخدمة»: تاريخ السماح القادم لهذا الجهاز، أو null.
-     *
-     * جدوله بلا هوية ولا مقر، فلا يمرّ بـduplicateMatch (أعمدته غير موجودة فيه).
-     * ⚠️ بلا رمز جهاز يُرجع null فوراً — شرطٌ فارغ يطابق كل الصفوف فيحجب الجميع.
-     */
-    public function satisfactionRetryDate(?string $deviceToken): ?CarbonInterface
-    {
-        if ((string) $deviceToken === '') {
-            return null;
-        }
-
-        $windowDays = (int) config('feedback.window_days', 7);
-
-        $last = FeedbackSatisfaction::query()
-            ->where('device_token', $deviceToken)
-            ->where('created_at', '>=', now()->subDays($windowDays))
-            ->latest('created_at')
-            ->first();
-
-        return $last?->created_at->copy()->addDays($windowDays);
-    }
-
-    /** سقف الإرسال اليومي من خط إنترنت واحد لهذا الكارت — العدّاد في الذاكرة المؤقتة، لا IP محفوظ. */
-    public function satisfactionIpCapExceeded(string $ip): bool
-    {
-        return RateLimiter::tooManyAttempts(
-            'feedback:satisfaction:'.$ip,
-            (int) config('feedback.ip_max_per_day_per_office', 30),
-        );
-    }
-
-    public function hitSatisfactionIpCap(string $ip): void
-    {
-        RateLimiter::hit('feedback:satisfaction:'.$ip, 86400);
     }
 
     /** هل تجاوز هذا الـ IP الحد المسموح في الدقيقة؟ (صمّام بوتات) */
@@ -229,9 +197,7 @@ class FeedbackGate
      */
     public function logRejection(string $type, string $reason, ?string $nationalId, ?string $phone, ?int $officeId, Request $request, ?string $deviceToken = null, array $match = []): void
     {
-        // «رضاك عن الخدمة» بلا هوية بتصميمه: لا IP ولا متصفح ولا بصمة مع رفضه (الورقة: لا يُخزَّن IP خاماً)
-        $confidential = $type === self::TYPE_SATISFACTION
-            || (FeedbackMessage::isType($type) && FeedbackMessage::isConfidential($type));
+        $confidential = FeedbackMessage::isType($type) && FeedbackMessage::isConfidential($type);
 
         FeedbackRejectedAttempt::create([
             'type'         => $type,

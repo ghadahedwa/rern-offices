@@ -2,115 +2,98 @@
 
 namespace App\Livewire\Feedback;
 
+use App\Livewire\Feedback\Concerns\InteractsWithFeedbackGate;
 use App\Models\FeedbackSatisfaction;
+use App\Rules\PublicFeedbackOffice;
 use App\Services\FeedbackGate;
-use App\Support\FeedbackDevice;
-use Illuminate\Support\Facades\DB;
+use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
 /**
- * «رضاك عن الخدمة» — عشر نجوم بلا اسم ولا رقم قومي ولا هاتف ولا مقر.
+ * «مدى رضائك بشكل عام» — عشر نجوم + المحافظة والمقر والهاتف (إلزامية بقرار المستخدمة 2026-12-09).
  *
- * الحماية بلا هوية: رمز الجهاز (FeedbackDevice) يقفل تقييماً واحداً كل `window_days`،
- * وسقط الـIP اليومي صمّامٌ خشن، وhoneypot. والـIP لا يُحفظ مع التقييم ولا مع رفضه.
+ * الحماية كباقي فورمات البوابة (trait InteractsWithFeedbackGate): honeypot · سقف الـIP في الدقيقة ·
+ * سقف اليوم لكل (IP + مقر) · قفل أسبوع لكل مقر بالهاتف أو بصمة الجهاز.
  *
- * ⚠️ الدرجة تصل من المتصفح فتُفحص بقائمة السلّم، لا بما أرسله العميل.
+ * ⚠️ الدرجة تصل من المتصفح فتُفحص بقائمة السلّم، والمقر بـPublicFeedbackOffice، والمحافظة تُشتق من المقر.
  */
 #[Layout('components.layouts.feedback')]
 class Satisfaction extends Component
 {
+    use InteractsWithFeedbackGate;
+
+    /* الهوية: لا اسم ولا رقم قومي — الخانتان تبقيان فارغتين ولا تُحفظان (identityPolicy = none) */
+    public string $name = '';
+    public string $national_id = '';
+    public string $phone = '';
+    public ?int $governorate_id = null;
+    public ?int $office_id = null;
+
     /** الدرجة المختارة (١–١٠) — null قبل الاختيار. */
     public ?int $score = null;
 
-    /** حقل مصيدة مخفي — لو اتملأ فهو بوت. */
-    public string $website = '';
-
     public bool $submitted = false;
-
-    /** محجوب بقاعدة التكرار؟ */
-    public bool $blocked = false;
-
-    public string $retryDate = '';
 
     public function mount(): void
     {
-        // يُصدر رمز الجهاز مع تحميل الصفحة (قبل أي تفاعل)، ويُظهر الحجب من أول فتح بلا تسجيل رفض.
-        $this->evaluate(logRejection: false);
+        $this->resumeFromCarry();
     }
 
-    public function submit(): void
+    protected function feedbackType(): string
     {
-        $gate = app(FeedbackGate::class);
-        $ip = (string) request()->ip();
-
-        // 1) honeypot — بوت: «شكراً» بلا حفظ حتى لا يعرف أنه انكشف
-        if (trim($this->website) !== '') {
-            $gate->logRejection(FeedbackGate::TYPE_SATISFACTION, 'honeypot', null, null, null, request());
-            $this->submitted = true;
-
-            return;
-        }
-
-        $this->validate(
-            ['score' => ['required', 'integer', 'between:'.FeedbackSatisfaction::MIN.','.FeedbackSatisfaction::MAX]],
-            ['score.required' => 'اختر درجة من النجوم أولاً.', 'score.between' => 'اختر درجة من النجوم أولاً.', 'score.integer' => 'اختر درجة من النجوم أولاً.'],
-        );
-
-        // 2) صمّام البوتات (IP في الدقيقة)
-        if ($gate->ipThrottled($ip)) {
-            $gate->logRejection(FeedbackGate::TYPE_SATISFACTION, 'rate_limit', null, null, null, request());
-            $this->addError('gate', 'تم استقبال عدد كبير من المحاولات من جهازك، برجاء المحاولة بعد قليل.');
-
-            return;
-        }
-        $gate->hitIp($ip);
-
-        // 3) سقف اليوم من خط واحد
-        if ($gate->satisfactionIpCapExceeded($ip)) {
-            $gate->logRejection(FeedbackGate::TYPE_SATISFACTION, 'ip_daily_cap', null, null, null, request());
-            $this->addError('gate', 'تم استقبال عدد كبير من التقييمات من نفس شبكة الإنترنت اليوم، برجاء المحاولة غداً.');
-
-            return;
-        }
-
-        // 4) قفل الجهاز
-        $this->evaluate(logRejection: true);
-        if ($this->blocked) {
-            return;
-        }
-
-        // 5) الحفظ — ويُحتسب على السقف الناجحُ وحده
-        DB::transaction(fn () => FeedbackSatisfaction::create([
-            'score'        => $this->score,
-            'device_token' => app(FeedbackDevice::class)->token(),
-        ]));
-        $gate->hitSatisfactionIpCap($ip);
-
-        $this->submitted = true;
+        return FeedbackGate::TYPE_SATISFACTION;
     }
 
-    /**
-     * فحص القفل. ⚠️ الرمز يُقرأ من الطلب (كوكي مشفَّر) لا من خاصية عامة — خصائص Livewire تُزوَّر.
-     * يُسجَّل الرفض مرة واحدة عند الدخول في الحجب لا مع كل فحص.
-     */
-    private function evaluate(bool $logRejection): void
+    /** الهاتف إلزامي، والاسم والرقم القومي لا يظهران. */
+    protected function identityPolicy(): array
     {
-        $wasBlocked = $this->blocked;
-        $retry = app(FeedbackGate::class)->satisfactionRetryDate(app(FeedbackDevice::class)->token());
-
-        $this->blocked = $retry !== null;
-        $this->retryDate = $retry ? $this->arabicDate($retry) : '';
-
-        if ($this->blocked && ! $wasBlocked && $logRejection) {
-            app(FeedbackGate::class)->logRejection(FeedbackGate::TYPE_SATISFACTION, 'duplicate_window', null, null, null, request());
-        }
+        return ['name' => 'none', 'national_id' => 'none', 'phone' => 'required'];
     }
 
-    private function arabicDate(\Carbon\CarbonInterface $date): string
+    public function updatedOfficeId(): void
     {
-        return strtr($date->locale('ar')->translatedFormat('j F Y'), ['0' => '٠', '1' => '١', '2' => '٢', '3' => '٣', '4' => '٤',
-            '5' => '٥', '6' => '٦', '7' => '٧', '8' => '٨', '9' => '٩']);
+        $this->evaluateGate();
+    }
+
+    public function updatedPhone(): void
+    {
+        $this->evaluateGate();
+    }
+
+    protected function rules(): array
+    {
+        return [
+            ...$this->identityRules(),
+            'governorate_id' => ['required', 'exists:governorates,id'],
+            'office_id'      => ['required', new PublicFeedbackOffice],
+            'score'          => ['required', 'integer', 'between:'.FeedbackSatisfaction::MIN.','.FeedbackSatisfaction::MAX],
+        ];
+    }
+
+    protected function messages(): array
+    {
+        return $this->identityMessages() + [
+            'score.required' => 'اختر عدد النجوم أولاً.',
+            'score.between'  => 'اختر عدد النجوم أولاً.',
+            'score.integer'  => 'اختر عدد النجوم أولاً.',
+        ];
+    }
+
+    protected function validationAttributes(): array
+    {
+        return ['phone' => 'رقم الهاتف', 'governorate_id' => 'المحافظة', 'office_id' => 'المقر', 'score' => 'عدد النجوم'];
+    }
+
+    protected function persist(string $ip): void
+    {
+        FeedbackSatisfaction::create([
+            'score'          => $this->score,
+            'governorate_id' => $this->officeGovernorateId(),
+            'office_id'      => $this->office_id,
+            'phone'          => $this->identityValue('phone') ?: null,
+            'device_token'   => $this->gateDeviceToken() ?: null,
+        ]);
     }
 
     public function render()

@@ -31,7 +31,7 @@ function policyRating(Office $office)
         ->set('governorate_id', $office->governorate_id)->set('office_id', $office->id)
         ->set('wait_time', 'under_15')
         ->set('rating_speed', 5)->set('rating_staff', 5)->set('rating_queue', 5)
-        ->set('rating_cleanliness', 5)->set('rating_clarity', 5)->set('overall_rating', 5);
+        ->set('rating_cleanliness', 5)->set('rating_clarity', 5);
 }
 
 /* ===================== بلا تنويه ===================== */
@@ -148,4 +148,14 @@ it('هاتف ورقم قومي يصلان من المتصفح في الخدما�
         ->call('submit')->assertHasNoErrors()->assertSet('submitted', true);
 
     expect(FeedbackDigitalRating::sole())->phone->toBeNull()->national_id->toBeNull();
+});
+
+it('«التقييم العام» خرج من فورم تقييم الخدمة (صار كارتاً مستقلاً) ولا يُطلب ولا يُحفظ', function () {
+    $office = Office::factory()->public()->create();
+
+    Livewire::test(Rating::class)->assertDontSee('مدى رضائك عن الخدمة بشكل عام');
+
+    policyRating($office)->set('phone', POLICY_PHONE)->call('submit')->assertHasNoErrors()->assertSet('submitted', true);
+
+    expect(\App\Models\FeedbackRating::sole()->overall_rating)->toBeNull();
 });
