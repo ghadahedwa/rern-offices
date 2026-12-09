@@ -6,6 +6,7 @@ use App\Models\FeedbackDigitalRating;
 use App\Models\FeedbackMessage;
 use App\Models\FeedbackRating;
 use App\Models\FeedbackRejectedAttempt;
+use App\Models\FeedbackSatisfaction;
 use App\Models\FeedbackSuggestion;
 use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
@@ -22,9 +23,10 @@ class FeedbackGate
     public const TYPE_RATING = 'rating';
     public const TYPE_SUGGESTION = 'suggestion';
     public const TYPE_DIGITAL = 'digital';
+    public const TYPE_SATISFACTION = 'satisfaction';
 
-    /** أنواع الفورمات الثلاثة — والرسائل النصية بعدها من FeedbackMessage::types() (انظر types()). */
-    public const TYPES = [self::TYPE_RATING, self::TYPE_SUGGESTION, self::TYPE_DIGITAL];
+    /** أنواع الفورمات — والرسائل النصية بعدها من FeedbackMessage::types() (انظر types()). */
+    public const TYPES = [self::TYPE_RATING, self::TYPE_SUGGESTION, self::TYPE_DIGITAL, self::TYPE_SATISFACTION];
 
     /** كل الأنواع — تقرؤها شاشة المحاولات المرفوضة في فلترها. */
     public static function types(): array
@@ -45,7 +47,8 @@ class FeedbackGate
             self::TYPE_RATING     => FeedbackRating::class,
             self::TYPE_SUGGESTION => FeedbackSuggestion::class,
             self::TYPE_DIGITAL    => FeedbackDigitalRating::class,
-            default               => FeedbackMessage::isType($type)
+            self::TYPE_SATISFACTION => FeedbackSatisfaction::class,
+            default              => FeedbackMessage::isType($type)
                 ? FeedbackMessage::class
                 : throw new \InvalidArgumentException("نوع رأي غير معروف: {$type}"),
         };
@@ -138,6 +141,43 @@ class FeedbackGate
         ];
     }
 
+    /**
+     * قفل «رضاك عن الخدمة»: تاريخ السماح القادم لهذا الجهاز، أو null.
+     *
+     * جدوله بلا هوية ولا مقر، فلا يمرّ بـduplicateMatch (أعمدته غير موجودة فيه).
+     * ⚠️ بلا رمز جهاز يُرجع null فوراً — شرطٌ فارغ يطابق كل الصفوف فيحجب الجميع.
+     */
+    public function satisfactionRetryDate(?string $deviceToken): ?CarbonInterface
+    {
+        if ((string) $deviceToken === '') {
+            return null;
+        }
+
+        $windowDays = (int) config('feedback.window_days', 7);
+
+        $last = FeedbackSatisfaction::query()
+            ->where('device_token', $deviceToken)
+            ->where('created_at', '>=', now()->subDays($windowDays))
+            ->latest('created_at')
+            ->first();
+
+        return $last?->created_at->copy()->addDays($windowDays);
+    }
+
+    /** سقف الإرسال اليومي من خط إنترنت واحد لهذا الكارت — العدّاد في الذاكرة المؤقتة، لا IP محفوظ. */
+    public function satisfactionIpCapExceeded(string $ip): bool
+    {
+        return RateLimiter::tooManyAttempts(
+            'feedback:satisfaction:'.$ip,
+            (int) config('feedback.ip_max_per_day_per_office', 30),
+        );
+    }
+
+    public function hitSatisfactionIpCap(string $ip): void
+    {
+        RateLimiter::hit('feedback:satisfaction:'.$ip, 86400);
+    }
+
     /** هل تجاوز هذا الـ IP الحد المسموح في الدقيقة؟ (صمّام بوتات) */
     public function ipThrottled(string $ip): bool
     {
@@ -189,7 +229,9 @@ class FeedbackGate
      */
     public function logRejection(string $type, string $reason, ?string $nationalId, ?string $phone, ?int $officeId, Request $request, ?string $deviceToken = null, array $match = []): void
     {
-        $confidential = FeedbackMessage::isType($type) && FeedbackMessage::isConfidential($type);
+        // «رضاك عن الخدمة» بلا هوية بتصميمه: لا IP ولا متصفح ولا بصمة مع رفضه (الورقة: لا يُخزَّن IP خاماً)
+        $confidential = $type === self::TYPE_SATISFACTION
+            || (FeedbackMessage::isType($type) && FeedbackMessage::isConfidential($type));
 
         FeedbackRejectedAttempt::create([
             'type'         => $type,

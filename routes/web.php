@@ -10,6 +10,8 @@ Route::view('feedback', 'feedback.landing')->name('feedback');
 Route::livewire('feedback/rating', \App\Livewire\Feedback\Rating::class)->name('feedback.rating');
 Route::livewire('feedback/suggestion', \App\Livewire\Feedback\Suggestion::class)->name('feedback.suggestion');
 Route::livewire('feedback/digital', \App\Livewire\Feedback\DigitalPlatforms::class)->name('feedback.digital');
+// رضاك عن الخدمة — عشر نجوم بلا هوية (قبل المسار العام {messageType} الذي يطابق أي اسم)
+Route::livewire('feedback/satisfaction', \App\Livewire\Feedback\Satisfaction::class)->name('feedback.satisfaction');
 // المستندات المطلوبة — صفحة قراءة (المعاملات من «المستندات المطلوبة للمعاملات» في إدارة النظام)
 Route::livewire('feedback/documents', \App\Livewire\Feedback\Documents::class)->name('feedback.documents');
 // الرسائل النصية (شكر موظف · …) — فورم واحد، والنوع مقيَّد بأنواع FeedbackMessage::TYPES
@@ -216,6 +218,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::livewire('opinions', \App\Livewire\FeedbackResults\Opinions::class)->name('opinions');
             Route::livewire('digital', \App\Livewire\FeedbackResults\DigitalRatings::class)->name('digital');
             Route::livewire('digital/summary', \App\Livewire\FeedbackResults\DigitalSummary::class)->name('digital-summary');
+            // مدى رضا المواطن (كارت النجوم بلا مقر فلا نطاق محافظات) — للسوبر أدمن وحده، والحارس الثاني في mount()
+            Route::livewire('satisfaction', \App\Livewire\FeedbackResults\SatisfactionSummary::class)
+                ->middleware('role:super-admin')
+                ->name('satisfaction');
             Route::livewire('messages/{messageType}', \App\Livewire\FeedbackResults\Messages::class)
                 ->whereIn('messageType', \App\Models\FeedbackMessage::types())
                 ->name('messages');

@@ -416,6 +416,13 @@
                     </flux:sidebar.item>
                     @endcan
 
+                    {{-- مدى رضا المواطن — للسوبر أدمن وحده (الكارت بلا مقر فلا نطاق يقصره) --}}
+                    @if(Route::has('feedback-results.satisfaction') && auth()->user()?->hasRole('super-admin'))
+                    <flux:sidebar.item icon="face-smile" :href="route('feedback-results.satisfaction')" :current="request()->routeIs('feedback-results.satisfaction')" wire:navigate>
+                        {{ __('home.fr_satisfaction') }}
+                    </flux:sidebar.item>
+                    @endif
+
                     {{-- رسائل المواطنين — لكل نوعٍ صلاحيته (الشكر بالعرض، والبلاغات للسوبر أدمن وحده) --}}
                     @if(Route::has('feedback-results.messages'))
                     @foreach(\App\Support\FeedbackResults\FeedbackAccess::viewableMessageTypes(auth()->user()) as $msgType)

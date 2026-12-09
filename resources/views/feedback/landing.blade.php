@@ -16,9 +16,11 @@ h1 .accent{color:var(--gold-dark)}
   color:var(--ink-soft)}
 
 /* ============ Cards — النموذج المعتمَد (2026-11-24): ٤ أعمدة، والمجموعة تأخذ أعمدةً بعدد كروتها (--n) ============ */
+/* صفوف تلتفّ وتتوسّط: المجموعة بعرض (--n) أعمدة من أربعة، فالصف الناقص (٣ كروت وحدها) في منتصف الشاشة لا على جنب */
 .groups{margin-top:clamp(18px,3vh,30px);width:100%;max-width:1240px;
-  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 16px;text-align:start}
-.group{--n:1;grid-column:span var(--n);min-width:0;display:flex;flex-direction:column}
+  display:flex;flex-wrap:wrap;justify-content:center;gap:18px 16px;text-align:start}
+.group{--n:1;--col:calc((100% - 48px) / 4);flex:0 0 calc(var(--col) * var(--n) + 16px * (var(--n) - 1));
+  min-width:0;display:flex;flex-direction:column}
 .group-head{display:flex;align-items:center;gap:10px;margin-bottom:9px}
 .group-head::before{content:"";width:4px;height:18px;border-radius:4px;background:var(--gold);flex:none}
 .group-head h2{font-family:'Reem Kufi',sans-serif;font-weight:600;font-size:16px;color:var(--ink)}
@@ -51,13 +53,13 @@ h1 .accent{color:var(--gold-dark)}
 
 /* شاشة متوسطة: المجموعات تحت بعضها، والكروت بعرضٍ ثابت (ثلث الصف) — كارتٌ وحده لا يتمدّد بعرض الشاشة */
 @media (max-width:900px) and (min-width:821px){
-  .groups{grid-template-columns:minmax(0,1fr);max-width:820px}
-  .group{grid-column:auto}
+  .groups{display:grid;grid-template-columns:minmax(0,1fr);max-width:820px}
+  .group{flex:none}
   .cards{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @media (max-width:820px){
-  .groups{grid-template-columns:minmax(0,1fr);max-width:420px;gap:18px}
-  .group{grid-column:auto}
+  .groups{display:grid;grid-template-columns:minmax(0,1fr);max-width:420px;gap:18px}
+  .group{flex:none}
   .cards{grid-template-columns:minmax(0,1fr);gap:11px}
   .card{flex-direction:row;text-align:start;padding:14px;align-items:center;gap:13px}
   .card .ic{margin-bottom:0}
@@ -100,7 +102,7 @@ h1 .accent{color:var(--gold-dark)}
   <div class="groups">
 
   {{-- ===== قيّم ===== --}}
-  <section class="group" style="--n:2" aria-labelledby="group-rate">
+  <section class="group" style="--n:3" aria-labelledby="group-rate">
     <div class="group-head"><h2 id="group-rate">قيّم تجربتك</h2></div>
     <div class="cards">
 
@@ -130,6 +132,22 @@ h1 .accent{color:var(--gold-dark)}
       <div class="body">
         <h3>تقييم الخدمات الإلكترونية</h3>
         <p>حجزت إلكترونياً أو سمعت عن منصات الحجز؟ شاركنا تجربتك.</p>
+        <span class="go">ابدأ الآن
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        </span>
+      </div>
+    </a>
+
+    {{-- رضاك عن الخدمة — نجوم فقط بلا بيانات --}}
+    <a href="{{ route('feedback.satisfaction') }}" wire:navigate class="card" style="--c:var(--rating);--tint:var(--rating-tint)">
+      <div class="ic">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9.5"/><path d="M8.5 14.5c.9 1.2 2.1 1.8 3.5 1.8s2.6-.6 3.5-1.8"/><path d="M9 9.5h.01M15 9.5h.01"/>
+        </svg>
+      </div>
+      <div class="body">
+        <h3>مدى رضائك بشكل عام</h3>
+        <p>نجمة واحدة من عشر، بلا اسم ولا بيانات.</p>
         <span class="go">ابدأ الآن
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
         </span>

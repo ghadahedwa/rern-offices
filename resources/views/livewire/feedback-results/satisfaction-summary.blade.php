@@ -1,0 +1,169 @@
+@php
+    $card = 'rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-sm p-5';
+    $inp  = 'border border-zinc-300 dark:border-zinc-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#c9a847]/40';
+    $chip = 'text-xs px-3 py-2 rounded-lg border border-zinc-300 dark:border-zinc-600 text-zinc-600 dark:text-zinc-300 hover:border-[#c9a847] hover:text-[#b8962e] transition';
+    $fmt  = fn ($v) => $v === null ? '—' : $v;
+    $catColor = ['dissatisfied' => 'bg-red-500', 'neutral' => 'bg-zinc-400', 'satisfied' => 'bg-[#c9a847]', 'very_satisfied' => 'bg-emerald-500'];
+@endphp
+
+<div class="p-6 space-y-6">
+
+    {{-- Header --}}
+    <div class="flex items-center gap-4">
+        <h1 class="text-2xl font-semibold text-zinc-800 dark:text-zinc-100">{{ __('home.fr_sat_title') }}</h1>
+    </div>
+
+    {{-- الفترة --}}
+    <div class="{{ $card }}">
+        <div class="flex flex-wrap items-end gap-4">
+            <div>
+                <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">{{ __('home.fr_sat_from') }}</label>
+                <input type="date" wire:model.live="dateFrom" class="{{ $inp }}">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">{{ __('home.fr_sat_to') }}</label>
+                <input type="date" wire:model.live="dateTo" class="{{ $inp }}">
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <button type="button" wire:click="period('month')" class="{{ $chip }}">{{ __('home.fr_sat_p_month') }}</button>
+                <button type="button" wire:click="period('quarter')" class="{{ $chip }}">{{ __('home.fr_sat_p_quarter') }}</button>
+                <button type="button" wire:click="period('year')" class="{{ $chip }}">{{ __('home.fr_sat_p_year') }}</button>
+                <button type="button" wire:click="period('all')" class="{{ $chip }}">{{ __('home.fr_sat_p_all') }}</button>
+            </div>
+        </div>
+    </div>
+
+    {{-- ١) المنهجية — أربعة أسطر --}}
+    <div class="{{ $card }}">
+        <div class="flex items-center gap-3 mb-4">
+            <div class="w-1 h-5 bg-[#c9a847] rounded-full"></div>
+            <h3 class="text-sm font-semibold text-zinc-600 dark:text-zinc-400 uppercase tracking-wide">{{ __('home.fr_sat_sec_method') }}</h3>
+        </div>
+        <dl class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3 text-sm">
+            <div><dt class="text-xs text-zinc-400 dark:text-zinc-500">{{ __('home.fr_sat_m_scale') }}</dt><dd class="text-zinc-800 dark:text-zinc-100">{{ __('home.fr_sat_m_scale_v') }}</dd></div>
+            <div><dt class="text-xs text-zinc-400 dark:text-zinc-500">{{ __('home.fr_sat_m_period') }}</dt><dd class="text-zinc-800 dark:text-zinc-100">{{ $from || $to ? ($from ?? '…').' → '.($to ?? '…') : __('home.fr_sat_m_all') }}</dd></div>
+            <div><dt class="text-xs text-zinc-400 dark:text-zinc-500">{{ __('home.fr_sat_m_who') }}</dt><dd class="text-zinc-800 dark:text-zinc-100">{{ __('home.fr_sat_m_who_v') }}</dd></div>
+            <div><dt class="text-xs text-zinc-400 dark:text-zinc-500">{{ __('home.fr_sat_m_n') }}</dt><dd class="text-zinc-800 dark:text-zinc-100 font-semibold">{{ number_format($n) }}</dd></div>
+        </dl>
+        <p class="mt-4 text-xs text-zinc-500 dark:text-zinc-400 border-t border-zinc-100 dark:border-zinc-800 pt-3">{{ __('home.fr_sat_definition') }}</p>
+    </div>
+
+    @if($n === 0)
+        <div class="{{ $card }}">
+            <p class="text-sm text-zinc-400 py-6 text-center">{{ __('home.fr_no_data') }}</p>
+        </div>
+    @else
+
+    @if($small)
+        <div class="rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-900/20 dark:border-amber-700 px-4 py-3 text-sm text-amber-800 dark:text-amber-200">
+            {{ __('home.fr_sat_small', ['min' => $minCell, 'n' => $n]) }}
+        </div>
+    @endif
+
+    {{-- ٢) النتيجة — لا يُنشر المتوسط وحده: الثلاثة معاً وبجانب كلٍّ (ن = …) --}}
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="{{ $card }}">
+            <p class="text-xs text-zinc-400 dark:text-zinc-500 mb-1">{{ __('home.fr_sat_k_pct') }}</p>
+            <p class="text-3xl font-semibold text-zinc-800 dark:text-zinc-100">{{ $fmt($satisfiedPct) }}<span class="text-lg">%</span></p>
+            <p class="text-xs text-zinc-400 mt-1">{{ __('home.fr_sat_count_of', ['count' => $satisfiedN, 'n' => $n]) }}</p>
+        </div>
+        <div class="{{ $card }}">
+            <p class="text-xs text-zinc-400 dark:text-zinc-500 mb-1">{{ __('home.fr_sat_k_index') }}</p>
+            <p class="text-3xl font-semibold text-zinc-800 dark:text-zinc-100">{{ $fmt($index) }}</p>
+            <p class="text-xs text-zinc-400 mt-1">{{ __('home.fr_sat_n', ['n' => $n]) }}</p>
+        </div>
+        <div class="{{ $card }}">
+            <p class="text-xs text-zinc-400 dark:text-zinc-500 mb-1">{{ __('home.fr_sat_k_mean') }}</p>
+            <p class="text-3xl font-semibold text-zinc-800 dark:text-zinc-100">{{ $fmt($mean) }}</p>
+            <p class="text-xs text-zinc-400 mt-1">{{ __('home.fr_sat_n', ['n' => $n]) }}</p>
+        </div>
+    </div>
+
+    {{-- ٣) التوزيع: الفئات الأربع فوق عشرة أعمدة بالنسب --}}
+    <div class="{{ $card }}">
+        <div class="flex items-center gap-3 mb-5">
+            <div class="w-1 h-5 bg-[#c9a847] rounded-full"></div>
+            <h3 class="text-sm font-semibold text-zinc-600 dark:text-zinc-400 uppercase tracking-wide">{{ __('home.fr_sat_sec_dist') }}</h3>
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+            @foreach($categories as $key => $cat)
+                <div class="rounded-lg border border-zinc-200 dark:border-zinc-700 p-3">
+                    <div class="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
+                        <span class="w-2.5 h-2.5 rounded-full {{ $catColor[$key] }}"></span>
+                        {{ $cat['label'] }} <span dir="ltr" class="inline-block">({{ $cat['from'] === $cat['to'] ? $cat['from'] : $cat['from'].'–'.$cat['to'] }})</span>
+                    </div>
+                    <p class="text-xl font-semibold text-zinc-800 dark:text-zinc-100 mt-1">{{ $fmt($cat['pct']) }}%</p>
+                    <p class="text-xs text-zinc-400">{{ number_format($cat['count']) }}</p>
+                </div>
+            @endforeach
+        </div>
+
+        @php($peak = max(1, max(array_map(fn ($d) => $d['pct'] ?? 0, $distribution))))
+        <div class="grid grid-cols-5 sm:grid-cols-10 gap-2 items-end">
+            @foreach($distribution as $score => $d)
+                @php($key = \App\Models\FeedbackSatisfaction::categoryOf($score))
+                <div class="flex flex-col items-center gap-1" title="{{ \App\Models\FeedbackSatisfaction::LABELS[$score] }}">
+                    <span class="text-xs text-zinc-500 dark:text-zinc-400">{{ $fmt($d['pct']) }}%</span>
+                    <div class="w-full h-28 flex items-end">
+                        <div class="w-full rounded-t {{ $catColor[$key] }}" style="height: {{ max(2, round(($d['pct'] ?? 0) / $peak * 100)) }}%"></div>
+                    </div>
+                    <span class="text-sm font-semibold text-zinc-700 dark:text-zinc-200">{{ $score }}</span>
+                    <span class="text-[11px] text-zinc-400">{{ number_format($d['count']) }}</span>
+                </div>
+            @endforeach
+        </div>
+    </div>
+
+    {{-- ٤) المقارنة الشهرية — الشهر بأقل من الحد باهت --}}
+    <div class="{{ $card }}">
+        <div class="flex items-center gap-3 mb-5">
+            <div class="w-1 h-5 bg-[#c9a847] rounded-full"></div>
+            <h3 class="text-sm font-semibold text-zinc-600 dark:text-zinc-400 uppercase tracking-wide">{{ __('home.fr_sat_sec_monthly') }}</h3>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-start">
+                <thead>
+                    <tr class="text-xs text-zinc-500 dark:text-zinc-400 border-b border-zinc-200 dark:border-zinc-700">
+                        <th class="py-2 text-start font-medium">{{ __('home.fr_sat_c_month') }}</th>
+                        <th class="py-2 text-start font-medium">{{ __('home.fr_sat_c_n') }}</th>
+                        <th class="py-2 text-start font-medium">{{ __('home.fr_sat_k_pct') }}</th>
+                        <th class="py-2 text-start font-medium">{{ __('home.fr_sat_k_index') }}</th>
+                        <th class="py-2 text-start font-medium">{{ __('home.fr_sat_k_mean') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach($monthly as $m)
+                        <tr class="border-b border-zinc-100 dark:border-zinc-800 {{ $m['small'] ? 'opacity-50' : '' }}" @if($m['small']) title="{{ __('home.fr_sat_small_row', ['min' => $minCell]) }}" @endif>
+                            <td class="py-2" dir="ltr" style="text-align:start">{{ $m['month'] }}</td>
+                            <td class="py-2">{{ number_format($m['n']) }}</td>
+                            <td class="py-2">{{ $fmt($m['satisfiedPct']) }}%</td>
+                            <td class="py-2">{{ $fmt($m['index']) }}</td>
+                            <td class="py-2">{{ $fmt($m['mean']) }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+        <p class="mt-3 text-xs text-zinc-400">{{ __('home.fr_sat_small_note', ['min' => $minCell]) }}</p>
+    </div>
+
+    {{-- ٦) جودة البيانات --}}
+    <div class="{{ $card }}">
+        <div class="flex items-center gap-3 mb-4">
+            <div class="w-1 h-5 bg-[#c9a847] rounded-full"></div>
+            <h3 class="text-sm font-semibold text-zinc-600 dark:text-zinc-400 uppercase tracking-wide">{{ __('home.fr_sat_sec_quality') }}</h3>
+        </div>
+        <dl class="grid grid-cols-1 md:grid-cols-3 gap-x-8 gap-y-3 text-sm">
+            <div><dt class="text-xs text-zinc-400 dark:text-zinc-500">{{ __('home.fr_sat_q_dup') }}</dt><dd class="text-zinc-800 dark:text-zinc-100">{{ number_format($duplicates) }}</dd></div>
+            <div><dt class="text-xs text-zinc-400 dark:text-zinc-500">{{ __('home.fr_sat_q_other') }}</dt><dd class="text-zinc-800 dark:text-zinc-100">{{ number_format($rejectedOther) }}</dd></div>
+            <div><dt class="text-xs text-zinc-400 dark:text-zinc-500">{{ __('home.fr_sat_q_scale') }}</dt><dd class="text-zinc-800 dark:text-zinc-100">{{ __('home.fr_sat_q_scale_v') }}</dd></div>
+        </dl>
+    </div>
+
+    @endif
+
+    {{-- ٨) الحدود --}}
+    <p class="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">{{ __('home.fr_sat_limits') }}</p>
+
+</div>
