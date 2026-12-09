@@ -2565,6 +2565,7 @@ return [
     'sv_no_questions'          => 'لا توجد أسئلة بعد — يمكن إضافة سؤال من الأزرار بالأسفل.',
     'sv_add_question'          => 'إضافة سؤال',
     'sv_untitled'              => 'يحتاج عنواناً',
+    'sv_err_unlabelled'        => 'أسئلة تحتاج عنواناً: :list.',
     'sv_done_incomplete'       => 'أكمل عنوان السؤال وخياراته أولاً.',
     'sv_optional'              => 'اختياري',
     'sv_done'                  => 'تم',

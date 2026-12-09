@@ -666,6 +666,18 @@ class Builder extends Component
                     break;
                 }
             }
+
+            // أرقام كل الأسئلة التي بلا عنوان — المفتوح واحدٌ فقط، والباقي مطويّ فيظنّه المستخدم الوحيد
+            $unlabelled = [];
+            foreach (array_keys($e->errors()) as $key) {
+                if (preg_match('/^questions\.(\d+)\.label$/', $key, $m)) {
+                    $unlabelled[] = (int) $m[1] + 1;
+                }
+            }
+            if ($unlabelled !== []) {
+                Flux::toast(variant: 'warning', text: __('home.sv_err_unlabelled', ['list' => implode('، ', $unlabelled)]));
+            }
+
             throw $e;
         }
 

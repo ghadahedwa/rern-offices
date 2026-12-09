@@ -103,6 +103,30 @@ it('refuses to save when a copied question is left without a label — blank or 
     }
 });
 
+it('refuses saving a draft and publishing while any question has no label', function () {
+    $this->actingAs(svManager());
+
+    $component = Livewire::test(Builder::class)
+        ->set('title', 'استبيان')
+        ->call('addQuestion', 'text')->set('questions.0.label', 'سؤال مكتوب')
+        ->call('addQuestion', 'text');                                        // بلا عنوان
+
+    $component->call('saveDraft')->assertHasErrors(['questions.1.label']);
+    expect(Survey::count())->toBe(0);
+
+    $component->call('publish')->assertHasErrors(['questions.1.label']);
+    expect(Survey::count())->toBe(0);
+
+    // عدة أسئلة بلا عنوان: الخطأ على كلٍّ منها، والتنبيه يسمّيها كلها
+    $component->call('addQuestion', 'text')->call('addQuestion', 'text')
+        ->call('saveDraft')->assertHasErrors(['questions.1.label', 'questions.2.label', 'questions.3.label'])
+        ->assertDispatched('toast-show', fn ($name, $params) => str_contains(json_encode($params, JSON_UNESCAPED_UNICODE), '2، 3، 4'));
+    $component->call('removeQuestion', $component->get('questions')[3]['uid'])->call('removeQuestion', $component->get('questions')[2]['uid']);
+
+    $component->set('questions.1.label', 'سؤال ثانٍ')->call('saveDraft')->assertHasNoErrors();
+    expect(Survey::sole()->questions()->count())->toBe(2);
+});
+
 it('refuses «done» on an open question without a label or with a blank option, and closes it once complete', function () {
     $this->actingAs(svManager());
     $survey = aeSurvey();
