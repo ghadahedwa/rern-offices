@@ -27,7 +27,7 @@
 @php
     $period = ($describe['from'] ?? null) || ($describe['to'] ?? null)
         ? ($describe['from'] ?? '…').' — '.($describe['to'] ?? '…') : __('home.fv_all_time');
-    $groups = ['nd_sec_furniture' => \App\Models\OfficeNeed::FURNITURE, 'nd_sec_devices' => \App\Models\OfficeNeed::DEVICES];
+    $groups = ['nd_sec_furniture' => \App\Models\OfficeNeed::FURNITURE, 'nd_sec_devices' => \App\Models\OfficeNeed::DEVICES, 'nd_sec_supplies' => \App\Models\OfficeNeed::SUPPLIES];
     // جدولٌ بعمودين من (الصنف · العدد) — نصف الطول على الورق
     $pairs = fn (array $items) => array_chunk($items, (int) ceil(count($items) / 2), true);
 @endphp

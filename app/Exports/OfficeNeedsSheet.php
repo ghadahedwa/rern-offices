@@ -42,6 +42,7 @@ class OfficeNeedsSheet implements FromQuery, ShouldAutoSize, WithEvents, WithHea
             array_values(OfficeNeed::CONSTRUCTION),
             array_values(OfficeNeed::FURNITURE),
             array_values(OfficeNeed::DEVICES),
+            array_values(OfficeNeed::SUPPLIES),
             [__('home.nd_notes'), __('home.fv_last_update')],
         );
     }
@@ -61,6 +62,7 @@ class OfficeNeedsSheet implements FromQuery, ShouldAutoSize, WithEvents, WithHea
             array_map(fn ($column) => $need->{$column} ? __('home.nd_yes') : null, array_keys(OfficeNeed::CONSTRUCTION)),
             array_map(fn ($column) => $need->{$column}, array_keys(OfficeNeed::FURNITURE)),
             array_map(fn ($column) => $need->{$column}, array_keys(OfficeNeed::DEVICES)),
+            array_map(fn ($column) => $need->{$column}, array_keys(OfficeNeed::SUPPLIES)),
             [$need->notes, LocalTime::stamp($need->updated_at)],
         );
     }

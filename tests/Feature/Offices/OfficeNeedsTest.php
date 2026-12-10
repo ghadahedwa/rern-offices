@@ -193,7 +193,7 @@ it('leaves group totals out of the Excel sheet', function () {
     expect((new \App\Exports\OfficeNeedsSheet(OfficeNeed::query()))->headings())
         ->not->toContain('إجمالي الأثاث')
         ->not->toContain('إجمالي الأجهزة')
-        ->toHaveCount(6 + count(OfficeNeed::CONSTRUCTION) + count(OfficeNeed::FURNITURE) + count(OfficeNeed::DEVICES) + 2);
+        ->toHaveCount(6 + count(OfficeNeed::CONSTRUCTION) + count(OfficeNeed::FURNITURE) + count(OfficeNeed::DEVICES) + count(OfficeNeed::SUPPLIES) + 2);
 });
 
 it('refuses to save once its link is stopped — and stopping it leaves the field-visit link open', function () {

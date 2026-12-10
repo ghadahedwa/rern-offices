@@ -260,7 +260,7 @@ class Form extends Component
             'address'        => __('home.nd_address'),
             'notes'          => __('home.nd_notes'),
         ];
-        foreach (OfficeNeed::FURNITURE + OfficeNeed::DEVICES as $column => $label) {
+        foreach (OfficeNeed::FURNITURE + OfficeNeed::DEVICES + OfficeNeed::SUPPLIES as $column => $label) {
             $attributes['counts.'.$column] = $label;
         }
 

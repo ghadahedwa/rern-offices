@@ -4,6 +4,7 @@
     $groups = [
         'nd_sec_furniture' => \App\Models\OfficeNeed::FURNITURE,
         'nd_sec_devices'   => \App\Models\OfficeNeed::DEVICES,
+        'nd_sec_supplies'  => \App\Models\OfficeNeed::SUPPLIES,
     ];
 @endphp
 <div class="rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-sm p-5 space-y-5">

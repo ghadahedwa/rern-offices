@@ -2471,6 +2471,7 @@ return [
     'nd_pick_any'              => 'اختر عنصراً أو أكثر',
     'nd_sec_furniture'         => 'الأثاث',
     'nd_sec_devices'           => 'الأجهزة',
+    'nd_sec_supplies'          => 'مستلزمات التشغيل',
     'nd_count_hint'            => 'اكتب العدد المطلوب',
     'nd_notes'                 => 'ملاحظات',
     'nd_optional'              => 'اختيارية',

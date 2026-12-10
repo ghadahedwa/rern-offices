@@ -29,7 +29,7 @@
         @endif
     </div>
 
-    @foreach(['nd_sec_furniture' => \App\Models\OfficeNeed::FURNITURE, 'nd_sec_devices' => \App\Models\OfficeNeed::DEVICES] as $secKey => $group)
+    @foreach(['nd_sec_furniture' => \App\Models\OfficeNeed::FURNITURE, 'nd_sec_devices' => \App\Models\OfficeNeed::DEVICES, 'nd_sec_supplies' => \App\Models\OfficeNeed::SUPPLIES] as $secKey => $group)
         @php($requested = array_filter($group, fn ($label, $column) => (int) $need->{$column} > 0, ARRAY_FILTER_USE_BOTH))
         <div>
             <p class="{{ $k }}">{{ __('home.'.$secKey) }}</p>

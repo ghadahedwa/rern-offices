@@ -37,7 +37,7 @@ class OfficeNeedsSummarySheet implements FromArray, WithEvents, WithHeadings, Wi
         foreach (OfficeNeed::CONSTRUCTION as $column => $label) {
             $rows[] = [$section, $label, $this->summary['construction'][$column]];
         }
-        foreach (['nd_sec_furniture' => OfficeNeed::FURNITURE, 'nd_sec_devices' => OfficeNeed::DEVICES] as $secKey => $group) {
+        foreach (['nd_sec_furniture' => OfficeNeed::FURNITURE, 'nd_sec_devices' => OfficeNeed::DEVICES, 'nd_sec_supplies' => OfficeNeed::SUPPLIES] as $secKey => $group) {
             foreach ($group as $column => $label) {
                 $rows[] = [__('home.'.$secKey), $label, $this->summary['counts'][$column]];
             }

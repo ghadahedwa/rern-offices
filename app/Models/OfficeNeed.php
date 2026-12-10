@@ -64,6 +64,16 @@ class OfficeNeed extends Model
         'd_pos'         => 'ماكينة تحصيل',
     ];
 
+    /** مستلزمات التشغيل — عددٌ لكل صنف (طلب م. محمد عبده 2026-12-10) */
+    public const SUPPLIES = [
+        's_copy_paper' => 'ورق تصوير',
+        's_forms'      => 'نماذج',
+        's_folders'    => 'حوافظ',
+        's_inks'       => 'حبارات',
+        's_drums'      => 'درامات',
+        's_copier'     => 'ماكينة تصوير',
+    ];
+
     /** أقصى عددٍ لصنفٍ واحد — رقمٌ أكبر خطأ كتابة */
     public const MAX_COUNT = 999;
 
@@ -80,7 +90,7 @@ class OfficeNeed extends Model
     /** العدّ (الأثاث ثم الأجهزة) — أعمدة الأعداد كلها */
     public static function countColumns(): array
     {
-        return array_keys(self::FURNITURE + self::DEVICES);
+        return array_keys(self::FURNITURE + self::DEVICES + self::SUPPLIES);
     }
 
     /** العرض يشمل الطباعة والتصدير */

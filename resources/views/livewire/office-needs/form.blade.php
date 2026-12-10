@@ -134,7 +134,7 @@
   </div>
 
   {{-- ===== الأثاث والأجهزة — عددٌ لكل صنف، بلا إجمالي (أصنافٌ مختلفة لا تُجمع) ===== --}}
-  @foreach(['nd_sec_furniture' => \App\Models\OfficeNeed::FURNITURE, 'nd_sec_devices' => \App\Models\OfficeNeed::DEVICES] as $secKey => $group)
+  @foreach(['nd_sec_furniture' => \App\Models\OfficeNeed::FURNITURE, 'nd_sec_devices' => \App\Models\OfficeNeed::DEVICES, 'nd_sec_supplies' => \App\Models\OfficeNeed::SUPPLIES] as $secKey => $group)
   <div class="sec">
     <div class="sec-head"><span class="bar"></span><h2>{{ __('home.'.$secKey) }} <span class="h2-opt">({{ __('home.nd_count_hint') }})</span></h2></div>
     <div class="nd-counts">
