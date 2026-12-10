@@ -28,6 +28,7 @@ class FeedbackOpinionsPdfController extends Controller
             $this->param($request, 'q'),
             $type,
             $this->param($request, 'dir'),
+            $this->param($request, 'st'),
         );
 
         $total = (clone $query)->count();

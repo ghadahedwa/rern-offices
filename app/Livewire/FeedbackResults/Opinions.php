@@ -6,10 +6,13 @@ use App\Exports\FeedbackOpinionsExport;
 use App\Livewire\FeedbackResults\Concerns\WithFeedbackExport;
 use App\Livewire\FeedbackResults\Concerns\WithFeedbackFilters;
 use App\Support\FeedbackResults\FeedbackAccess;
+use App\Support\FeedbackResults\OpinionActions;
 use App\Support\FeedbackResults\OpinionsQuery;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -36,6 +39,17 @@ class Opinions extends Component
     #[Url(as: 'dir', except: 'desc')]
     public string $sortDir = 'desc';
 
+    /** فلتر الحالة (جديد | قيد الإجراء | منتهٍ) — قائمة بيضاء في OpinionsQuery::status. */
+    #[Url(as: 'st', except: '')]
+    public string $status = '';
+
+    /** الرأي المفتوح تفاصيله (kind:id) — واحدٌ في المرة. من المتصفح فيُفحص عند كل استعمال. */
+    public string $openKey = '';
+
+    public string $actionBody = '';
+
+    public string $actionStatus = OpinionActions::IN_PROGRESS;
+
     public function mount(): void
     {
         abort_unless(FeedbackAccess::canViewOpinions(Auth::user()), 403);
@@ -50,6 +64,18 @@ class Opinions extends Component
     public function updatedType(): void
     {
         $this->resetPage();
+    }
+
+    public function updatedStatus(): void
+    {
+        $this->status = OpinionsQuery::status($this->status);
+        $this->resetPage();
+    }
+
+    /** فلتر الحالة يدخل «مسح الفلاتر» وحالة الجدول الفاضي كالبحث. */
+    protected function screenFilters(): array
+    {
+        return ['status'];
     }
 
     public function toggleSort(): void
@@ -85,7 +111,7 @@ class Opinions extends Component
 
     protected function query(): Builder
     {
-        return OpinionsQuery::build($this->filterSet(), Auth::user(), $this->search, $this->type, $this->sortDir);
+        return OpinionsQuery::build($this->filterSet(), Auth::user(), $this->search, $this->type, $this->sortDir, $this->status);
     }
 
     /* ── التصدير ── */
@@ -124,6 +150,10 @@ class Opinions extends Component
             $params['dir'] = 'asc';
         }
 
+        if (OpinionsQuery::status($this->status) !== '') {
+            $params['st'] = $this->status;
+        }
+
         if ($this->exportPersonal) {
             $params['personal'] = 1;
         }
@@ -136,6 +166,35 @@ class Opinions extends Component
         return new FeedbackOpinionsExport($this->query()->get()->map(fn ($row) => OpinionsQuery::hydrate($row)),$this->exportPersonal);
     }
 
+    /* ── الإجراء المتخذ (المرحلة ٢) — القواعد كلها في OpinionActions ── */
+
+    public function toggleRow(string $kind, int $id): void
+    {
+        $key = $kind.':'.$id;
+
+        $this->openKey      = $this->openKey === $key ? '' : $key;
+        $this->actionBody   = '';
+        $this->actionStatus = OpinionActions::IN_PROGRESS;
+        $this->resetErrorBag();
+    }
+
+    public function saveAction(): void
+    {
+        [$kind, $id] = array_pad(explode(':', $this->openKey, 2), 2, '');
+
+        abort_unless(ctype_digit($id) && OpinionActions::isKind($kind), 404);
+
+        try {
+            OpinionActions::record(Auth::user(), $kind, (int) $id, $this->actionBody, $this->actionStatus);
+        } catch (AuthorizationException) {
+            abort(403);
+        }
+
+        $this->actionBody   = '';
+        $this->actionStatus = OpinionActions::IN_PROGRESS;
+        $this->resetErrorBag();
+    }
+
     public function render()
     {
         $rows = $this->query()->paginate(15)->through(fn ($row) => OpinionsQuery::hydrate($row));
@@ -145,6 +204,7 @@ class Opinions extends Component
             'tabs'   => FeedbackAccess::viewableOpinionTabs(Auth::user()),
             'active' => $this->activeTab(),
             'topics' => OpinionsQuery::topicsFor($rows->getCollection()),
+            'canWrite' => FeedbackAccess::canWriteActions(Auth::user()),
         ]);
     }
 }

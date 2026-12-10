@@ -40,6 +40,12 @@ final class OpinionsQuery
         return in_array($type, $allowed, true) ? $type : ($allowed[0] ?? '');
     }
 
+    /** فلتر الحالة من الرابط: قائمة بيضاء، والمجهول يُهمَل (لا يُخرج شاشة فارغة). */
+    public static function status(string $status): string
+    {
+        return in_array($status, OpinionActions::STATUSES, true) ? $status : '';
+    }
+
     /** اسم التاب كما يظهر للمستخدم. */
     public static function tabLabel(string $tab): string
     {
@@ -67,6 +73,7 @@ final class OpinionsQuery
         string $search = '',
         string $type = '',
         string $dir = 'desc',
+        string $status = '',
     ): Builder {
         $tab   = self::type($type, $user);
         $parts = [];
@@ -109,10 +116,25 @@ final class OpinionsQuery
             $union->unionAll($part);
         }
 
-        return DB::query()->fromSub($union, 'o')
+        // الحالة: الرأي بلا صفٍّ في opinion_statuses «جديد» (لا تعبئة للقديم) — الربط بالنوع والمعرّف معاً
+        $query = DB::query()->fromSub($union, 'o')
             ->leftJoin('offices', 'offices.id', '=', 'o.office_id')
             ->leftJoin('governorates', 'governorates.id', '=', 'o.governorate_id')
-            ->select('o.*', DB::raw('offices.name as office_name'), DB::raw('governorates.name as governorate_name'))
+            ->leftJoin('opinion_statuses as os', function ($join) {
+                $join->on('os.kind', '=', 'o.kind')->on('os.source_id', '=', 'o.id');
+            })
+            ->select('o.*', DB::raw('offices.name as office_name'), DB::raw('governorates.name as governorate_name'),
+                DB::raw("COALESCE(os.status, 'new') as action_status"));
+
+        $status = self::status($status);
+
+        if ($status === OpinionActions::NEW) {
+            $query->whereNull('os.status');
+        } elseif ($status !== '') {
+            $query->where('os.status', $status);
+        }
+
+        return $query
             // النوع والمعرّف مُرجِّحان حتى يثبت ترتيب الصفوف المتساوية في الوقت بين الصفحات
             ->orderBy('o.created_at', $dir === 'asc' ? 'asc' : 'desc')
             ->orderBy('o.kind')

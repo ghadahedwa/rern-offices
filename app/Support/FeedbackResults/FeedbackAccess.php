@@ -38,8 +38,19 @@ final class FeedbackAccess
      */
     public const OPINIONS = 'feedback.opinions';
 
+    /**
+     * كتابة «الإجراء المتخذ» وتغيير حالة الرأي — مستقلة عن قراءة «آراء المواطنين» (قرار 2026-12-09):
+     * يقرأ مَن لا يكتب. القواعد في OpinionActions.
+     */
+    public const ACTIONS = 'feedback.actions';
+
     /** كل صلاحيات الموديول — تقرأها الهجرة الزارعة وconfig/branches.php. */
-    public const ALL = [self::VIEW, self::EXPORT, self::DELETE, self::REJECTED, self::OPINIONS];
+    public const ALL = [self::VIEW, self::EXPORT, self::DELETE, self::REJECTED, self::OPINIONS, self::ACTIONS];
+
+    public static function canWriteActions(?User $user): bool
+    {
+        return (bool) $user?->can(self::ACTIONS);
+    }
 
     public static function canView(?User $user): bool
     {

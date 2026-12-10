@@ -31,6 +31,16 @@
                    placeholder="{{ __('home.fr_search_placeholder') }}"
                    class="w-full border border-zinc-300 dark:border-zinc-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#c9a847]" />
         </div>
+        {{-- فلتر الحالة: أربعة خيارات ظاهرة (قطعة ٤ في دليل التصميم) --}}
+        <div class="flex rounded-lg border border-zinc-300 dark:border-zinc-600 overflow-hidden text-sm" role="group" aria-label="{{ __('home.fr_action_status') }}">
+            @foreach(['' => __('home.fr_identity_all')] + collect(\App\Support\FeedbackResults\OpinionActions::STATUSES)->mapWithKeys(fn ($key) => [$key => __('home.fr_status_'.$key)])->all() as $key => $label)
+                <button type="button" wire:click="$set('status', '{{ $key }}')"
+                        class="px-3 py-2 font-medium transition {{ $loop->first ? '' : 'border-r border-zinc-300 dark:border-zinc-600' }}
+                            {{ $status === $key ? 'bg-[#c9a847] text-white' : 'bg-white dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-700' }}">
+                    {{ $label }}
+                </button>
+            @endforeach
+        </div>
         @include('livewire.feedback-results.includes.export-bar')
     </div>
 
@@ -39,7 +49,7 @@
         <table class="w-full sm:min-w-140 sm:table-fixed text-sm text-right max-sm:[&_th]:px-1.5 max-sm:[&_td]:px-1.5">
             <thead class="bg-zinc-50 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 text-xs uppercase">
                 <tr>
-                    <th class="px-3 py-3 font-medium w-[11%] max-sm:hidden">
+                    <th class="px-3 py-3 font-medium w-[10%] max-sm:hidden">
                         <button type="button" wire:click="toggleSort" class="inline-flex items-center gap-1 hover:text-[#c9a847] transition">
                             {{ __('home.fr_date') }}
                             <svg class="w-3 h-3 {{ $sortDir === 'asc' ? 'rotate-180' : '' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
@@ -47,10 +57,11 @@
                             </svg>
                         </button>
                     </th>
-                    <th class="px-3 py-3 font-medium w-[9%]">{{ __('home.fr_type') }}</th>
-                    <th class="px-3 py-3 font-medium sm:w-[22%]">{{ __('home.fr_office') }}</th>
-                    <th class="px-3 py-3 font-medium w-[18%] max-sm:hidden">{{ __('home.fr_citizen') }}</th>
-                    <th class="px-3 py-3 font-medium w-[40%] max-sm:hidden">{{ __('home.fr_opinion_text') }}</th>
+                    <th class="px-3 py-3 font-medium w-[8%]">{{ __('home.fr_type') }}</th>
+                    <th class="px-3 py-3 font-medium sm:w-[20%]">{{ __('home.fr_office') }}</th>
+                    <th class="px-3 py-3 font-medium w-[16%] max-sm:hidden">{{ __('home.fr_citizen') }}</th>
+                    <th class="px-3 py-3 font-medium w-[34%] max-sm:hidden">{{ __('home.fr_opinion_text') }}</th>
+                    <th class="px-3 py-3 font-medium w-[12%] max-sm:hidden">{{ __('home.fr_action_status') }}</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-zinc-100 dark:divide-zinc-700">
@@ -81,6 +92,7 @@
                             <div class="sm:hidden mt-1 text-xs text-zinc-500 dark:text-zinc-400"><span dir="ltr" class="inline-block">{{ \App\Support\LocalTime::date($row->created_at) }}</span> {{ \App\Support\LocalTime::time($row->created_at) }}</div>
                             <div class="sm:hidden mt-1">@include('livewire.feedback-results.includes.opinion-citizen')</div>
                             <div class="sm:hidden mt-2">@include('livewire.feedback-results.includes.opinion-text')</div>
+                            <div class="sm:hidden mt-2">@include('livewire.feedback-results.includes.opinion-status-badge')</div>
                         </td>
                         <td class="px-3 py-3 max-sm:hidden">
                             @include('livewire.feedback-results.includes.opinion-citizen')
@@ -88,9 +100,19 @@
                         <td class="px-3 py-3 max-sm:hidden">
                             @include('livewire.feedback-results.includes.opinion-text')
                         </td>
+                        <td class="px-3 py-3 max-sm:hidden">
+                            @include('livewire.feedback-results.includes.opinion-status-badge')
+                        </td>
                     </tr>
+                    @if($openKey === $row->kind.':'.$row->id)
+                        <tr wire:key="op-d-{{ $row->kind }}-{{ $row->id }}" class="bg-[#fdf9ec] dark:bg-zinc-800/60">
+                            <td colspan="6" class="px-3 py-4">
+                                @include('livewire.feedback-results.includes.opinion-actions-panel')
+                            </td>
+                        </tr>
+                    @endif
                 @empty
-                    @include('livewire.feedback-results.includes.empty-row', ['colspan' => 5, 'empty' => __('home.fr_no_opinions')])
+                    @include('livewire.feedback-results.includes.empty-row', ['colspan' => 6, 'empty' => __('home.fr_no_opinions')])
                 @endforelse
             </tbody>
         </table>
