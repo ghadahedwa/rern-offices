@@ -6,6 +6,7 @@ use App\Models\OpinionAction;
 use App\Models\OpinionStatus;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -17,7 +18,8 @@ use Illuminate\Validation\ValidationException;
  *  - **الرأي بلا سجل «جديد»** (لا صفّ له) — ولا تعبئة للقديم.
  *  - **الكتابة بـ`feedback.actions` وبنطاق محافظات المستخدم وتاب يفتحه** — الرأي يُقرأ
  *    من OpinionsQuery نفسه (فلا يُكتب على ما لا يراه صاحبه).
- *  - السجل **لا يُعدَّل ولا يُحذف**.
+ *  - **التعديل والحذف بصلاحيتين مستقلتين وسببٍ إجباري**: التعديل يحفظ الأصل ولا يغيّر الحالة،
+ *    والحذف ناعم (يبقى مشطوباً) وتُعاد الحالة من آخر إجراءٍ باقٍ.
  */
 final class OpinionActions
 {
@@ -34,6 +36,8 @@ final class OpinionActions
     public const SETTABLE = [self::IN_PROGRESS, self::DONE];
 
     public const MAX_BODY = 2000;
+
+    public const MAX_REASON = 500;
 
     /** مصدر الرأي (kind في اتحاد OpinionsQuery) ← التاب الذي يظهر فيه. */
     public const KINDS = [
@@ -80,9 +84,17 @@ final class OpinionActions
     {
         $previous = null;
 
-        return OpinionAction::with('user:id,name')->where('kind', $kind)->where('source_id', $id)
+        return OpinionAction::with('user:id,name', 'editor:id,name', 'deleter:id,name')
+            ->where('kind', $kind)->where('source_id', $id)
             ->orderBy('id')->get()
             ->each(function (OpinionAction $action) use (&$previous) {
+                // المحذوف خارج التسلسل: «أُعيد فتحه» تُحسب بين ما بقي فعلاً
+                if ($action->isDeleted()) {
+                    $action->reopened = false;
+
+                    return;
+                }
+
                 $action->reopened = $previous === self::DONE && $action->status_after === self::IN_PROGRESS;
                 $previous         = $action->status_after;
             })
@@ -92,7 +104,24 @@ final class OpinionActions
     /** هل يستطيع المستخدم الكتابة على هذا الرأي (صلاحية + تاب + نطاق محافظات)؟ */
     public static function canWriteOn(?User $user, string $kind, int $id): bool
     {
-        if (! FeedbackAccess::canWriteActions($user) || ! self::isKind($kind)) {
+        return FeedbackAccess::canWriteActions($user) && self::inScope($user, $kind, $id);
+    }
+
+    /** تعديل إجراءٍ على هذا الرأي: صلاحية التعديل + النطاق (على أي إجراء فيه لا إجراءاته وحدها). */
+    public static function canEditOn(?User $user, string $kind, int $id): bool
+    {
+        return FeedbackAccess::canEditActions($user) && self::inScope($user, $kind, $id);
+    }
+
+    public static function canDeleteOn(?User $user, string $kind, int $id): bool
+    {
+        return FeedbackAccess::canDeleteActions($user) && self::inScope($user, $kind, $id);
+    }
+
+    /** الرأي داخل ما يراه المستخدم (تابٌ يفتحه + نطاق محافظاته). */
+    private static function inScope(?User $user, string $kind, int $id): bool
+    {
+        if (! self::isKind($kind)) {
             return false;
         }
 
@@ -154,5 +183,117 @@ final class OpinionActions
 
             return $action;
         });
+    }
+
+    /**
+     * يعدّل نص إجراء (النص فقط — الحالة لا تتغيّر إلا بإجراءٍ جديد) بسببٍ إجباري، ويحفظ الأصل
+     * عند أول تعديل.
+     *
+     * @throws AuthorizationException بلا صلاحية أو خارج النطاق
+     * @throws ValidationException نصٌّ أو سببٌ ناقص/طويل
+     * @throws ModelNotFoundException إجراءٌ ليس لهذا الرأي أو محذوف
+     */
+    public static function edit(User $user, string $kind, int $id, int $actionId, string $body, string $reason): OpinionAction
+    {
+        if (! self::canEditOn($user, $kind, $id)) {
+            throw new AuthorizationException;
+        }
+
+        $body   = self::checkedBody($body);
+        $reason = self::checkedReason($reason);
+
+        return DB::transaction(function () use ($user, $kind, $id, $actionId, $body, $reason) {
+            $action = self::liveAction($kind, $id, $actionId);
+
+            if ($action->body === $body) {
+                throw ValidationException::withMessages(['body' => __('home.fr_action_unchanged')]);
+            }
+
+            $action->forceFill([
+                'original_body' => $action->original_body ?? $action->body,
+                'body'          => $body,
+                'edited_at'     => now(),
+                'edited_by'     => $user->id,
+                'edit_reason'   => $reason,
+            ])->save();
+
+            return $action;
+        });
+    }
+
+    /**
+     * يحذف إجراءً حذفاً ناعماً بسببٍ إجباري، ثم يُعيد حساب حالة الرأي من آخر إجراءٍ باقٍ
+     * («جديد» إن لم يبقَ شيء).
+     *
+     * @throws AuthorizationException|ValidationException|ModelNotFoundException
+     */
+    public static function delete(User $user, string $kind, int $id, int $actionId, string $reason): void
+    {
+        if (! self::canDeleteOn($user, $kind, $id)) {
+            throw new AuthorizationException;
+        }
+
+        $reason = self::checkedReason($reason);
+
+        DB::transaction(function () use ($user, $kind, $id, $actionId, $reason) {
+            $action = self::liveAction($kind, $id, $actionId);
+
+            $action->forceFill([
+                'deleted_at'    => now(),
+                'deleted_by'    => $user->id,
+                'delete_reason' => $reason,
+            ])->save();
+
+            $last = OpinionAction::where('kind', $kind)->where('source_id', $id)
+                ->whereNull('deleted_at')->orderByDesc('id')->first();
+
+            if ($last === null) {
+                OpinionStatus::where('kind', $kind)->where('source_id', $id)->delete();
+
+                return;
+            }
+
+            OpinionStatus::updateOrCreate(
+                ['kind' => $kind, 'source_id' => $id],
+                ['status' => $last->status_after, 'updated_by' => $user->id],
+            );
+        });
+    }
+
+    /** الإجراء المطلوب لهذا الرأي تحديداً وغير المحذوف — معرّفٌ مدسوس من رأيٍ آخر لا يُمسّ. */
+    private static function liveAction(string $kind, int $id, int $actionId): OpinionAction
+    {
+        return OpinionAction::where('kind', $kind)->where('source_id', $id)
+            ->whereNull('deleted_at')->lockForUpdate()->findOrFail($actionId);
+    }
+
+    private static function checkedBody(string $body): string
+    {
+        $body = trim($body);
+
+        if ($body === '') {
+            throw ValidationException::withMessages(['body' => __('home.fr_action_body_required')]);
+        }
+
+        if (mb_strlen($body) > self::MAX_BODY) {
+            throw ValidationException::withMessages(['body' => __('home.fr_action_body_max', ['max' => self::MAX_BODY])]);
+        }
+
+        return $body;
+    }
+
+    private static function checkedReason(string $reason): string
+    {
+        $reason = trim($reason);
+
+        if ($reason === '') {
+            throw ValidationException::withMessages(['reason' => __('home.fr_action_reason_required')]);
+        }
+
+        if (mb_strlen($reason) > self::MAX_REASON) {
+            throw ValidationException::withMessages(['reason' => __('home.fr_action_reason_max', ['max' => self::MAX_REASON])]);
+        }
+
+        return $reason;
     }
 }

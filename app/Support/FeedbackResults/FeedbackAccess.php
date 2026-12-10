@@ -44,12 +44,31 @@ final class FeedbackAccess
      */
     public const ACTIONS = 'feedback.actions';
 
+    /** تعديل نص إجراءٍ كُتب (بسببٍ إجباري، والأصل محفوظ) — مستقلة عن الكتابة. */
+    public const ACTIONS_EDIT = 'feedback.actions.edit';
+
+    /** حذف إجراء (ناعم، بسببٍ إجباري) — مستقلة عن الكتابة والتعديل. */
+    public const ACTIONS_DELETE = 'feedback.actions.delete';
+
     /** كل صلاحيات الموديول — تقرأها الهجرة الزارعة وconfig/branches.php. */
-    public const ALL = [self::VIEW, self::EXPORT, self::DELETE, self::REJECTED, self::OPINIONS, self::ACTIONS];
+    public const ALL = [
+        self::VIEW, self::EXPORT, self::DELETE, self::REJECTED, self::OPINIONS,
+        self::ACTIONS, self::ACTIONS_EDIT, self::ACTIONS_DELETE,
+    ];
 
     public static function canWriteActions(?User $user): bool
     {
         return (bool) $user?->can(self::ACTIONS);
+    }
+
+    public static function canEditActions(?User $user): bool
+    {
+        return (bool) $user?->can(self::ACTIONS_EDIT);
+    }
+
+    public static function canDeleteActions(?User $user): bool
+    {
+        return (bool) $user?->can(self::ACTIONS_DELETE);
     }
 
     public static function canView(?User $user): bool

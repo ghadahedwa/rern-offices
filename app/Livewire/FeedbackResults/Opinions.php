@@ -173,6 +173,7 @@ class Opinions extends Component
         $key = $kind.':'.$id;
 
         $this->openKey      = $this->openKey === $key ? '' : $key;
+        $this->reset('editingId', 'editBody', 'editReason', 'deletingId', 'deleteReason');
         $this->actionBody   = '';
         $this->actionStatus = OpinionActions::IN_PROGRESS;
         $this->resetErrorBag();
@@ -195,6 +196,100 @@ class Opinions extends Component
         $this->resetErrorBag();
     }
 
+    /* ── تعديل الإجراء وحذفه — الصلاحية والنطاق والسبب في OpinionActions ── */
+
+    #[Locked]
+    public int $editingId = 0;
+
+    public string $editBody = '';
+
+    public string $editReason = '';
+
+    #[Locked]
+    public int $deletingId = 0;
+
+    public string $deleteReason = '';
+
+    /** الرأي المفتوح (kind, id) من openKey بعد فحصه — أي قيمة تالفة 404. */
+    private function openOpinion(): array
+    {
+        [$kind, $id] = array_pad(explode(':', $this->openKey, 2), 2, '');
+
+        abort_unless(ctype_digit($id) && OpinionActions::isKind($kind), 404);
+
+        return [$kind, (int) $id];
+    }
+
+    public function startEdit(int $actionId): void
+    {
+        [$kind, $id] = $this->openOpinion();
+
+        abort_unless(OpinionActions::canEditOn(Auth::user(), $kind, $id), 403);
+
+        $action = \App\Models\OpinionAction::where('kind', $kind)->where('source_id', $id)
+            ->whereNull('deleted_at')->findOrFail($actionId);
+
+        $this->editingId  = $action->id;
+        $this->editBody   = $action->body;
+        $this->editReason = '';
+        $this->deletingId = 0;
+        $this->resetErrorBag();
+    }
+
+    public function cancelEdit(): void
+    {
+        $this->reset('editingId', 'editBody', 'editReason');
+        $this->resetErrorBag();
+    }
+
+    public function saveEdit(): void
+    {
+        [$kind, $id] = $this->openOpinion();
+
+        abort_if($this->editingId === 0, 404);
+
+        try {
+            OpinionActions::edit(Auth::user(), $kind, $id, $this->editingId, $this->editBody, $this->editReason);
+        } catch (AuthorizationException) {
+            abort(403);
+        }
+
+        $this->cancelEdit();
+    }
+
+    public function startDelete(int $actionId): void
+    {
+        [$kind, $id] = $this->openOpinion();
+
+        abort_unless(OpinionActions::canDeleteOn(Auth::user(), $kind, $id), 403);
+
+        $this->deletingId   = $actionId;
+        $this->deleteReason = '';
+        $this->editingId    = 0;
+        $this->resetErrorBag();
+    }
+
+    public function cancelDelete(): void
+    {
+        $this->reset('deletingId', 'deleteReason');
+        $this->resetErrorBag();
+    }
+
+    public function confirmDelete(): void
+    {
+        [$kind, $id] = $this->openOpinion();
+
+        abort_if($this->deletingId === 0, 404);
+
+        try {
+            OpinionActions::delete(Auth::user(), $kind, $id, $this->deletingId, $this->deleteReason);
+        } catch (AuthorizationException) {
+            abort(403);
+        }
+
+        $this->cancelDelete();
+    }
+
     public function render()
     {
         $rows = $this->query()->paginate(15)->through(fn ($row) => OpinionsQuery::hydrate($row));
@@ -205,6 +300,8 @@ class Opinions extends Component
             'active' => $this->activeTab(),
             'topics' => OpinionsQuery::topicsFor($rows->getCollection()),
             'canWrite' => FeedbackAccess::canWriteActions(Auth::user()),
+            'canEdit'   => FeedbackAccess::canEditActions(Auth::user()),
+            'canDelete' => FeedbackAccess::canDeleteActions(Auth::user()),
         ]);
     }
 }

@@ -79,6 +79,8 @@ return [
             'feedback.rejected',
             'feedback.opinions',
             'feedback.actions',
+            'feedback.actions.edit',
+            'feedback.actions.delete',
         ],
     ],
 
