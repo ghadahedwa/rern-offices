@@ -17,6 +17,9 @@
                         ? 'border-[#c9a847] bg-[#c9a847] text-white'
                         : 'border-zinc-300 dark:border-zinc-600 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-700' }}">
                 {{ \App\Support\FeedbackResults\OpinionsQuery::tabLabel($tab) }}
+                @if($n = ($newCounts[$tab] ?? 0))
+                    <span title="{{ __('home.fr_new_count_title') }}" class="ms-1 inline-flex items-center justify-center min-w-5 px-1.5 rounded-full text-xs font-semibold bg-amber-500 text-white">{{ $n }}</span>
+                @endif
             </button>
         @endforeach
     </div>

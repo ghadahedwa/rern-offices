@@ -398,6 +398,8 @@
                         $fbMsgTypes = Route::has('feedback-results.messages')
                             ? \App\Support\FeedbackResults\FeedbackAccess::viewableMessageTypes($fbUser) : [];
                         $fbRejected = $fbUser?->can('feedback.rejected');
+                        // آراء جديدة تنتظر إجراءً (بنطاقه) — شارة بند «آراء المواطنين»
+                        $fbNew = $fbOpinions ? array_sum(\App\Support\FeedbackResults\OpinionsQuery::newCounts($fbUser)) : 0;
 
                     @endphp
 
@@ -426,7 +428,7 @@
                     {{-- ٢) النصوص الحرة: «آراء المواطنين» بصلاحيتها وحدها أو بالعرض العام --}}
                     @if($fbOpinions)
                     <x-sidebar-group :open="true" :label="__('home.fr_grp_texts')" icon="chat-bubble-left-right">
-                        <flux:sidebar.item icon="chat-bubble-left-right" :href="route('feedback-results.opinions')" :current="request()->routeIs('feedback-results.opinions')" wire:navigate>
+                        <flux:sidebar.item icon="chat-bubble-left-right" :href="route('feedback-results.opinions')" :current="request()->routeIs('feedback-results.opinions')" :badge="$fbNew ?: null" badge-color="amber" wire:navigate>
                             {{ __('home.fr_opinions') }}
                         </flux:sidebar.item>
                     </x-sidebar-group>

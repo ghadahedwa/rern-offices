@@ -46,6 +46,22 @@ final class OpinionsQuery
         return in_array($status, OpinionActions::STATUSES, true) ? $status : '';
     }
 
+    /**
+     * عدد الآراء «الجديدة» (بلا إجراء) في كل تابٍ يفتحه المستخدم — بنطاق محافظاته وبلا فلاتر الشاشة،
+     * فهو «ما ينتظر إجراءً» لا نتيجة بحث. استعلامٌ لكل تاب من OpinionsQuery نفسه فلا يخالف الجدول.
+     *
+     * @return array<string, int> التاب ← العدد (كل تابٍ مسموح مذكور ولو صفراً)
+     */
+    public static function newCounts(?User $user): array
+    {
+        $counts = [];
+
+        foreach (FeedbackAccess::viewableOpinionTabs($user) as $tab) {
+            $counts[$tab] = self::build(new FeedbackFilterSet, $user, '', $tab, 'desc', OpinionActions::NEW)->count();
+        }
+
+        return $counts;
+    }
     /** اسم التاب كما يظهر للمستخدم. */
     public static function tabLabel(string $tab): string
     {

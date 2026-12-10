@@ -1400,6 +1400,7 @@ return [
     'fr_actions_placeholder'      => 'اكتب ما تم بشأن هذا الرأي…',
     'fr_actions_save'             => 'حفظ الإجراء',
     'fr_actions_note'             => 'الحالة تتغيّر بكتابة إجراء، و«منتهٍ» لا تتم بدون نص. تعديل الإجراء أو حذفه بسببٍ يبقى مسجّلاً.',
+    'fr_new_count_title'          => 'آراء جديدة لم يُتخذ عليها إجراء',
     'fr_action_reason_required'   => 'اكتب سبب التعديل أو الحذف.',
     'fr_action_reason_max'        => 'السبب أطول من المسموح (:max حرفاً).',
     'fr_action_unchanged'         => 'لم يتغيّر النص.',

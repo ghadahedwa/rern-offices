@@ -300,6 +300,7 @@ class Opinions extends Component
             'active' => $this->activeTab(),
             'topics' => OpinionsQuery::topicsFor($rows->getCollection()),
             'canWrite' => FeedbackAccess::canWriteActions(Auth::user()),
+            'newCounts' => OpinionsQuery::newCounts(Auth::user()),
             'canEdit'   => FeedbackAccess::canEditActions(Auth::user()),
             'canDelete' => FeedbackAccess::canDeleteActions(Auth::user()),
         ]);
