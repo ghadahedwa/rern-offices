@@ -1,0 +1,85 @@
+<?php
+
+namespace App\Exports;
+
+use App\Support\FeedbackResults\OpinionActions;
+use App\Support\FeedbackResults\OpinionActionsReport;
+use App\Support\FeedbackResults\OpinionsQuery;
+use App\Support\LocalTime;
+use Illuminate\Support\Collection;
+use Maatwebsite\Excel\Concerns\WithMultipleSheets;
+
+/**
+ * تقرير «الإجراء المتخذ» — ورقتان: الملخص (آراء كل تاب بحالتها ونسبة المنتهي) والإجراءات
+ * (صفٌّ لكل إجراء بالرأي الذي اتُّخذ عليه). الأرقام والصفوف تأتي جاهزة من OpinionActionsReport.
+ */
+class FeedbackOpinionActionsExport implements WithMultipleSheets
+{
+    /**
+     * @param  array<string, array>  $summary  OpinionActionsReport::summary
+     * @param  Collection  $rows  OpinionActionsReport::acted()['rows']
+     */
+    public function __construct(protected array $summary, protected Collection $rows) {}
+
+    public function sheets(): array
+    {
+        return [
+            new FeedbackOpinionActionsSheet(__('home.fr_ar_sheet_summary'), $this->summaryHeadings(), $this->summaryRows()),
+            new FeedbackOpinionActionsSheet(__('home.fr_ar_sheet_actions'), $this->actionHeadings(), $this->actionRows(), [6 => 60]),
+        ];
+    }
+
+    public function summaryHeadings(): array
+    {
+        return [
+            __('home.fr_type'), __('home.fr_status_new'), __('home.fr_status_in_progress'),
+            __('home.fr_status_done'), __('home.fr_ar_total'), __('home.fr_ar_done_rate'),
+        ];
+    }
+
+    public function summaryRows(): array
+    {
+        $rows = collect($this->summary)->map(fn ($r, $tab) => [
+            OpinionsQuery::tabLabel($tab), $r['new'], $r['in_progress'], $r['done'], $r['total'], $r['rate'],
+        ])->values()->all();
+
+        $t = OpinionActionsReport::totals($this->summary);
+
+        $rows[] = [__('home.fr_ar_total'), $t['new'], $t['in_progress'], $t['done'], $t['total'], $t['rate']];
+
+        return $rows;
+    }
+
+    public function actionHeadings(): array
+    {
+        return [
+            __('home.fr_type'), __('home.fr_governorate'), __('home.fr_office'), __('home.fr_date'),
+            __('home.fr_opinion_text'), __('home.fr_action_status'),
+            __('home.fr_ar_action_text'), __('home.fr_ar_action_by'), __('home.fr_ar_action_date'), __('home.fr_ar_status_after'),
+        ];
+    }
+
+    public function actionRows(): array
+    {
+        $out = [];
+
+        foreach ($this->rows as $row) {
+            foreach ($row->actions as $action) {
+                $out[] = [
+                    OpinionsQuery::tabLabel($row->tab),
+                    $row->governorate_name ?? '—',
+                    OpinionsQuery::officeLabel($row),
+                    LocalTime::date($row->created_at),
+                    OpinionsQuery::opinionWithEmployee($row),
+                    __('home.fr_status_'.$row->action_status),
+                    $action->body,
+                    $action->user?->name ?? '—',
+                    LocalTime::stamp($action->created_at),
+                    __('home.fr_status_'.$action->status_after),
+                ];
+            }
+        }
+
+        return $out;
+    }
+}

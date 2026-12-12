@@ -1,0 +1,127 @@
+<?php
+
+use App\Livewire\FeedbackResults\OpinionActionsReport as ReportPage;
+use App\Models\FeedbackRating;
+use App\Models\Governorate;
+use App\Models\Office;
+use App\Models\User;
+use App\Support\FeedbackResults\FeedbackAccess;
+use App\Support\FeedbackResults\FeedbackFilterSet;
+use App\Support\FeedbackResults\OpinionActions;
+use App\Support\FeedbackResults\OpinionActionsReport;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
+use Spatie\Permission\PermissionRegistrar;
+
+uses(RefreshDatabase::class);
+
+/** «الإجراء المتخذ» — المرحلة ٤: التقرير (أرقام + نصوص) بنطاق المحافظات. */
+function arUser(array $abilities, Governorate $gov): User
+{
+    $user = User::factory()->create();
+    $user->givePermissionTo($abilities);
+    $user->governorates()->sync([$gov->id]);
+    app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+    return $user->fresh();
+}
+
+function arRating(Governorate $gov): FeedbackRating
+{
+    $office = Office::factory()->public()->create(['governorate_id' => $gov->id]);
+
+    return FeedbackRating::factory()->create(['office_id' => $office->id, 'notes' => 'ملاحظة']);
+}
+
+it('يعدّ الآراء بحالاتها ونسبة المنتهي', function () {
+    $gov  = Governorate::factory()->create();
+    $user = arUser([FeedbackAccess::OPINIONS, FeedbackAccess::ACTIONS], $gov);
+    $a = arRating($gov);
+    $b = arRating($gov);
+    arRating($gov);
+    arRating($gov);
+
+    OpinionActions::record($user, 'rating', $a->id, 'تم الحل', 'done');
+    OpinionActions::record($user, 'rating', $b->id, 'جارٍ', 'in_progress');
+
+    $summary = OpinionActionsReport::summary(new FeedbackFilterSet, $user);
+
+    expect($summary['rating'])->toMatchArray(['new' => 2, 'in_progress' => 1, 'done' => 1, 'total' => 4, 'rate' => 25.0]);
+    expect(OpinionActionsReport::totals($summary)['total'])->toBe(4);
+});
+
+it('الأرقام بنطاق محافظات المستخدم وحدها', function () {
+    $gov   = Governorate::factory()->create();
+    $other = Governorate::factory()->create();
+    $admin = arUser([FeedbackAccess::OPINIONS, FeedbackAccess::ACTIONS], $other);
+    $user  = arUser([FeedbackAccess::OPINIONS], $gov);
+    arRating($gov);
+    $x = arRating($other);
+    OpinionActions::record($admin, 'rating', $x->id, 'تم', 'done');
+
+    $summary = OpinionActionsReport::summary(new FeedbackFilterSet, $user);
+
+    expect($summary['rating']['total'])->toBe(1)->and($summary['rating']['done'])->toBe(0);
+});
+
+it('نسبة المنتهي null لا صفر حين لا آراء', function () {
+    $gov  = Governorate::factory()->create();
+    $user = arUser([FeedbackAccess::OPINIONS], $gov);
+
+    expect(OpinionActionsReport::summary(new FeedbackFilterSet, $user)['rating']['rate'])->toBeNull();
+});
+
+it('يعرض نصوص الإجراءات الباقية ويُسقط المحذوف', function () {
+    $gov  = Governorate::factory()->create();
+    $user = arUser([FeedbackAccess::OPINIONS, FeedbackAccess::ACTIONS, FeedbackAccess::ACTIONS_DELETE], $gov);
+    $a = arRating($gov);
+    arRating($gov); // رأيٌ بلا إجراء لا يدخل القائمة
+    OpinionActions::record($user, 'rating', $a->id, 'إجراء أول', 'in_progress');
+    $second = OpinionActions::record($user, 'rating', $a->id, 'إجراء محذوف', 'in_progress');
+    OpinionActions::delete($user, 'rating', $a->id, $second->id, 'خطأ');
+
+    $acted = OpinionActionsReport::acted(new FeedbackFilterSet, $user);
+
+    expect($acted['total'])->toBe(1);
+    expect($acted['rows']->first()->actions->pluck('body')->all())->toBe(['إجراء أول']);
+});
+
+it('الشاشة تُفتح بصلاحية الآراء وتُحجب عمّن لا يملكها', function () {
+    $gov = Governorate::factory()->create();
+    arRating($gov);
+
+    Livewire::actingAs(arUser([FeedbackAccess::OPINIONS], $gov))->test(ReportPage::class)->assertOk()->assertSee(__('home.fr_ar_title'));
+
+    Livewire::actingAs(arUser([], $gov))->test(ReportPage::class)->assertForbidden();
+});
+
+it('الشاشة تعرض نص الإجراء', function () {
+    $gov  = Governorate::factory()->create();
+    $user = arUser([FeedbackAccess::OPINIONS, FeedbackAccess::ACTIONS], $gov);
+    $a = arRating($gov);
+    OpinionActions::record($user, 'rating', $a->id, 'تم إصلاح الشباك', 'done');
+
+    Livewire::actingAs($user)->test(ReportPage::class)->assertSee('تم إصلاح الشباك');
+});
+
+it('التصدير بصلاحية feedback.export وحدها: Excel وPDF', function () {
+    $gov = Governorate::factory()->create();
+    $viewer = arUser([FeedbackAccess::OPINIONS, FeedbackAccess::ACTIONS], $gov);
+    $a = arRating($gov);
+    OpinionActions::record($viewer, 'rating', $a->id, 'تم', 'done');
+
+    Livewire::actingAs($viewer)->test(ReportPage::class)->call('exportExcel')->assertForbidden();
+    $this->actingAs($viewer)->get(route('feedback-results.opinions.actions.pdf'))->assertForbidden();
+
+    $exporter = arUser([FeedbackAccess::OPINIONS, FeedbackAccess::EXPORT], $gov);
+
+    $sheets = (new \ReflectionClass(\App\Exports\FeedbackOpinionActionsExport::class))->newInstance(
+        OpinionActionsReport::summary(new FeedbackFilterSet, $exporter),
+        OpinionActionsReport::acted(new FeedbackFilterSet, $exporter)['rows'],
+    );
+    expect($sheets->actionRows())->toHaveCount(1)->and($sheets->actionRows()[0][6])->toBe('تم');
+
+    $response = $this->actingAs($exporter)->get(route('feedback-results.opinions.actions.pdf'));
+    $response->assertOk();
+    expect(substr($response->getContent(), 0, 4))->toBe('%PDF');
+});

@@ -217,6 +217,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::livewire('ratings', \App\Livewire\FeedbackResults\Ratings::class)->name('ratings');
             Route::livewire('suggestions', \App\Livewire\FeedbackResults\Suggestions::class)->name('suggestions');
             Route::livewire('opinions', \App\Livewire\FeedbackResults\Opinions::class)->name('opinions');
+            // تقرير «الإجراء المتخذ» — الحارس في mount() كشاشة «آراء المواطنين» نفسها
+            Route::livewire('opinions/actions', \App\Livewire\FeedbackResults\OpinionActionsReport::class)->name('opinions.actions');
             Route::livewire('digital', \App\Livewire\FeedbackResults\DigitalRatings::class)->name('digital');
             Route::livewire('digital/summary', \App\Livewire\FeedbackResults\DigitalSummary::class)->name('digital-summary');
             // مدى رضا المواطن — بـfeedback.view ونطاق المحافظات (الكارت صار بمحافظة ومقر، 2026-12-09)؛ الحارس في mount()
@@ -232,6 +234,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::get('ratings/pdf', \App\Http\Controllers\FeedbackRatingsPdfController::class)->name('ratings.pdf');
             Route::get('suggestions/pdf', \App\Http\Controllers\FeedbackSuggestionsPdfController::class)->name('suggestions.pdf');
             Route::get('opinions/pdf', \App\Http\Controllers\FeedbackOpinionsPdfController::class)->name('opinions.pdf');
+            Route::get('opinions/actions/pdf', \App\Http\Controllers\FeedbackOpinionActionsPdfController::class)->name('opinions.actions.pdf');
             Route::get('satisfaction/pdf', \App\Http\Controllers\FeedbackSatisfactionPdfController::class)->name('satisfaction.pdf');
             Route::get('digital/summary/pdf', \App\Http\Controllers\FeedbackDigitalSummaryPdfController::class)->name('digital-summary.pdf');
             Route::get('messages/{messageType}/pdf', \App\Http\Controllers\FeedbackMessagesPdfController::class)

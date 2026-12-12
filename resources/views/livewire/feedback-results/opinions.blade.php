@@ -6,7 +6,13 @@
             <h1 class="text-2xl font-semibold text-zinc-800 dark:text-zinc-100">{{ __('home.fr_opinions') }}</h1>
             <p class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{{ __('home.fr_opinions_hint') }}</p>
         </div>
-        <span class="text-sm text-zinc-500 dark:text-zinc-400">{{ $rows->total() }}</span>
+        <div class="flex items-center gap-3">
+            <a href="{{ route('feedback-results.opinions.actions') }}" wire:navigate
+               class="inline-flex items-center text-xs px-3 py-2 rounded-lg border border-[#c9a847] text-[#c9a847] hover:bg-[#c9a847]/10 transition whitespace-nowrap">
+                {{ __('home.fr_ar_link') }}
+            </a>
+            <span class="text-sm text-zinc-500 dark:text-zinc-400">{{ $rows->total() }}</span>
+        </div>
     </div>
 
     {{-- التابات: لكل مصدر نصٍّ حر تاب (ما يفتحه المستخدم منها فقط) --}}

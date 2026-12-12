@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ __('home.fr_ar_title') }}</title>
+    @include('print.includes.feedback-styles')
+</head>
+<body>
+
+@include('print.includes.feedback-header', ['title' => __('home.fr_ar_title')])
+
+<table class="rt">
+    <thead>
+        <tr>
+            <th style="width:28%">{{ __('home.fr_type') }}</th>
+            <th style="width:12%">{{ __('home.fr_status_new') }}</th>
+            <th style="width:12%">{{ __('home.fr_status_in_progress') }}</th>
+            <th style="width:12%">{{ __('home.fr_status_done') }}</th>
+            <th style="width:16%">{{ __('home.fr_ar_total') }}</th>
+            <th style="width:20%">{{ __('home.fr_ar_done_rate') }}</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach($summary as $tab => $r)
+            <tr>
+                <td class="rt-start">{{ \App\Support\FeedbackResults\OpinionsQuery::tabLabel($tab) }}</td>
+                <td>{{ $r['new'] }}</td><td>{{ $r['in_progress'] }}</td><td>{{ $r['done'] }}</td>
+                <td>{{ $r['total'] }}</td>
+                <td>{{ $r['rate'] !== null ? $r['rate'].'%' : '—' }}</td>
+            </tr>
+        @endforeach
+        <tr>
+            <td class="rt-start"><b>{{ __('home.fr_ar_total') }}</b></td>
+            <td>{{ $totals['new'] }}</td><td>{{ $totals['in_progress'] }}</td><td>{{ $totals['done'] }}</td>
+            <td>{{ $totals['total'] }}</td>
+            <td>{{ $totals['rate'] !== null ? $totals['rate'].'%' : '—' }}</td>
+        </tr>
+    </tbody>
+</table>
+
+<div style="height:10px"></div>
+
+@if($total > $maxRows)
+    <div class="warn">{{ __('home.fr_export_capped', ['shown' => $maxRows, 'total' => $total]) }}</div>
+@endif
+
+<table class="rt">
+    <thead>
+        <tr>
+            <th style="width:8%">{{ __('home.fr_type') }}</th>
+            <th style="width:16%">{{ __('home.fr_office') }}</th>
+            <th style="width:30%">{{ __('home.fr_opinion_text') }}</th>
+            <th style="width:46%">{{ __('home.fr_actions_log') }}</th>
+        </tr>
+    </thead>
+    <tbody>
+        @forelse($rows as $row)
+            <tr>
+                <td>
+                    {{ \App\Support\FeedbackResults\OpinionsQuery::tabLabel($row->tab) }}
+                    <div class="muted" style="font-size:7.5pt">{{ __('home.fr_status_'.$row->action_status) }}</div>
+                </td>
+                <td class="rt-start">
+                    {{ \App\Support\FeedbackResults\OpinionsQuery::officeLabel($row) }}
+                    <div class="muted" style="font-size:7.5pt">{{ $row->governorate_name ?? '' }} · {{ \App\Support\LocalTime::date($row->created_at) }}</div>
+                </td>
+                <td class="rt-start" style="font-size:8pt">{{ \App\Support\FeedbackResults\OpinionsQuery::opinionWithEmployee($row) ?? '—' }}</td>
+                <td class="rt-start" style="font-size:8pt">
+                    @foreach($row->actions as $action)
+                        <div>
+                            {{ $action->body }}
+                            <span class="muted" style="font-size:7.5pt">— {{ $action->user?->name ?? '—' }} · {{ \App\Support\LocalTime::stamp($action->created_at) }} · {{ __('home.fr_status_'.$action->status_after) }}</span>
+                        </div>
+                    @endforeach
+                </td>
+            </tr>
+        @empty
+            <tr><td colspan="4">{{ __('home.fr_ar_none') }}</td></tr>
+        @endforelse
+    </tbody>
+</table>
+
+<div class="page-footer">
+    {{ __('home.fr_export_row_count', ['count' => $rows->count(), 'total' => $total]) }}
+    — {{ \App\Support\LocalTime::stamp($generatedAt) }}
+</div>
+
+</body>
+</html>
