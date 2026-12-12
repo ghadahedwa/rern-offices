@@ -142,7 +142,7 @@ final class OpinionActionsReport
                 continue;
             }
 
-            $row = OpinionsQuery::build($filters, $user, '', $tab)->reorder()->selectRaw(
+            $row = OpinionsQuery::build($filters, $user, '', $tab)->reorder()->select([])->selectRaw(
                 "COALESCE(SUM(CASE WHEN os.status = 'done' THEN {$secs} END), 0) as secs, "
                 ."COALESCE(SUM(CASE WHEN os.status = 'done' THEN 1 ELSE 0 END), 0) as done_n, "
                 ."COALESCE(SUM(CASE WHEN os.status IS NULL AND o.created_at < ? THEN 1 ELSE 0 END), 0) as l7, "
