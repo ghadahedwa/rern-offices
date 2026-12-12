@@ -271,11 +271,12 @@ it('فكرة التطوير بلا مقر أصلاً: لا تُوسم «مقر �
     Livewire::actingAs(opinionsAdmin())->test(Opinions::class)
         ->set('type', 'idea')
         ->assertSee('فكرة بلا مقر')
+        ->assertSee('لم يختر مقر')
         ->assertDontSee(__('home.fr_deleted_office'))
         ->assertDontSee(__('home.fr_deleted_office_archived'));
 
     $row = (object) ['kind' => 'idea', 'office_name' => null, 'office_deleted_at' => null];
-    expect(\App\Support\FeedbackResults\OpinionsQuery::officeLabel($row))->toBe('—');
+    expect(\App\Support\FeedbackResults\OpinionsQuery::officeLabel($row))->toBe(__('home.fr_no_office_chosen'));
 });
 
 it('رأي على مقر حُذف قبل الأرشفة (بلا معرّف) يُوسم «قبل الأرشفة» لا «—»', function () {

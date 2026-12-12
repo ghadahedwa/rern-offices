@@ -198,7 +198,7 @@ final class OpinionsQuery
     {
         return match (self::officeState($row)) {
             'name'  => $row->office_name.($row->office_deleted_at ? ' ('.__('home.fr_deleted_office').')' : ''),
-            'none'  => '—',
+            'none'  => __('home.fr_no_office_chosen'),
             default => __('home.fr_deleted_office_archived'),
         };
     }

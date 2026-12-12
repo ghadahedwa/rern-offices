@@ -349,6 +349,7 @@ return [
     'office_trash_open'        => 'المقرات المحذوفة (:n)',
     'fr_deleted_offices_group'  => 'مقرات محذوفة (خارج الترتيب)',
     'fr_deleted_offices_hint'   => 'تقييماتها محتسبة في المتوسطات العامة، ولا تدخل ترتيب أعلى وأدنى المقرات.',
+    'fr_no_office_chosen'       => 'لم يختر مقر',
     'fr_deleted_office_archived' => 'مقر محذوف (قبل الأرشفة)',
     'confirm_delete_office'    => 'هل أنت متأكد من حذف هذا المقر؟',
     'all_governorates'         => 'كل المحافظات',
