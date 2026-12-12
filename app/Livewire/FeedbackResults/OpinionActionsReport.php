@@ -68,6 +68,13 @@ class OpinionActionsReport extends Component
         return Report::tabsFrom($this->types, Auth::user());
     }
 
+    /** الخانات في المنسدلة تكتب `types` مباشرة: تُصفّى بما يفتحه المستخدم وتُقفل المجموعات الموسَّعة. */
+    public function updatedTypes(): void
+    {
+        $this->types    = Report::tabsFrom($this->types, Auth::user());
+        $this->expanded = [];
+    }
+
     /** يضيف نوعاً للاختيار أو يُزيله؛ بلا اختيارٍ = الكل. */
     public function toggleType(string $tab): void
     {
@@ -152,7 +159,7 @@ class OpinionActionsReport extends Component
 
     public function excelExport(): object
     {
-        $summary = Report::summary($this->filterSet(), Auth::user());
+        $summary = Report::only(Report::summary($this->filterSet(), Auth::user()), $this->activeTabs());
 
         return new FeedbackOpinionActionsExport(
             $summary,
@@ -198,8 +205,9 @@ class OpinionActionsReport extends Component
         }
 
         return view('livewire.feedback-results.opinion-actions-report', [
-            'summary'  => $summary,
-            'totals'   => Report::totals($summary),
+            'summary'  => $summary,                                   // كل الأنواع: لعدّادات المنسدلة
+            'shown'    => Report::only($summary, $selected),         // ما يعرضه الملخص (يتبع فلتر النوع)
+            'totals'   => Report::totals(Report::only($summary, $selected)),
             'groups'   => $groups,
             'selected' => $selected,
         ]);

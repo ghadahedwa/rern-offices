@@ -22,8 +22,8 @@ class FeedbackOpinionActionsPdfController extends Controller
         abort_unless(FeedbackAccess::canViewOpinions($request->user()), 403);
 
         $filters = FeedbackFilterSet::fromRequest($request);
-        $summary = OpinionActionsReport::summary($filters, $request->user());
         $tabs    = OpinionActionsReport::tabsFrom($this->param($request, 'types'), $request->user());
+        $summary = OpinionActionsReport::only(OpinionActionsReport::summary($filters, $request->user()), $tabs);
         $status  = $this->param($request, 'st');
         $acted   = OpinionActionsReport::acted($filters, $request->user(), self::MAX_ROWS, $tabs, $status);
 

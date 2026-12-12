@@ -264,3 +264,26 @@ it('داخل كل نوع المنتهي أولاً ثم قيد الإجراء ف
     Livewire::actingAs($user)->test(ReportPage::class)->set('status', 'done')
         ->assertSee('تمّ الانتهاء')->assertDontSee('ما زال جارياً');
 });
+
+it('الملخص والإجمالي يتبعان فلتر النوع وكذلك ملخص الملفّين', function () {
+    $gov  = Governorate::factory()->create();
+    $user = arUser([FeedbackAccess::OPINIONS, FeedbackAccess::ACTIONS], $gov);
+    $r = arRating($gov);
+    OpinionActions::record($user, 'rating', $r->id, 'تم', 'done');
+    arRating($gov);
+    $office = Office::factory()->public()->create(['governorate_id' => $gov->id]);
+    \App\Models\FeedbackSuggestion::factory()->create(['office_id' => $office->id, 'other_suggestion' => 'اقتراح']);
+
+    $page = Livewire::actingAs($user)->test(ReportPage::class);
+    expect(array_keys($page->viewData('shown')))->toContain('rating', 'suggestion');
+    $all = $page->viewData('totals')['total'];
+
+    // الاختيار من المنسدلة (خانات types) يضيّق الملخص والإجمالي
+    $page->set('types', ['rating']);
+    expect(array_keys($page->viewData('shown')))->toBe(['rating']);
+    expect($page->viewData('totals')['total'])->toBeLessThan($all)->toBe(2);
+
+    // وورقة الملخص في Excel
+    $sheets = $page->instance()->excelExport();
+    expect($sheets->summaryRows())->toHaveCount(2); // نوعٌ واحد + سطر الإجمالي
+});

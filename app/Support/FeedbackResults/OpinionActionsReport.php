@@ -47,6 +47,12 @@ final class OpinionActionsReport
         return $out;
     }
 
+    /** الملخص مقصوراً على الأنواع المختارة (فارغة = كلها) — فالجدول والإجمالي يتبعان فلتر النوع. */
+    public static function only(array $summary, array $tabs): array
+    {
+        return $tabs === [] ? $summary : array_intersect_key($summary, array_flip($tabs));
+    }
+
     /** مجموع التابات كلها بالأعمدة نفسها. */
     public static function totals(array $summary): array
     {

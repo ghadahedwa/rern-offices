@@ -1415,6 +1415,8 @@ return [
     'fr_ar_hint'                  => 'عدد آراء كل نوع بحالتها ونسبة المنتهي منها، ونصوص الإجراءات المتخذة.',
     'fr_ar_all_types'             => 'كل الأنواع',
     'fr_ar_types_filter'          => 'النوع (يمكن اختيار أكثر من نوع)',
+    'fr_ar_types_count'           => ':count أنواع',
+    'fr_ar_clear_types'           => 'مسح الاختيار',
     'fr_ar_show_less'             => 'عرض أقل',
     'fr_ar_show_all'              => 'عرض الكل (:count)',
     'fr_ar_link'                  => 'تقرير الإجراءات المتخذة',

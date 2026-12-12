@@ -16,21 +16,41 @@
 
     @include('livewire.feedback-results.includes.filters')
 
-    {{-- فلتر النوع: واحد أو أكثر، وبلا اختيارٍ = كل الأنواع (أزرارٌ ظاهرة — الأنواع ثمانية) --}}
-    <div class="rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-sm p-4 space-y-2">
-        <div class="text-xs font-medium text-zinc-500 dark:text-zinc-400">{{ __('home.fr_ar_types_filter') }}</div>
-        <div class="flex flex-wrap gap-1.5">
-            <button type="button" wire:click="clearTypes"
-                    class="px-3 py-1.5 rounded-lg border text-sm font-medium transition {{ $selected === [] ? 'border-[#c9a847] bg-[#c9a847] text-white' : 'border-zinc-300 dark:border-zinc-600 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-700' }}">
-                {{ __('home.fr_ar_all_types') }}
+    {{-- فلتر النوع: منسدلة اختيارٍ متعدد (واحد أو أكثر، وبلا اختيارٍ = كل الأنواع) — الأنواع ثمانية فلا بحث --}}
+    @php
+        $pickedCount = count($selected);
+        $typeCaption = match (true) {
+            $pickedCount === 0 => __('home.fr_ar_all_types'),
+            $pickedCount === 1 => \App\Support\FeedbackResults\OpinionsQuery::tabLabel($selected[0]),
+            default            => __('home.fr_ar_types_count', ['count' => $pickedCount]),
+        };
+    @endphp
+    <div class="flex flex-wrap items-end gap-3">
+        <div class="relative" x-data="{ open: false }" @click.outside="open = false">
+            <label class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">{{ __('home.fr_ar_types_filter') }}</label>
+            <button type="button" @click="open = ! open"
+                    class="inline-flex items-center justify-between gap-2 min-w-56 border rounded-lg px-3 py-2 text-sm bg-white dark:bg-zinc-800 transition
+                        {{ $pickedCount ? 'border-[#c9a847] text-[#b8962e]' : 'border-zinc-300 dark:border-zinc-600 text-zinc-700 dark:text-zinc-200' }}">
+                <span class="truncate">{{ $typeCaption }}</span>
+                <svg class="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"/></svg>
             </button>
-            @foreach($summary as $tab => $r)
-                <button type="button" wire:key="ar-type-{{ $tab }}" wire:click="toggleType('{{ $tab }}')"
-                        class="px-3 py-1.5 rounded-lg border text-sm font-medium transition {{ in_array($tab, $selected, true) ? 'border-[#c9a847] bg-[#c9a847] text-white' : 'border-zinc-300 dark:border-zinc-600 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-700' }}">
-                    {{ \App\Support\FeedbackResults\OpinionsQuery::tabLabel($tab) }}
-                    <span class="text-xs opacity-80">({{ $r['in_progress'] + $r['done'] }})</span>
-                </button>
-            @endforeach
+
+            <div x-show="open" style="display: none"
+                 class="absolute z-20 mt-1 w-72 sm:w-[30rem] max-w-[90vw] rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-lg p-2 space-y-1.5">
+                @if($pickedCount)
+                    <button type="button" wire:click="clearTypes" class="text-xs px-2 text-zinc-500 dark:text-zinc-400 hover:text-[#c9a847] hover:underline">{{ __('home.fr_ar_clear_types') }}</button>
+                @endif
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-x-2 gap-y-0.5">
+                    @foreach($summary as $tab => $r)
+                        <label wire:key="ar-type-{{ $tab }}" class="flex items-center gap-2 text-xs px-2 py-1.5 rounded-md cursor-pointer hover:bg-[#c9a847]/10 transition">
+                            <input type="checkbox" wire:model.live="types" value="{{ $tab }}"
+                                   class="rounded border-zinc-300 text-[#c9a847] focus:ring-[#c9a847]/40 shrink-0">
+                            <span class="text-zinc-700 dark:text-zinc-200 truncate">{{ \App\Support\FeedbackResults\OpinionsQuery::tabLabel($tab) }}
+                                <span class="text-zinc-400">({{ $r['in_progress'] + $r['done'] }})</span></span>
+                        </label>
+                    @endforeach
+                </div>
+            </div>
         </div>
     </div>
     <div class="flex flex-wrap items-center gap-3">
@@ -51,7 +71,7 @@
                 </tr>
             </thead>
             <tbody class="divide-y divide-zinc-100 dark:divide-zinc-800">
-                @foreach($summary as $tab => $r)
+                @foreach($shown as $tab => $r)
                     <tr wire:key="ar-sum-{{ $tab }}" class="{{ in_array($tab, $selected, true) ? 'bg-[#c9a847]/5' : '' }}">
                         <td class="px-3 py-2.5">
                             <button type="button" wire:click="toggleType('{{ $tab }}')" class="font-medium text-zinc-700 dark:text-zinc-200 hover:text-[#c9a847] transition">
