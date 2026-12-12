@@ -86,6 +86,25 @@
         @include('livewire.feedback-results.includes.export-bar')
     </div>
 
+    {{-- سرعة الإنجاز: متوسط الأيام حتى الإنهاء + الجديد المتأخر بلا أي إجراء --}}
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-sm p-4">
+            <p class="text-xs text-zinc-500 dark:text-zinc-400">{{ __('home.fr_ar_avg_days') }}</p>
+            <p class="mt-1 text-2xl font-semibold text-green-600">{{ $speed['avg_days'] !== null ? $speed['avg_days'] : '—' }}</p>
+            <p class="text-xs text-zinc-400">{{ __('home.fr_ar_avg_days_hint', ['count' => $speed['done_count']]) }}</p>
+        </div>
+        <div class="rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-sm p-4">
+            <p class="text-xs text-zinc-500 dark:text-zinc-400">{{ __('home.fr_ar_late_7') }}</p>
+            <p class="mt-1 text-2xl font-semibold {{ $speed['late_7'] ? 'text-amber-600' : 'text-zinc-300 dark:text-zinc-600' }}">{{ $speed['late_7'] }}</p>
+            <p class="text-xs text-zinc-400">{{ __('home.fr_ar_late_hint') }}</p>
+        </div>
+        <div class="rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-sm p-4">
+            <p class="text-xs text-zinc-500 dark:text-zinc-400">{{ __('home.fr_ar_late_30') }}</p>
+            <p class="mt-1 text-2xl font-semibold {{ $speed['late_30'] ? 'text-red-600' : 'text-zinc-300 dark:text-zinc-600' }}">{{ $speed['late_30'] }}</p>
+            <p class="text-xs text-zinc-400">{{ __('home.fr_ar_late_hint') }}</p>
+        </div>
+    </div>
+
     {{-- الملخص: لكل تاب آراؤه بحالتها ونسبة المنتهي (الجديد كهرماني · قيد الإجراء أزرق · المنتهي أخضر) --}}
     <div class="overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-sm">
         <table class="w-full text-sm text-right">

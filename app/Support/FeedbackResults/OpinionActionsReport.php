@@ -4,6 +4,7 @@ namespace App\Support\FeedbackResults;
 
 use App\Models\OpinionAction;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -45,6 +46,58 @@ final class OpinionActionsReport
         }
 
         return $out;
+    }
+
+    /** حدّا «الجديد المتأخر» بالأيام. */
+    public const LATE_DAYS = [7, 30];
+
+    /**
+     * سرعة الإنجاز على الأنواع المعروضة: متوسط الأيام من تاريخ الرأي حتى صار «منتهياً» (وقت آخر تغيير للحالة)،
+     * وعدد الآراء «الجديدة» التي مرّ عليها أكثر من ٧ أيام وأكثر من ٣٠ يوماً بلا أي إجراء.
+     * ⚠️ فلتر الحالة لا يدخل هنا (الجديد والمنتهي معاً هما المقياس)، والنطاق والفلاتر من OpinionsQuery نفسه.
+     * ⚠️ المتوسط يُجمَّع من مجموع الثواني والعدد لا متوسط المتوسطات فيحسب كل رأيٍ بوزنه.
+     *
+     * @param  array<int, string>  $tabs  فارغة = كل ما يفتحه المستخدم
+     * @return array{avg_days:?float, done_count:int, late_7:int, late_30:int}
+     */
+    public static function speed(FeedbackFilterSet $filters, ?User $user, array $tabs = []): array
+    {
+        $tabs   = $tabs !== [] ? $tabs : FeedbackAccess::viewableOpinionTabs($user);
+        $sqlite = DB::connection()->getDriverName() === 'sqlite';
+        $secs   = $sqlite
+            ? "CAST(strftime('%s', os.updated_at) AS INTEGER) - CAST(strftime('%s', o.created_at) AS INTEGER)"
+            : 'TIMESTAMPDIFF(SECOND, o.created_at, os.updated_at)';
+        $now     = CarbonImmutable::now();
+        $limit7  = $now->subDays(self::LATE_DAYS[0])->format('Y-m-d H:i:s');
+        $limit30 = $now->subDays(self::LATE_DAYS[1])->format('Y-m-d H:i:s');
+
+        $sum = $done = $late7 = $late30 = 0;
+
+        foreach ($tabs as $tab) {
+            if (! in_array($tab, FeedbackAccess::viewableOpinionTabs($user), true)) {
+                continue;
+            }
+
+            $row = OpinionsQuery::build($filters, $user, '', $tab)->reorder()->selectRaw(
+                "COALESCE(SUM(CASE WHEN os.status = 'done' THEN {$secs} END), 0) as secs, "
+                ."COALESCE(SUM(CASE WHEN os.status = 'done' THEN 1 ELSE 0 END), 0) as done_n, "
+                ."COALESCE(SUM(CASE WHEN os.status IS NULL AND o.created_at < ? THEN 1 ELSE 0 END), 0) as l7, "
+                ."COALESCE(SUM(CASE WHEN os.status IS NULL AND o.created_at < ? THEN 1 ELSE 0 END), 0) as l30",
+                [$limit7, $limit30],
+            )->first();
+
+            $sum    += (int) $row->secs;
+            $done   += (int) $row->done_n;
+            $late7  += (int) $row->l7;
+            $late30 += (int) $row->l30;
+        }
+
+        return [
+            'avg_days'   => $done > 0 ? round(max($sum, 0) / $done / 86400, 1) : null,
+            'done_count' => $done,
+            'late_7'     => $late7,
+            'late_30'    => $late30,
+        ];
     }
 
     /**

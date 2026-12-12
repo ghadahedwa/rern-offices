@@ -361,3 +361,35 @@ it('لحظة منتصف ليل القاهرة بالضبط تنتمي لليوم
 
     expect($count('2026-01-31', '2026-01-31'))->toBe(0)->and($count('2026-02-01', '2026-02-01'))->toBe(1);
 });
+
+it('سرعة الإنجاز: متوسط الأيام حتى الإنهاء والجديد المتأخر بحدّي ٧ و٣٠', function () {
+    $gov  = Governorate::factory()->create();
+    $user = arUser([FeedbackAccess::OPINIONS, FeedbackAccess::ACTIONS], $gov);
+    $d1 = arRating($gov);   // أُنجز بعد يومين
+    $d2 = arRating($gov);   // أُنجز بعد ٤ أيام
+    $old = arRating($gov);  // جديد منذ ٤٠ يوماً
+    $mid = arRating($gov);  // جديد منذ ١٠ أيام
+    arRating($gov);         // جديد اليوم
+
+    $base = now()->subDays(20);
+    FeedbackRating::whereKey([$d1->id, $d2->id])->update(['created_at' => $base]);
+    FeedbackRating::whereKey($old->id)->update(['created_at' => now()->subDays(40)]);
+    FeedbackRating::whereKey($mid->id)->update(['created_at' => now()->subDays(10)]);
+
+    OpinionActions::record($user, 'rating', $d1->id, 'تم', 'done');
+    OpinionActions::record($user, 'rating', $d2->id, 'تم', 'done');
+    \DB::table('opinion_statuses')->where('source_id', $d1->id)->update(['updated_at' => $base->copy()->addDays(2)]);
+    \DB::table('opinion_statuses')->where('source_id', $d2->id)->update(['updated_at' => $base->copy()->addDays(4)]);
+
+    $speed = OpinionActionsReport::speed(new FeedbackFilterSet, $user);
+
+    expect($speed)->toMatchArray(['avg_days' => 3.0, 'done_count' => 2, 'late_7' => 2, 'late_30' => 1]);
+});
+
+it('سرعة الإنجاز بلا منتهٍ: المتوسط null لا صفر', function () {
+    $gov  = Governorate::factory()->create();
+    $user = arUser([FeedbackAccess::OPINIONS], $gov);
+    arRating($gov);
+
+    expect(OpinionActionsReport::speed(new FeedbackFilterSet, $user)['avg_days'])->toBeNull();
+});

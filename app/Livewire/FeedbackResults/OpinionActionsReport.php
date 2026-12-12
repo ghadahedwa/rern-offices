@@ -242,6 +242,7 @@ class OpinionActionsReport extends Component
             'summary'  => $summary,                                   // كل الأنواع: لعدّادات المنسدلة
             'shown'    => Report::forStatus(Report::only($summary, $selected), $this->status),   // ما يعرضه الملخص: يتبع فلترَي النوع والحالة
             'totals'   => Report::totals(Report::forStatus(Report::only($summary, $selected), $this->status)),
+            'speed'    => Report::speed($filters, Auth::user(), $selected),
             'writers'  => $this->writers(),
             'groups'   => $groups,
             'selected' => $selected,
