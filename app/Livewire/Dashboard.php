@@ -81,9 +81,12 @@ class Dashboard extends Component
         $addedThisMonth  = 0;
         $needsVisitCount = 0;
         if ($canViewOfficeStats) {
+            // بتاريخ الافتتاح (التشغيل الفعلي) لا بتاريخ إدخال المقر في النظام — والشهر بتوقيت القاهرة.
+            // ⚠️ الحدّان `'Y-m-d 00:00:00'` ونطاقٌ مفتوح على الأعلى: العمود `date` يُخزَّن بالساعة على sqlite
+            $monthStart = \Carbon\CarbonImmutable::now(config('app.display_timezone', 'Africa/Cairo'))->startOfMonth();
             $addedThisMonth = (clone $officesQuery)
-                ->whereMonth('created_at', now()->month)
-                ->whereYear('created_at', now()->year)
+                ->where('opened_at', '>=', $monthStart->format('Y-m-d 00:00:00'))
+                ->where('opened_at', '<', $monthStart->addMonth()->format('Y-m-d 00:00:00'))
                 ->count();
 
             $needsVisitCount = (clone $officesQuery)

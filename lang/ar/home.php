@@ -696,7 +696,7 @@ return [
     'kpi_total_governorates'     => 'المحافظات',
     'kpi_total_users'            => 'المستخدمون',
     'kpi_total_roles'            => 'الأدوار',
-    'kpi_added_this_month'       => 'مقرات جديدة هذا الشهر',
+    'kpi_added_this_month'       => 'مقرات افتُتحت هذا الشهر',
     'kpi_total_vehicles'         => 'إجمالي السيارات',
     'users_by_role_title'        => 'توزيع المستخدمين حسب الدور',
     'online_users_title'         => 'المستخدمون المتصلون الآن',
