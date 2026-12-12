@@ -57,9 +57,12 @@ class OpinionActionsReport extends Component
         return false;
     }
 
+    /** بلا تابٍ مختار: أول تابٍ فيه إجراءات (يُحدَّد في render) — يُفحص دائماً بقائمة التابات المسموحة. */
+    public string $autoTab = '';
+
     public function activeTab(): string
     {
-        return OpinionsQuery::type($this->type, Auth::user());
+        return OpinionsQuery::type($this->type !== '' ? $this->type : $this->autoTab, Auth::user());
     }
 
     public function showsOfficeFilters(): bool
@@ -104,8 +107,15 @@ class OpinionActionsReport extends Component
     public function render()
     {
         $filters = $this->filterSet();
-        $tab     = $this->activeTab();
         $summary = Report::summary($filters, Auth::user());
+
+        // بلا تابٍ مختار: أول تابٍ فيه إجراءات، لا أول تابٍ بحكم الترتيب فتبدو القائمة فارغة
+        $this->autoTab = '';
+        if ($this->type === '') {
+            $this->autoTab = (string) collect($summary)->filter(fn ($r) => $r['in_progress'] + $r['done'] > 0)->keys()->first();
+        }
+
+        $tab = $this->activeTab();
 
         $rows = Report::actedQuery($filters, Auth::user(), $tab, $this->status)
             ->paginate(10)->through(fn ($row) => OpinionsQuery::hydrate($row));
