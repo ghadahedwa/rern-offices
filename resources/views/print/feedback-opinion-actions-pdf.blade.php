@@ -40,6 +40,32 @@
 
 <div style="height:10px"></div>
 
+@if($breakdown !== [])
+<table class="rt">
+    <thead>
+        <tr>
+            <th style="width:34%">{{ __('home.fr_governorate') }}</th>
+            <th style="width:12%">{{ __('home.fr_status_new') }}</th>
+            <th style="width:14%">{{ __('home.fr_status_in_progress') }}</th>
+            <th style="width:12%">{{ __('home.fr_status_done') }}</th>
+            <th style="width:14%">{{ __('home.fr_ar_total') }}</th>
+            <th style="width:14%">{{ __('home.fr_ar_done_rate') }}</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach($breakdown as $g)
+            <tr>
+                <td class="rt-start">{{ $g['name'] }}</td>
+                <td>{{ $g['new'] }}</td><td>{{ $g['in_progress'] }}</td><td>{{ $g['done'] }}</td>
+                <td>{{ $g['total'] }}</td>
+                <td>{{ $g['rate'] !== null ? $g['rate'].'%' : '—' }}</td>
+            </tr>
+        @endforeach
+    </tbody>
+</table>
+<div style="height:10px"></div>
+@endif
+
 @if($total > $maxRows)
     <div class="warn">{{ __('home.fr_export_capped', ['shown' => $maxRows, 'total' => $total]) }}</div>
 @endif

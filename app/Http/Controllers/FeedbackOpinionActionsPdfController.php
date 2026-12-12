@@ -32,6 +32,7 @@ class FeedbackOpinionActionsPdfController extends Controller
         return $this->renderPdf('print.feedback-opinion-actions-pdf', [
             'summary'     => $summary,
             'totals'      => OpinionActionsReport::totals($summary),
+            'breakdown'   => OpinionActionsReport::breakdown($filters, $request->user(), $tabs),
             'tabs'        => $tabs,
             'personal'    => $request->boolean('personal'),
             'rows'        => $acted['rows'],

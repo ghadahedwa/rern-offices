@@ -117,6 +117,7 @@ it('التصدير بصلاحية feedback.export وحدها: Excel وPDF', func
 
     $sheets = (new \ReflectionClass(\App\Exports\FeedbackOpinionActionsExport::class))->newInstance(
         OpinionActionsReport::summary(new FeedbackFilterSet, $exporter),
+        [],
         OpinionActionsReport::acted(new FeedbackFilterSet, $exporter)['rows'],
     );
     expect($sheets->actionRows())->toHaveCount(1)->and($sheets->actionRows()[0][6])->toBe('تم');
@@ -174,10 +175,10 @@ it('بيانات المواطن مقفولة افتراضياً في الملف�
     $rows = OpinionActionsReport::acted(new FeedbackFilterSet, $user)['rows'];
     $summary = OpinionActionsReport::summary(new FeedbackFilterSet, $user);
 
-    $plain = new \App\Exports\FeedbackOpinionActionsExport($summary, $rows);
+    $plain = new \App\Exports\FeedbackOpinionActionsExport($summary, [], $rows);
     expect(json_encode($plain->actionRows(), JSON_UNESCAPED_UNICODE))->not->toContain('01012345678')->not->toContain('مواطن اختباري');
 
-    $withPersonal = new \App\Exports\FeedbackOpinionActionsExport($summary, $rows, true);
+    $withPersonal = new \App\Exports\FeedbackOpinionActionsExport($summary, [], $rows, true);
     expect($withPersonal->actionHeadings())->toContain(__('home.fr_phone'));
     expect($withPersonal->actionRows()[0])->toContain('01012345678')->toContain('مواطن اختباري');
 
@@ -392,4 +393,46 @@ it('سرعة الإنجاز بلا منتهٍ: المتوسط null لا صفر',
     arRating($gov);
 
     expect(OpinionActionsReport::speed(new FeedbackFilterSet, $user)['avg_days'])->toBeNull();
+});
+
+it('التفصيل بالمحافظة والمقر: حالات كل مكانٍ ونسبته والأكثر جديداً أولاً', function () {
+    $g1 = Governorate::factory()->create(['name' => 'ألف']);
+    $g2 = Governorate::factory()->create(['name' => 'باء']);
+    $user = arUser([FeedbackAccess::OPINIONS, FeedbackAccess::ACTIONS], $g1);
+    $user->governorates()->sync([$g1->id, $g2->id]);
+    $user = $user->fresh();
+
+    $a1 = arRating($g1);
+    $a2 = arRating($g1);
+    arRating($g2); arRating($g2); arRating($g2);
+    OpinionActions::record($user, 'rating', $a1->id, 'تم', 'done');
+    OpinionActions::record($user, 'rating', $a2->id, 'جارٍ', 'in_progress');
+
+    $b = OpinionActionsReport::breakdown(new FeedbackFilterSet, $user);
+
+    expect(collect($b)->pluck('name')->all())->toBe(['باء', 'ألف']);   // الأكثر جديداً أولاً
+    expect($b[1])->toMatchArray(['new' => 0, 'in_progress' => 1, 'done' => 1, 'total' => 2, 'rate' => 50.0]);
+    expect($b[0]['total'])->toBe(3)->and($b[0]['offices'])->toHaveCount(3);
+});
+
+it('التفصيل بالمحافظة بنطاق المستخدم وحده', function () {
+    $mine  = Governorate::factory()->create();
+    $other = Governorate::factory()->create();
+    $user  = arUser([FeedbackAccess::OPINIONS], $mine);
+    arRating($mine);
+    arRating($other);
+
+    $b = OpinionActionsReport::breakdown(new FeedbackFilterSet, $user);
+
+    expect($b)->toHaveCount(1)->and($b[0]['id'])->toBe($mine->id);
+});
+
+it('ورقة المحافظات والمقرات في Excel: صفّ المحافظة ثم مقراتها', function () {
+    $gov  = Governorate::factory()->create();
+    $user = arUser([FeedbackAccess::OPINIONS, FeedbackAccess::ACTIONS, FeedbackAccess::EXPORT], $gov);
+    arRating($gov); arRating($gov);
+
+    $rows = Livewire::actingAs($user)->test(ReportPage::class)->instance()->excelExport()->placeRows();
+
+    expect($rows)->toHaveCount(3)->and($rows[0][1])->toBe('')->and($rows[0][5])->toBe(2)->and($rows[1][1])->not->toBe('');
 });

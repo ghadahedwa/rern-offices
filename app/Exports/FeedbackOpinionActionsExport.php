@@ -19,12 +19,13 @@ class FeedbackOpinionActionsExport implements WithMultipleSheets
      * @param  array<string, array>  $summary  OpinionActionsReport::summary
      * @param  Collection  $rows  OpinionActionsReport::acted()['rows']
      */
-    public function __construct(protected array $summary, protected Collection $rows, protected bool $includePersonal = false) {}
+    public function __construct(protected array $summary, protected array $breakdown, protected Collection $rows, protected bool $includePersonal = false) {}
 
     public function sheets(): array
     {
         return [
             new FeedbackOpinionActionsSheet(__('home.fr_ar_sheet_summary'), $this->summaryHeadings(), $this->summaryRows()),
+            new FeedbackOpinionActionsSheet(__('home.fr_ar_sheet_places'), $this->placeHeadings(), $this->placeRows()),
             // الرأي والإجراء نصّان طويلان: عرضٌ ثابت ولفّ (ويزيحهما عمودا بيانات المواطن الثلاثة)
             new FeedbackOpinionActionsSheet(__('home.fr_ar_sheet_actions'), $this->actionHeadings(), $this->actionRows(), $this->includePersonal ? [8 => 45, 10 => 60] : [5 => 45, 7 => 60]),
         ];
@@ -51,6 +52,30 @@ class FeedbackOpinionActionsExport implements WithMultipleSheets
         $rows[] = [__('home.fr_ar_total'), $col('new'), $col('in_progress'), $col('done'), $t['total'], $t['rate'] ?? '—'];
 
         return $rows;
+    }
+
+    public function placeHeadings(): array
+    {
+        return [
+            __('home.fr_governorate'), __('home.fr_office'), __('home.fr_status_new'), __('home.fr_status_in_progress'),
+            __('home.fr_status_done'), __('home.fr_ar_total'), __('home.fr_ar_done_rate'),
+        ];
+    }
+
+    /** صفُّ المحافظة (مقرُّه فارغ) ثم مقراتها — الأرقام أرقامٌ خالصة. */
+    public function placeRows(): array
+    {
+        $out = [];
+
+        foreach ($this->breakdown as $g) {
+            $out[] = [$g['name'], '', $g['new'], $g['in_progress'], $g['done'], $g['total'], $g['rate'] ?? '—'];
+
+            foreach ($g['offices'] as $o) {
+                $out[] = [$g['name'], $o['name'], $o['new'], $o['in_progress'], $o['done'], $o['total'], $o['rate'] ?? '—'];
+            }
+        }
+
+        return $out;
     }
 
     public function actionHeadings(): array

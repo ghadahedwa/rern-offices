@@ -197,6 +197,7 @@ class OpinionActionsReport extends Component
 
         return new FeedbackOpinionActionsExport(
             $summary,
+            Report::breakdown($this->filterSet(), Auth::user(), $this->activeTabs()),
             Report::acted($this->filterSet(), Auth::user(), null, $this->activeTabs(), $this->status, $this->actionFilter())['rows'],
             $this->exportPersonal,
         );
@@ -243,6 +244,7 @@ class OpinionActionsReport extends Component
             'shown'    => Report::forStatus(Report::only($summary, $selected), $this->status),   // ما يعرضه الملخص: يتبع فلترَي النوع والحالة
             'totals'   => Report::totals(Report::forStatus(Report::only($summary, $selected), $this->status)),
             'speed'    => Report::speed($filters, Auth::user(), $selected),
+            'breakdown' => Report::breakdown($filters, Auth::user(), $selected),
             'writers'  => $this->writers(),
             'groups'   => $groups,
             'selected' => $selected,

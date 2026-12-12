@@ -48,6 +48,70 @@ final class OpinionActionsReport
         return $out;
     }
 
+    /**
+     * التفصيل بالمحافظة ثم المقر: آراء كل مكانٍ بحالتها ونسبة المنتهي — يكشف أين تتأخر المعالجة.
+     * الأكثر «جديداً» أولاً. الآراء بلا محافظة/مقر (أفكار التطوير) تُجمع تحت «بلا محافظة» لا تُسقط.
+     * ⚠️ فلتر الحالة لا يدخل هنا (الأعمدة الثلاثة هي المقياس)، والنطاق والفلاتر من OpinionsQuery نفسه.
+     *
+     * @param  array<int, string>  $tabs  فارغة = كل ما يفتحه المستخدم
+     * @return array<int, array{id:int, name:string, new:int, in_progress:int, done:int, total:int, rate:?float, offices:array}>
+     */
+    public static function breakdown(FeedbackFilterSet $filters, ?User $user, array $tabs = []): array
+    {
+        $tabs  = $tabs !== [] ? $tabs : FeedbackAccess::viewableOpinionTabs($user);
+        $cells = [];   // [gov][office] => counts
+
+        foreach ($tabs as $tab) {
+            if (! in_array($tab, FeedbackAccess::viewableOpinionTabs($user), true)) {
+                continue;
+            }
+
+            $rows = OpinionsQuery::build($filters, $user, '', $tab)->reorder()
+                ->select('o.governorate_id', 'o.office_id', DB::raw("COALESCE(os.status, 'new') as st"), DB::raw('count(*) as c'))
+                ->groupBy('o.governorate_id', 'o.office_id', DB::raw("COALESCE(os.status, 'new')"))
+                ->get();
+
+            foreach ($rows as $r) {
+                if (! in_array($r->st, OpinionActions::STATUSES, true)) {
+                    continue;
+                }
+
+                $cells[(int) $r->governorate_id][(int) $r->office_id][$r->st] = ($cells[(int) $r->governorate_id][(int) $r->office_id][$r->st] ?? 0) + (int) $r->c;
+            }
+        }
+
+        $govNames    = \App\Models\Governorate::whereIn('id', array_keys($cells))->pluck('name', 'id');
+        $officeIds   = collect($cells)->flatMap(fn ($o) => array_keys($o))->unique()->all();
+        $officeNames = \App\Models\Office::withTrashed()->whereIn('id', $officeIds)->get(['id', 'name', 'deleted_at'])
+            ->mapWithKeys(fn ($o) => [$o->id => $o->name.($o->trashed() ? ' ('.__('home.fr_deleted_office').')' : '')]);
+
+        $line = function (array $counts): array {
+            $c = array_merge(array_fill_keys(OpinionActions::STATUSES, 0), $counts);
+
+            return $c + ['total' => array_sum($c), 'rate' => self::rate($c[OpinionActions::DONE], array_sum($c))];
+        };
+        $sum = fn (array $parts) => array_map(fn ($k) => array_sum(array_column($parts, $k)), array_combine(OpinionActions::STATUSES, OpinionActions::STATUSES));
+
+        $out = [];
+
+        foreach ($cells as $govId => $offices) {
+            $officeLines = [];
+
+            foreach ($offices as $officeId => $counts) {
+                $officeLines[] = ['id' => $officeId, 'name' => $officeId ? ($officeNames[$officeId] ?? '—') : __('home.fr_ar_no_office')] + $line($counts);
+            }
+
+            usort($officeLines, fn ($a, $b) => [$b['new'], $a['name']] <=> [$a['new'], $b['name']]);
+
+            $out[] = ['id' => $govId, 'name' => $govId ? ($govNames[$govId] ?? '—') : __('home.fr_ar_no_governorate')]
+                + $line($sum($officeLines)) + ['offices' => $officeLines];
+        }
+
+        usort($out, fn ($a, $b) => [$b['new'], $a['name']] <=> [$a['new'], $b['name']]);
+
+        return $out;
+    }
+
     /** حدّا «الجديد المتأخر» بالأيام. */
     public const LATE_DAYS = [7, 30];
 

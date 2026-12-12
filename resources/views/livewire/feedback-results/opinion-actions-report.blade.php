@@ -145,6 +145,50 @@
         </table>
     </div>
 
+    {{-- التفصيل بالمحافظة (يُفتح عن مقراتها): أين تتأخر المعالجة — الأكثر «جديداً» أولاً --}}
+    @if($breakdown !== [])
+    <div class="rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-sm overflow-x-auto">
+        <h2 class="px-4 pt-3 text-sm font-semibold text-zinc-600 dark:text-zinc-400">{{ __('home.fr_ar_by_place') }}</h2>
+        <table class="w-full text-sm text-right mt-2">
+            <thead class="bg-zinc-50 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 text-xs">
+                <tr>
+                    <th class="px-3 py-3 font-medium">{{ __('home.fr_governorate') }}</th>
+                    <th class="px-3 py-3 font-medium text-center">{{ __('home.fr_status_new') }}</th>
+                    <th class="px-3 py-3 font-medium text-center">{{ __('home.fr_status_in_progress') }}</th>
+                    <th class="px-3 py-3 font-medium text-center">{{ __('home.fr_status_done') }}</th>
+                    <th class="px-3 py-3 font-medium text-center">{{ __('home.fr_ar_total') }}</th>
+                    <th class="px-3 py-3 font-medium text-center">{{ __('home.fr_ar_done_rate') }}</th>
+                </tr>
+            </thead>
+            @foreach($breakdown as $g)
+                <tbody x-data="{ open: false }" wire:key="ar-gov-{{ $g['id'] }}" class="divide-y divide-zinc-100 dark:divide-zinc-800 border-t border-zinc-100 dark:border-zinc-800">
+                    <tr class="cursor-pointer hover:bg-[#c9a847]/5" @click="open = ! open">
+                        <td class="px-3 py-2.5 font-medium text-zinc-700 dark:text-zinc-200">
+                            <span class="inline-block w-3 text-zinc-400" x-text="open ? '▾' : '◂'"></span> {{ $g['name'] }}
+                            <span class="text-xs text-zinc-400">({{ count($g['offices']) }})</span>
+                        </td>
+                        <td class="px-3 py-2.5 text-center {{ $g['new'] ? 'text-amber-600 font-semibold' : 'text-zinc-300 dark:text-zinc-600' }}">{{ $g['new'] }}</td>
+                        <td class="px-3 py-2.5 text-center {{ $g['in_progress'] ? 'text-blue-600 font-semibold' : 'text-zinc-300 dark:text-zinc-600' }}">{{ $g['in_progress'] }}</td>
+                        <td class="px-3 py-2.5 text-center {{ $g['done'] ? 'text-green-600 font-semibold' : 'text-zinc-300 dark:text-zinc-600' }}">{{ $g['done'] }}</td>
+                        <td class="px-3 py-2.5 text-center">{{ $g['total'] }}</td>
+                        <td class="px-3 py-2.5 text-center">{{ $g['rate'] !== null ? $g['rate'].'%' : '—' }}</td>
+                    </tr>
+                    @foreach($g['offices'] as $o)
+                        <tr x-show="open" style="display: none" class="bg-zinc-50/60 dark:bg-zinc-800/40 text-xs">
+                            <td class="px-3 py-2 ps-8 text-zinc-600 dark:text-zinc-300">{{ $o['name'] }}</td>
+                            <td class="px-3 py-2 text-center {{ $o['new'] ? 'text-amber-600 font-semibold' : 'text-zinc-300 dark:text-zinc-600' }}">{{ $o['new'] }}</td>
+                            <td class="px-3 py-2 text-center {{ $o['in_progress'] ? 'text-blue-600 font-semibold' : 'text-zinc-300 dark:text-zinc-600' }}">{{ $o['in_progress'] }}</td>
+                            <td class="px-3 py-2 text-center {{ $o['done'] ? 'text-green-600 font-semibold' : 'text-zinc-300 dark:text-zinc-600' }}">{{ $o['done'] }}</td>
+                            <td class="px-3 py-2 text-center">{{ $o['total'] }}</td>
+                            <td class="px-3 py-2 text-center">{{ $o['rate'] !== null ? $o['rate'].'%' : '—' }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            @endforeach
+        </table>
+    </div>
+    @endif
+
     {{-- نصوص الإجراءات: مجموعة لكل نوع، وفيها «منتهٍ» ثم «قيد الإجراء» --}}
     <div class="flex flex-wrap items-center justify-between gap-3">
         <h2 class="text-sm font-semibold text-zinc-600 dark:text-zinc-400">{{ __('home.fr_actions_log') }}</h2>
