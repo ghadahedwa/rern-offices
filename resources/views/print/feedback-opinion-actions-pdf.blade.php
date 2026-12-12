@@ -7,7 +7,7 @@
 </head>
 <body>
 
-@include('print.includes.feedback-header', ['title' => __('home.fr_ar_title').' — '.\App\Support\FeedbackResults\OpinionsQuery::tabLabel($tab)])
+@include('print.includes.feedback-header', ['title' => __('home.fr_ar_title').' — '.($tab !== '' ? \App\Support\FeedbackResults\OpinionsQuery::tabLabel($tab) : __('home.fr_ar_all_types'))])
 
 <table class="rt">
     <thead>
@@ -58,6 +58,12 @@
     </thead>
     <tbody>
         @forelse($rows as $row)
+            {{-- كل الأنواع: عنوانُ مجموعةٍ عند تغيّر النوع --}}
+            @if($tab === '' && ($loop->first || $rows[$loop->index - 1]->tab !== $row->tab))
+                <tr>
+                    <td colspan="{{ $personal ? 5 : 4 }}" class="rt-start" style="background:#f5f0e0"><b>{{ \App\Support\FeedbackResults\OpinionsQuery::tabLabel($row->tab) }}</b> ({{ $rows->where('tab', $row->tab)->count() }})</td>
+                </tr>
+            @endif
             <tr>
                 <td>
                     {{ \App\Support\FeedbackResults\OpinionsQuery::tabLabel($row->tab) }}

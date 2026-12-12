@@ -24,7 +24,8 @@ class FeedbackOpinionActionsPdfController extends Controller
 
         $filters = FeedbackFilterSet::fromRequest($request);
         $summary = OpinionActionsReport::summary($filters, $request->user());
-        $tab     = OpinionsQuery::type($this->param($request, 'type'), $request->user());
+        $type    = $this->param($request, 'type');
+        $tab     = in_array($type, FeedbackAccess::viewableOpinionTabs($request->user()), true) ? $type : '';
         $status  = $this->param($request, 'st');
         $acted   = OpinionActionsReport::acted($filters, $request->user(), self::MAX_ROWS, $tab, $status);
 

@@ -196,3 +196,27 @@ it('بيانات المواطن مقفولة افتراضياً في الملف�
     $this->actingAs($user)->get(route('feedback-results.opinions.actions.pdf'))->assertOk();
     expect($html)->toBeFalse();
 });
+
+it('بلا تابٍ مختار تظهر إجراءات كل الأنواع مجمَّعةً بالنوع', function () {
+    $gov  = Governorate::factory()->create();
+    $user = arUser([FeedbackAccess::OPINIONS, FeedbackAccess::ACTIONS, FeedbackAccess::EXPORT], $gov);
+    $r = arRating($gov);
+    OpinionActions::record($user, 'rating', $r->id, 'إجراء على تقييم', 'done');
+    $office = Office::factory()->public()->create(['governorate_id' => $gov->id]);
+    $s = \App\Models\FeedbackSuggestion::factory()->create(['office_id' => $office->id, 'other_suggestion' => 'اقتراح']);
+    OpinionActions::record($user, 'suggestion', $s->id, 'إجراء على مقترح', 'in_progress');
+
+    Livewire::actingAs($user)->test(ReportPage::class)
+        ->assertSee('إجراء على تقييم')->assertSee('إجراء على مقترح');
+
+    // الملفّان بلا تاب = الأنواع كلها
+    expect(OpinionActionsReport::acted(new FeedbackFilterSet, $user)['rows'])->toHaveCount(2);
+    $component = Livewire::actingAs($user)->test(ReportPage::class);
+    expect($component->instance()->excelExport()->actionRows())->toHaveCount(2);
+
+    $this->actingAs($user)->get(route('feedback-results.opinions.actions.pdf'))->assertOk();
+
+    // وبتابٍ مختار: نوعه وحده
+    Livewire::actingAs($user)->test(ReportPage::class)->set('type', 'suggestion')
+        ->assertSee('إجراء على مقترح')->assertDontSee('إجراء على تقييم');
+});
