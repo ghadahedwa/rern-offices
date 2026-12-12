@@ -6,6 +6,7 @@ use App\Http\Controllers\Concerns\RendersFeedbackPdf;
 use App\Support\FeedbackResults\FeedbackAccess;
 use App\Support\FeedbackResults\FeedbackFilterSet;
 use App\Support\FeedbackResults\OpinionActionsReport;
+use App\Support\FeedbackResults\OpinionsQuery;
 use Illuminate\Http\Request;
 
 /**
@@ -23,11 +24,14 @@ class FeedbackOpinionActionsPdfController extends Controller
 
         $filters = FeedbackFilterSet::fromRequest($request);
         $summary = OpinionActionsReport::summary($filters, $request->user());
-        $acted   = OpinionActionsReport::acted($filters, $request->user(), self::MAX_ROWS);
+        $tab     = OpinionsQuery::type($this->param($request, 'type'), $request->user());
+        $status  = $this->param($request, 'st');
+        $acted   = OpinionActionsReport::acted($filters, $request->user(), self::MAX_ROWS, $tab, $status);
 
         return $this->renderPdf('print.feedback-opinion-actions-pdf', [
             'summary'     => $summary,
             'totals'      => OpinionActionsReport::totals($summary),
+            'tab'         => $tab,
             'rows'        => $acted['rows'],
             'total'       => $acted['total'],
             'maxRows'     => self::MAX_ROWS,

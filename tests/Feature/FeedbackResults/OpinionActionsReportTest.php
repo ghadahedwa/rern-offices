@@ -137,3 +137,29 @@ it('يفتح على أول تابٍ فيه إجراءات لا على أول ت�
 
     Livewire::actingAs($user)->test(ReportPage::class)->assertSee('تمت دراسة الاقتراح');
 });
+
+it('الملفّان يتبعان التاب المفتوح لا كل التابات', function () {
+    $gov  = Governorate::factory()->create();
+    $user = arUser([FeedbackAccess::OPINIONS, FeedbackAccess::ACTIONS, FeedbackAccess::EXPORT], $gov);
+    $r = arRating($gov);
+    OpinionActions::record($user, 'rating', $r->id, 'إجراء على تقييم', 'done');
+
+    $office = Office::factory()->public()->create(['governorate_id' => $gov->id]);
+    $s = \App\Models\FeedbackSuggestion::factory()->create(['office_id' => $office->id, 'other_suggestion' => 'اقتراح']);
+    OpinionActions::record($user, 'suggestion', $s->id, 'إجراء على مقترح', 'in_progress');
+
+    $rows = OpinionActionsReport::acted(new FeedbackFilterSet, $user, null, 'suggestion')['rows'];
+    expect($rows)->toHaveCount(1)->and($rows->first()->actions->first()->body)->toBe('إجراء على مقترح');
+
+    // الحالة تضيّق الملف أيضاً
+    expect(OpinionActionsReport::acted(new FeedbackFilterSet, $user, null, 'suggestion', 'done')['rows'])->toHaveCount(0);
+
+    // وPDF بالتاب في الرابط
+    $pdf = $this->actingAs($user)->get(route('feedback-results.opinions.actions.pdf', ['type' => 'suggestion']));
+    $pdf->assertOk();
+    expect(substr($pdf->getContent(), 0, 4))->toBe('%PDF');
+
+    // وملف Excel من الشاشة باسم التاب
+    $component = Livewire::actingAs($user)->test(ReportPage::class)->set('type', 'suggestion');
+    expect($component->instance()->excelExport()->actionRows())->toHaveCount(1);
+});

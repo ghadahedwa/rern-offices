@@ -76,18 +76,23 @@ final class OpinionActionsReport
     }
 
     /**
-     * الآراء المُجرى عليها من كل التابات (للملفّين) مع إجراءات كلٍّ منها في `actions`.
+     * الآراء المُجرى عليها من تابٍ بعينه أو من كل التابات (للملفّين) مع إجراءات كلٍّ منها في `actions`.
      * سقفٌ اختياري لأن mpdf يبني الشجرة كلها في الذاكرة.
      *
      * @return array{rows: Collection, total: int}
      */
-    public static function acted(FeedbackFilterSet $filters, ?User $user, ?int $limit = null): array
+    public static function acted(FeedbackFilterSet $filters, ?User $user, ?int $limit = null, string $onlyTab = '', string $status = ''): array
     {
         $rows  = collect();
         $total = 0;
 
         foreach (FeedbackAccess::viewableOpinionTabs($user) as $tab) {
-            $query  = self::actedQuery($filters, $user, $tab);
+            // تابٌ بعينه (ما تفتحه الشاشة) أو كل التابات
+            if ($onlyTab !== '' && $tab !== $onlyTab) {
+                continue;
+            }
+
+            $query  = self::actedQuery($filters, $user, $tab, $status);
             $total += (clone $query)->count();
 
             $remaining = $limit === null ? null : $limit - $rows->count();

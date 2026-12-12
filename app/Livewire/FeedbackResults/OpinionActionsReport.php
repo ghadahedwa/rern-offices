@@ -74,7 +74,18 @@ class OpinionActionsReport extends Component
 
     protected function exportBaseName(): string
     {
-        return 'feedback-opinion-actions';
+        return 'feedback-opinion-actions-'.$this->activeTab();
+    }
+
+    protected function exportParams(): array
+    {
+        $params = $this->filterSet()->toQuery() + ['type' => $this->activeTab()];
+
+        if ($this->status !== '') {
+            $params['st'] = $this->status;
+        }
+
+        return $params;
     }
 
     protected function exportSubject(): string
@@ -94,14 +105,14 @@ class OpinionActionsReport extends Component
 
     protected function exportIsEmpty(): bool
     {
-        return Report::totals(Report::summary($this->filterSet(), Auth::user()))['total'] === 0;
+        return ! Report::actedQuery($this->filterSet(), Auth::user(), $this->activeTab(), $this->status)->exists();
     }
 
     public function excelExport(): object
     {
         $summary = Report::summary($this->filterSet(), Auth::user());
 
-        return new FeedbackOpinionActionsExport($summary, Report::acted($this->filterSet(), Auth::user())['rows']);
+        return new FeedbackOpinionActionsExport($summary, Report::acted($this->filterSet(), Auth::user(), null, $this->activeTab(), $this->status)['rows']);
     }
 
     public function render()

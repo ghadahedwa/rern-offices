@@ -7,7 +7,7 @@
 </head>
 <body>
 
-@include('print.includes.feedback-header', ['title' => __('home.fr_ar_title')])
+@include('print.includes.feedback-header', ['title' => __('home.fr_ar_title').' — '.\App\Support\FeedbackResults\OpinionsQuery::tabLabel($tab)])
 
 <table class="rt">
     <thead>

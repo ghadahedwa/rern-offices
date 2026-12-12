@@ -6,13 +6,7 @@
             <h1 class="text-2xl font-semibold text-zinc-800 dark:text-zinc-100">{{ __('home.fr_opinions') }}</h1>
             <p class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{{ __('home.fr_opinions_hint') }}</p>
         </div>
-        <div class="flex items-center gap-3">
-            <a href="{{ route('feedback-results.opinions.actions') }}" wire:navigate
-               class="inline-flex items-center text-xs px-3 py-2 rounded-lg border border-[#c9a847] text-[#c9a847] hover:bg-[#c9a847]/10 transition whitespace-nowrap">
-                {{ __('home.fr_ar_link') }}
-            </a>
-            <span class="text-sm text-zinc-500 dark:text-zinc-400">{{ $rows->total() }}</span>
-        </div>
+        <span class="text-sm text-zinc-500 dark:text-zinc-400">{{ $rows->total() }}</span>
     </div>
 
     {{-- التابات: لكل مصدر نصٍّ حر تاب (ما يفتحه المستخدم منها فقط) --}}
@@ -50,8 +44,21 @@
                 </button>
             @endforeach
         </div>
-        @include('livewire.feedback-results.includes.export-bar')
+        {{-- رابط صفحة التقرير: بجوار فلتر الحالة (مكان من يبحث عن الإجراءات) وبسهمٍ يدلّ أنه يفتح صفحة أخرى --}}
+        <a href="{{ route('feedback-results.opinions.actions') }}" wire:navigate
+           class="inline-flex items-center gap-1.5 text-sm px-3 py-2 rounded-lg border border-[#c9a847] text-[#c9a847] font-medium hover:bg-[#c9a847]/10 transition whitespace-nowrap">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            {{ __('home.fr_ar_link') }}
+            <svg class="w-3.5 h-3.5 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+        </a>
+        @include('livewire.feedback-results.includes.export-bar', ['neutral' => true])
     </div>
+    @if($this->canExport())
+        <p class="-mt-3 text-xs text-zinc-500 dark:text-zinc-400 flex items-start gap-1.5">
+            <svg class="w-4 h-4 mt-px shrink-0 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            {{ __('home.fr_ar_files_hint') }}
+        </p>
+    @endif
 
     {{-- Table: نِسَب مئوية مجموعها ١٠٠٪ من الشاشة الصغيرة فما فوق، وعلى الموبايل التاريخ والمواطن تحت المقر --}}
     <div class="overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-sm">
