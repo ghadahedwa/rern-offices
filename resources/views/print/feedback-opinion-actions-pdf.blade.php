@@ -48,9 +48,12 @@
     <thead>
         <tr>
             <th style="width:8%">{{ __('home.fr_type') }}</th>
-            <th style="width:16%">{{ __('home.fr_office') }}</th>
-            <th style="width:30%">{{ __('home.fr_opinion_text') }}</th>
-            <th style="width:46%">{{ __('home.fr_actions_log') }}</th>
+            <th style="width:{{ $personal ? '14%' : '16%' }}">{{ __('home.fr_office') }}</th>
+            @if($personal)
+                <th style="width:14%">{{ __('home.fr_citizen') }}</th>
+            @endif
+            <th style="width:{{ $personal ? '26%' : '30%' }}">{{ __('home.fr_opinion_text') }}</th>
+            <th style="width:{{ $personal ? '38%' : '46%' }}">{{ __('home.fr_actions_log') }}</th>
         </tr>
     </thead>
     <tbody>
@@ -64,6 +67,12 @@
                     {{ \App\Support\FeedbackResults\OpinionsQuery::officeLabel($row) }}
                     <div class="muted" style="font-size:7.5pt">{{ $row->governorate_name ?? '' }} · {{ \App\Support\LocalTime::date($row->created_at) }}</div>
                 </td>
+                @if($personal)
+                    <td class="rt-start">
+                        {{ $row->name }}
+                        <div class="muted" style="font-size:7.5pt">{{ \App\Support\FeedbackResults\OpinionsQuery::isAnonymous($row) ? __('home.fr_anonymous') : implode(' · ', array_filter([$row->national_id, $row->phone])) }}</div>
+                    </td>
+                @endif
                 <td class="rt-start" style="font-size:8pt">{{ \App\Support\FeedbackResults\OpinionsQuery::opinionWithEmployee($row) ?? '—' }}</td>
                 <td class="rt-start" style="font-size:8pt">
                     @foreach($row->actions as $action)
@@ -75,7 +84,7 @@
                 </td>
             </tr>
         @empty
-            <tr><td colspan="4">{{ __('home.fr_ar_none') }}</td></tr>
+            <tr><td colspan="{{ $personal ? 5 : 4 }}">{{ __('home.fr_ar_none') }}</td></tr>
         @endforelse
     </tbody>
 </table>

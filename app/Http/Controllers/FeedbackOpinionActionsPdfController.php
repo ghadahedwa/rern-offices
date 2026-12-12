@@ -32,6 +32,7 @@ class FeedbackOpinionActionsPdfController extends Controller
             'summary'     => $summary,
             'totals'      => OpinionActionsReport::totals($summary),
             'tab'         => $tab,
+            'personal'    => $request->boolean('personal'),
             'rows'        => $acted['rows'],
             'total'       => $acted['total'],
             'maxRows'     => self::MAX_ROWS,

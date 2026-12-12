@@ -163,3 +163,36 @@ it('الملفّان يتبعان التاب المفتوح لا كل التاب
     $component = Livewire::actingAs($user)->test(ReportPage::class)->set('type', 'suggestion');
     expect($component->instance()->excelExport()->actionRows())->toHaveCount(1);
 });
+
+it('بيانات المواطن مقفولة افتراضياً في الملفّين وتظهر بالخانة', function () {
+    $gov  = Governorate::factory()->create();
+    $user = arUser([FeedbackAccess::OPINIONS, FeedbackAccess::ACTIONS, FeedbackAccess::EXPORT], $gov);
+    $r = arRating($gov);
+    $r->update(['name' => 'مواطن اختباري', 'national_id' => '29001010101011', 'phone' => '01012345678']);
+    OpinionActions::record($user, 'rating', $r->id, 'تم', 'done');
+
+    $rows = OpinionActionsReport::acted(new FeedbackFilterSet, $user)['rows'];
+    $summary = OpinionActionsReport::summary(new FeedbackFilterSet, $user);
+
+    $plain = new \App\Exports\FeedbackOpinionActionsExport($summary, $rows);
+    expect(json_encode($plain->actionRows(), JSON_UNESCAPED_UNICODE))->not->toContain('01012345678')->not->toContain('مواطن اختباري');
+
+    $withPersonal = new \App\Exports\FeedbackOpinionActionsExport($summary, $rows, true);
+    expect($withPersonal->actionHeadings())->toContain(__('home.fr_phone'));
+    expect($withPersonal->actionRows()[0])->toContain('01012345678')->toContain('مواطن اختباري');
+
+    // الشاشة: الخانة تمرّ إلى الملف ورابط الـPDF
+    $component = Livewire::actingAs($user)->test(ReportPage::class)->set('exportPersonal', true);
+    expect($component->instance()->excelExport()->actionRows()[0])->toContain('01012345678');
+    $params = (new \ReflectionMethod($component->instance(), 'exportParams'))->invoke($component->instance());
+    expect($params)->toHaveKey('personal');
+
+    $html = null;
+    \Illuminate\Support\Facades\View::composer('print.feedback-opinion-actions-pdf', function ($view) use (&$html) {
+        $html = $view->getData()['personal'];
+    });
+    $this->actingAs($user)->get(route('feedback-results.opinions.actions.pdf', ['personal' => 1]))->assertOk();
+    expect($html)->toBeTrue();
+    $this->actingAs($user)->get(route('feedback-results.opinions.actions.pdf'))->assertOk();
+    expect($html)->toBeFalse();
+});

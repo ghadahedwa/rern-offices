@@ -19,13 +19,14 @@ class FeedbackOpinionActionsExport implements WithMultipleSheets
      * @param  array<string, array>  $summary  OpinionActionsReport::summary
      * @param  Collection  $rows  OpinionActionsReport::acted()['rows']
      */
-    public function __construct(protected array $summary, protected Collection $rows) {}
+    public function __construct(protected array $summary, protected Collection $rows, protected bool $includePersonal = false) {}
 
     public function sheets(): array
     {
         return [
             new FeedbackOpinionActionsSheet(__('home.fr_ar_sheet_summary'), $this->summaryHeadings(), $this->summaryRows()),
-            new FeedbackOpinionActionsSheet(__('home.fr_ar_sheet_actions'), $this->actionHeadings(), $this->actionRows(), [6 => 60]),
+            // الرأي والإجراء نصّان طويلان: عرضٌ ثابت ولفّ (ويزيحهما عمودا بيانات المواطن الثلاثة)
+            new FeedbackOpinionActionsSheet(__('home.fr_ar_sheet_actions'), $this->actionHeadings(), $this->actionRows(), $this->includePersonal ? [8 => 45, 10 => 60] : [5 => 45, 7 => 60]),
         ];
     }
 
@@ -52,11 +53,12 @@ class FeedbackOpinionActionsExport implements WithMultipleSheets
 
     public function actionHeadings(): array
     {
-        return [
+        return array_merge([
             __('home.fr_type'), __('home.fr_governorate'), __('home.fr_office'), __('home.fr_date'),
+        ], $this->includePersonal ? [__('home.fr_name'), __('home.fr_national_id'), __('home.fr_phone')] : [], [
             __('home.fr_opinion_text'), __('home.fr_action_status'),
             __('home.fr_ar_action_text'), __('home.fr_ar_action_by'), __('home.fr_ar_action_date'), __('home.fr_ar_status_after'),
-        ];
+        ]);
     }
 
     public function actionRows(): array
@@ -65,21 +67,30 @@ class FeedbackOpinionActionsExport implements WithMultipleSheets
 
         foreach ($this->rows as $row) {
             foreach ($row->actions as $action) {
-                $out[] = [
+                $out[] = array_merge([
                     OpinionsQuery::tabLabel($row->tab),
                     $row->governorate_name ?? '—',
                     OpinionsQuery::officeLabel($row),
                     LocalTime::date($row->created_at),
+                ], $this->includePersonal ? self::personal($row) : [], [
                     OpinionsQuery::opinionWithEmployee($row),
                     __('home.fr_status_'.$row->action_status),
                     $action->body,
                     $action->user?->name ?? '—',
                     LocalTime::stamp($action->created_at),
                     __('home.fr_status_'.$action->status_after),
-                ];
+                ]);
             }
         }
 
         return $out;
+    }
+
+    /** الاسم والرقم القومي والهاتف — «مجهول» مكانها لمن لم يترك رقماً قومياً ولا هاتفاً. */
+    public static function personal(object $row): array
+    {
+        return OpinionsQuery::isAnonymous($row)
+            ? [$row->name ?? __('home.fr_anonymous'), null, null]
+            : [$row->name, $row->national_id, $row->phone];
     }
 }

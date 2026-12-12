@@ -81,6 +81,10 @@ class OpinionActionsReport extends Component
     {
         $params = $this->filterSet()->toQuery() + ['type' => $this->activeTab()];
 
+        if ($this->exportPersonal) {
+            $params['personal'] = 1;
+        }
+
         if ($this->status !== '') {
             $params['st'] = $this->status;
         }
@@ -98,10 +102,6 @@ class OpinionActionsReport extends Component
         return 'feedback-results.opinions.actions.pdf';
     }
 
-    public function exportHasPersonalData(): bool
-    {
-        return false;
-    }
 
     protected function exportIsEmpty(): bool
     {
@@ -112,7 +112,7 @@ class OpinionActionsReport extends Component
     {
         $summary = Report::summary($this->filterSet(), Auth::user());
 
-        return new FeedbackOpinionActionsExport($summary, Report::acted($this->filterSet(), Auth::user(), null, $this->activeTab(), $this->status)['rows']);
+        return new FeedbackOpinionActionsExport($summary, Report::acted($this->filterSet(), Auth::user(), null, $this->activeTab(), $this->status)['rows'], $this->exportPersonal);
     }
 
     public function render()
