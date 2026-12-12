@@ -6,6 +6,7 @@ use App\Exports\FeedbackOpinionActionsExport;
 use App\Livewire\FeedbackResults\Concerns\WithFeedbackExport;
 use App\Livewire\FeedbackResults\Concerns\WithFeedbackFilters;
 use App\Support\FeedbackResults\FeedbackAccess;
+use App\Support\FeedbackResults\OpinionActionFilter;
 use App\Support\FeedbackResults\OpinionActions;
 use App\Support\FeedbackResults\OpinionActionsReport as Report;
 use App\Support\FeedbackResults\OpinionsQuery;
@@ -35,6 +36,16 @@ class OpinionActionsReport extends Component
     #[Url(as: 'st', except: '')]
     public string $status = '';
 
+    /** فلتر الإجراء: مَن كتبه (معرّف) وفترة تاريخه — غير تاريخ الرأي. */
+    #[Url(as: 'by', except: '')]
+    public string $actionBy = '';
+
+    #[Url(as: 'afrom', except: '')]
+    public string $actionFrom = '';
+
+    #[Url(as: 'ato', except: '')]
+    public string $actionTo = '';
+
     /** المجموعات الموسَّعة («نوع:حالة») — تُفحص عند الاستعمال. */
     public array $expanded = [];
 
@@ -55,6 +66,29 @@ class OpinionActionsReport extends Component
     public function updatedStatus(): void
     {
         $this->status = in_array($this->status, OpinionActions::SETTABLE, true) ? $this->status : '';
+    }
+
+    public function updatedActionBy(): void
+    {
+        $this->expanded = [];
+    }
+
+    public function actionFilter(): OpinionActionFilter
+    {
+        return OpinionActionFilter::fromInput($this->actionBy, $this->actionFrom, $this->actionTo);
+    }
+
+    /** كتبة الإجراءات (للمنسدلة) — مَن كتب إجراءً باقياً، بأسمائهم. */
+    public function writers()
+    {
+        return \App\Models\User::whereIn('id', \App\Models\OpinionAction::whereNull('deleted_at')->select('user_id'))
+            ->orderBy('name')->get(['id', 'name']);
+    }
+
+    public function resetActionFilters(): void
+    {
+        $this->reset('actionBy', 'actionFrom', 'actionTo');
+        $this->expanded = [];
     }
 
     public function showsIdentityFilter(): bool
@@ -139,7 +173,7 @@ class OpinionActionsReport extends Component
             $params['st'] = $this->status;
         }
 
-        return $params;
+        return $params + $this->actionFilter()->toQuery();
     }
 
     protected function exportSubject(): string
@@ -154,16 +188,16 @@ class OpinionActionsReport extends Component
 
     protected function exportIsEmpty(): bool
     {
-        return Report::acted($this->filterSet(), Auth::user(), 1, $this->activeTabs(), $this->status)['total'] === 0;
+        return Report::acted($this->filterSet(), Auth::user(), 1, $this->activeTabs(), $this->status, $this->actionFilter())['total'] === 0;
     }
 
     public function excelExport(): object
     {
-        $summary = Report::only(Report::summary($this->filterSet(), Auth::user()), $this->activeTabs());
+        $summary = Report::forStatus(Report::only(Report::summary($this->filterSet(), Auth::user()), $this->activeTabs()), $this->status);
 
         return new FeedbackOpinionActionsExport(
             $summary,
-            Report::acted($this->filterSet(), Auth::user(), null, $this->activeTabs(), $this->status)['rows'],
+            Report::acted($this->filterSet(), Auth::user(), null, $this->activeTabs(), $this->status, $this->actionFilter())['rows'],
             $this->exportPersonal,
         );
     }
@@ -183,7 +217,7 @@ class OpinionActionsReport extends Component
                     continue;
                 }
 
-                $query = Report::actedQuery($filters, Auth::user(), $tab, $status);
+                $query = Report::actedQuery($filters, Auth::user(), $tab, $status, $this->actionFilter());
                 $count = (clone $query)->count();
 
                 if ($count === 0) {
@@ -197,7 +231,7 @@ class OpinionActionsReport extends Component
                 $groups[$tab][$status] = [
                     'key'      => $key,
                     'count'    => $count,
-                    'rows'     => Report::withActions($rows),
+                    'rows'     => Report::withActions($rows, $this->actionFilter()),
                     'expanded' => $limit === self::EXPANDED,
                     'more'     => $count > $limit || ($limit === self::EXPANDED && $count > self::PREVIEW),
                 ];
@@ -206,8 +240,9 @@ class OpinionActionsReport extends Component
 
         return view('livewire.feedback-results.opinion-actions-report', [
             'summary'  => $summary,                                   // كل الأنواع: لعدّادات المنسدلة
-            'shown'    => Report::only($summary, $selected),         // ما يعرضه الملخص (يتبع فلتر النوع)
-            'totals'   => Report::totals(Report::only($summary, $selected)),
+            'shown'    => Report::forStatus(Report::only($summary, $selected), $this->status),   // ما يعرضه الملخص: يتبع فلترَي النوع والحالة
+            'totals'   => Report::totals(Report::forStatus(Report::only($summary, $selected), $this->status)),
+            'writers'  => $this->writers(),
             'groups'   => $groups,
             'selected' => $selected,
         ]);

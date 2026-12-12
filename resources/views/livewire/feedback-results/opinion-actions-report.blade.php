@@ -53,6 +53,35 @@
             </div>
         </div>
     </div>
+    {{-- فلتر الإجراء: مَن كتبه وتاريخه (غير تاريخ الرأي) — يضيّق القائمة والملفّين لا أرقام الملخص --}}
+    @php($ctl = 'w-full border border-zinc-300 dark:border-zinc-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#c9a847]')
+    <div class="rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-sm p-4">
+        <div class="flex items-center justify-between gap-3 mb-2">
+            <span class="text-xs font-medium text-zinc-500 dark:text-zinc-400">{{ __('home.fr_ar_action_filter') }}</span>
+            @if($actionBy !== '' || $actionFrom !== '' || $actionTo !== '')
+                <button type="button" wire:click="resetActionFilters" class="text-xs text-zinc-500 dark:text-zinc-400 hover:text-[#c9a847] hover:underline">{{ __('home.fr_ar_clear_types') }}</button>
+            @endif
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+                <label class="block text-xs text-zinc-500 dark:text-zinc-400 mb-1">{{ __('home.fr_ar_action_by') }}</label>
+                <select wire:model.live="actionBy" class="{{ $ctl }} {{ $actionBy !== '' ? 'border-[#c9a847]' : '' }}">
+                    <option value="">{{ __('home.fr_ar_any_writer') }}</option>
+                    @foreach($writers as $writer)
+                        <option value="{{ $writer->id }}">{{ $writer->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs text-zinc-500 dark:text-zinc-400 mb-1">{{ __('home.fr_ar_action_from') }}</label>
+                <input type="date" wire:model.live="actionFrom" class="{{ $ctl }}">
+            </div>
+            <div>
+                <label class="block text-xs text-zinc-500 dark:text-zinc-400 mb-1">{{ __('home.fr_ar_action_to') }}</label>
+                <input type="date" wire:model.live="actionTo" class="{{ $ctl }}">
+            </div>
+        </div>
+    </div>
     <div class="flex flex-wrap items-center gap-3">
         @include('livewire.feedback-results.includes.export-bar')
     </div>
@@ -78,18 +107,18 @@
                                 {{ \App\Support\FeedbackResults\OpinionsQuery::tabLabel($tab) }}
                             </button>
                         </td>
-                        <td class="px-3 py-2.5 text-center {{ $r['new'] ? 'text-amber-600 font-semibold' : 'text-zinc-300 dark:text-zinc-600' }}">{{ $r['new'] }}</td>
-                        <td class="px-3 py-2.5 text-center {{ $r['in_progress'] ? 'text-blue-600 font-semibold' : 'text-zinc-300 dark:text-zinc-600' }}">{{ $r['in_progress'] }}</td>
-                        <td class="px-3 py-2.5 text-center {{ $r['done'] ? 'text-green-600 font-semibold' : 'text-zinc-300 dark:text-zinc-600' }}">{{ $r['done'] }}</td>
+                        <td class="px-3 py-2.5 text-center {{ $r['new'] ? 'text-amber-600 font-semibold' : 'text-zinc-300 dark:text-zinc-600' }}">{{ $r['new'] ?? '—' }}</td>
+                        <td class="px-3 py-2.5 text-center {{ $r['in_progress'] ? 'text-blue-600 font-semibold' : 'text-zinc-300 dark:text-zinc-600' }}">{{ $r['in_progress'] ?? '—' }}</td>
+                        <td class="px-3 py-2.5 text-center {{ $r['done'] ? 'text-green-600 font-semibold' : 'text-zinc-300 dark:text-zinc-600' }}">{{ $r['done'] ?? '—' }}</td>
                         <td class="px-3 py-2.5 text-center text-zinc-700 dark:text-zinc-200">{{ $r['total'] }}</td>
                         <td class="px-3 py-2.5 text-center text-zinc-700 dark:text-zinc-200">{{ $r['rate'] !== null ? $r['rate'].'%' : '—' }}</td>
                     </tr>
                 @endforeach
                 <tr class="bg-zinc-50 dark:bg-zinc-800 font-semibold">
                     <td class="px-3 py-2.5">{{ __('home.fr_ar_total') }}</td>
-                    <td class="px-3 py-2.5 text-center">{{ $totals['new'] }}</td>
-                    <td class="px-3 py-2.5 text-center">{{ $totals['in_progress'] }}</td>
-                    <td class="px-3 py-2.5 text-center">{{ $totals['done'] }}</td>
+                    @foreach(['new', 'in_progress', 'done'] as $statusKey)
+                        <td class="px-3 py-2.5 text-center">{{ collect($shown)->isNotEmpty() && collect($shown)->every(fn ($r) => $r[$statusKey] === null) ? '—' : $totals[$statusKey] }}</td>
+                    @endforeach
                     <td class="px-3 py-2.5 text-center">{{ $totals['total'] }}</td>
                     <td class="px-3 py-2.5 text-center">{{ $totals['rate'] !== null ? $totals['rate'].'%' : '—' }}</td>
                 </tr>

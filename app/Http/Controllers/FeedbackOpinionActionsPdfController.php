@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Concerns\RendersFeedbackPdf;
 use App\Support\FeedbackResults\FeedbackAccess;
 use App\Support\FeedbackResults\FeedbackFilterSet;
+use App\Support\FeedbackResults\OpinionActionFilter;
 use App\Support\FeedbackResults\OpinionActionsReport;
 use Illuminate\Http\Request;
 
@@ -23,9 +24,10 @@ class FeedbackOpinionActionsPdfController extends Controller
 
         $filters = FeedbackFilterSet::fromRequest($request);
         $tabs    = OpinionActionsReport::tabsFrom($this->param($request, 'types'), $request->user());
-        $summary = OpinionActionsReport::only(OpinionActionsReport::summary($filters, $request->user()), $tabs);
         $status  = $this->param($request, 'st');
-        $acted   = OpinionActionsReport::acted($filters, $request->user(), self::MAX_ROWS, $tabs, $status);
+        $summary = OpinionActionsReport::forStatus(OpinionActionsReport::only(OpinionActionsReport::summary($filters, $request->user()), $tabs), $status);
+        $actions = OpinionActionFilter::fromInput($this->param($request, 'by'), $this->param($request, 'afrom'), $this->param($request, 'ato'));
+        $acted   = OpinionActionsReport::acted($filters, $request->user(), self::MAX_ROWS, $tabs, $status, $actions);
 
         return $this->renderPdf('print.feedback-opinion-actions-pdf', [
             'summary'     => $summary,

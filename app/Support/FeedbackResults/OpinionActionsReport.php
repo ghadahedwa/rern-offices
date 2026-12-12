@@ -47,6 +47,26 @@ final class OpinionActionsReport
         return $out;
     }
 
+    /**
+     * الملخص تحت فلتر الحالة: عمود الحالة المختارة وحده يحمل رقماً (والباقي null يُعرض «—»)، والإجمالي = عددها،
+     * ونسبة المنتهي null — لا معنى لها وقد حُجبت بقية الحالات. بلا فلتر: كما هو.
+     */
+    public static function forStatus(array $summary, string $status): array
+    {
+        if (! in_array($status, OpinionActions::STATUSES, true)) {
+            return $summary;
+        }
+
+        return array_map(function (array $row) use ($status) {
+            $kept = [];
+            foreach (OpinionActions::STATUSES as $key) {
+                $kept[$key] = $key === $status ? $row[$key] : null;
+            }
+
+            return $kept + ['total' => $row[$status], 'rate' => null];
+        }, $summary);
+    }
+
     /** الملخص مقصوراً على الأنواع المختارة (فارغة = كلها) — فالجدول والإجمالي يتبعان فلتر النوع. */
     public static function only(array $summary, array $tabs): array
     {
@@ -60,11 +80,14 @@ final class OpinionActionsReport
 
         foreach ($summary as $row) {
             foreach (array_keys($total) as $key) {
-                $total[$key] += $row[$key];
+                $total[$key] += $row[$key] ?? 0;
             }
         }
 
-        return $total + ['rate' => self::rate($total[OpinionActions::DONE], $total['total'])];
+        // تحت فلتر الحالة (أعمدةٌ محجوبة null) لا معنى لنسبة المنتهي
+        $masked = collect($summary)->contains(fn ($row) => in_array(null, [$row['new'], $row['in_progress'], $row['done']], true));
+
+        return $total + ['rate' => $masked ? null : self::rate($total[OpinionActions::DONE], $total['total'])];
     }
 
     /** نسبة المنتهي من الإجمالي — null حين لا آراء (لا «٠٪» تُوهم). */
@@ -90,11 +113,23 @@ final class OpinionActionsReport
     }
 
     /** الآراء التي اتُّخذ عليها إجراء في تاب (قيد الإجراء أو منتهٍ) — الأحدث أولاً. */
-    public static function actedQuery(FeedbackFilterSet $filters, ?User $user, string $tab, string $status = ''): Builder
+    public static function actedQuery(FeedbackFilterSet $filters, ?User $user, string $tab, string $status = '', ?OpinionActionFilter $actions = null): Builder
     {
         $status = in_array($status, OpinionActions::SETTABLE, true) ? $status : '';
 
-        return OpinionsQuery::build($filters, $user, '', $tab, 'desc', $status)->whereNotNull('os.status');
+        $query = OpinionsQuery::build($filters, $user, '', $tab, 'desc', $status)->whereNotNull('os.status');
+
+        // فلتر الإجراء: يبقى رأيٌ له إجراءٌ باقٍ (غير محذوف) مطابق لكاتبه وتاريخه
+        if ($actions?->isActive()) {
+            $query->whereExists(function ($sub) use ($actions) {
+                $sub->selectRaw('1')->from('opinion_actions as oa')
+                    ->whereColumn('oa.kind', 'o.kind')->whereColumn('oa.source_id', 'o.id')
+                    ->whereNull('oa.deleted_at');
+                $actions->apply($sub);
+            });
+        }
+
+        return $query;
     }
 
     /**
@@ -103,7 +138,7 @@ final class OpinionActionsReport
      *
      * @return array{rows: Collection, total: int}
      */
-    public static function acted(FeedbackFilterSet $filters, ?User $user, ?int $limit = null, array $onlyTabs = [], string $status = ''): array
+    public static function acted(FeedbackFilterSet $filters, ?User $user, ?int $limit = null, array $onlyTabs = [], string $status = '', ?OpinionActionFilter $actions = null): array
     {
         $rows  = collect();
         $total = 0;
@@ -114,7 +149,7 @@ final class OpinionActionsReport
                 continue;
             }
 
-            $query  = self::actedQuery($filters, $user, $tab, $status);
+            $query  = self::actedQuery($filters, $user, $tab, $status, $actions);
             $total += (clone $query)->count();
 
             // المنتهي أولاً ثم قيد الإجراء، والأحدث أولاً داخل كلٍّ
@@ -133,18 +168,20 @@ final class OpinionActionsReport
             $rows = $rows->concat($part);
         }
 
-        return ['rows' => self::withActions($rows), 'total' => $total];
+        return ['rows' => self::withActions($rows, $actions), 'total' => $total];
     }
 
     /** يُلحق بكل صفٍّ إجراءاته الباقية (غير المحذوفة) الأقدم أولاً — استعلامٌ لكل نوع لا لكل صف. */
-    public static function withActions(Collection $rows): Collection
+    public static function withActions(Collection $rows, ?OpinionActionFilter $actions = null): Collection
     {
         $byKey = [];
 
         foreach ($rows->groupBy('kind') as $kind => $group) {
             OpinionAction::with('user:id,name')
                 ->where('kind', $kind)->whereIn('source_id', $group->pluck('id')->all())
-                ->whereNull('deleted_at')->orderBy('id')->get()
+                ->whereNull('deleted_at')
+                ->when($actions?->isActive(), fn ($q) => $actions->apply($q, 'opinion_actions'))
+                ->orderBy('id')->get()
                 ->each(function (OpinionAction $action) use (&$byKey) {
                     $byKey[$action->kind.':'.$action->source_id][] = $action;
                 });

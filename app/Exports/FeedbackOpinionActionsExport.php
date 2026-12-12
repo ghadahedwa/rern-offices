@@ -41,12 +41,14 @@ class FeedbackOpinionActionsExport implements WithMultipleSheets
     public function summaryRows(): array
     {
         $rows = collect($this->summary)->map(fn ($r, $tab) => [
-            OpinionsQuery::tabLabel($tab), $r['new'], $r['in_progress'], $r['done'], $r['total'], $r['rate'],
+            OpinionsQuery::tabLabel($tab), $r['new'] ?? '—', $r['in_progress'] ?? '—', $r['done'] ?? '—', $r['total'], $r['rate'] ?? '—',
         ])->values()->all();
 
         $t = OpinionActionsReport::totals($this->summary);
 
-        $rows[] = [__('home.fr_ar_total'), $t['new'], $t['in_progress'], $t['done'], $t['total'], $t['rate']];
+        // عمودُ حالةٍ محجوبٌ بفلتر الحالة (null في كل صفوفه) يُعرض «—» لا صفراً
+        $col = fn (string $key) => $this->summary !== [] && collect($this->summary)->every(fn ($r) => $r[$key] === null) ? '—' : $t[$key];
+        $rows[] = [__('home.fr_ar_total'), $col('new'), $col('in_progress'), $col('done'), $t['total'], $t['rate'] ?? '—'];
 
         return $rows;
     }

@@ -24,14 +24,14 @@
         @foreach($summary as $tab => $r)
             <tr>
                 <td class="rt-start">{{ \App\Support\FeedbackResults\OpinionsQuery::tabLabel($tab) }}</td>
-                <td>{{ $r['new'] }}</td><td>{{ $r['in_progress'] }}</td><td>{{ $r['done'] }}</td>
+                <td>{{ $r['new'] ?? '—' }}</td><td>{{ $r['in_progress'] ?? '—' }}</td><td>{{ $r['done'] ?? '—' }}</td>
                 <td>{{ $r['total'] }}</td>
                 <td>{{ $r['rate'] !== null ? $r['rate'].'%' : '—' }}</td>
             </tr>
         @endforeach
         <tr>
             <td class="rt-start"><b>{{ __('home.fr_ar_total') }}</b></td>
-            <td>{{ $totals['new'] }}</td><td>{{ $totals['in_progress'] }}</td><td>{{ $totals['done'] }}</td>
+            @foreach(['new', 'in_progress', 'done'] as $k)<td>{{ collect($summary)->isNotEmpty() && collect($summary)->every(fn ($r) => $r[$k] === null) ? '—' : $totals[$k] }}</td>@endforeach
             <td>{{ $totals['total'] }}</td>
             <td>{{ $totals['rate'] !== null ? $totals['rate'].'%' : '—' }}</td>
         </tr>

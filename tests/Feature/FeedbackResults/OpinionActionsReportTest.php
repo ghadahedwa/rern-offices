@@ -287,3 +287,77 @@ it('الملخص والإجمالي يتبعان فلتر النوع وكذلك 
     $sheets = $page->instance()->excelExport();
     expect($sheets->summaryRows())->toHaveCount(2); // نوعٌ واحد + سطر الإجمالي
 });
+
+it('فلتر «مَن كتب الإجراء» يُبقي إجراءاته وحدها حتى على رأيٍ شاركه فيه زميل', function () {
+    $gov = Governorate::factory()->create();
+    $a   = arUser([FeedbackAccess::OPINIONS, FeedbackAccess::ACTIONS], $gov);
+    $b   = arUser([FeedbackAccess::OPINIONS, FeedbackAccess::ACTIONS], $gov);
+    $shared = arRating($gov);
+    OpinionActions::record($a, 'rating', $shared->id, 'إجراء أ', 'in_progress');
+    OpinionActions::record($b, 'rating', $shared->id, 'إجراء ب', 'in_progress');
+    $onlyB = arRating($gov);
+    OpinionActions::record($b, 'rating', $onlyB->id, 'إجراء ب وحده', 'done');
+
+    $filter = \App\Support\FeedbackResults\OpinionActionFilter::fromInput((string) $a->id, '', '');
+    $rows   = OpinionActionsReport::acted(new FeedbackFilterSet, $a, null, [], '', $filter)['rows'];
+
+    expect($rows)->toHaveCount(1)
+        ->and($rows->first()->actions->pluck('body')->all())->toBe(['إجراء أ']);
+
+    Livewire::actingAs($a)->test(ReportPage::class)->set('actionBy', (string) $a->id)
+        ->assertSee('إجراء أ')->assertDontSee('إجراء ب');
+});
+
+it('فلتر تاريخ الإجراء بيوم القاهرة ونطاقه مفتوح على الأعلى', function () {
+    $gov  = Governorate::factory()->create();
+    $user = arUser([FeedbackAccess::OPINIONS, FeedbackAccess::ACTIONS], $gov);
+    $old = arRating($gov);
+    $new = arRating($gov);
+    OpinionActions::record($user, 'rating', $old->id, 'إجراء قديم', 'done');
+    OpinionActions::record($user, 'rating', $new->id, 'إجراء حديث', 'done');
+    \App\Models\OpinionAction::where('body', 'إجراء قديم')->update(['created_at' => '2026-01-10 10:00:00']);
+    \App\Models\OpinionAction::where('body', 'إجراء حديث')->update(['created_at' => '2026-03-15 22:30:00']); // ١٥ مارس ٢٢:٣٠ UTC = ١٦ مارس بالقاهرة
+
+    $in = fn (string $from, string $to) => OpinionActionsReport::acted(new FeedbackFilterSet, $user, null, [], '', \App\Support\FeedbackResults\OpinionActionFilter::fromInput('', $from, $to))['rows']->pluck('actions')->flatten()->pluck('body')->all();
+
+    expect($in('2026-01-01', '2026-01-31'))->toBe(['إجراء قديم']);
+    expect($in('2026-03-16', '2026-03-16'))->toBe(['إجراء حديث']);   // بتوقيت القاهرة
+    expect($in('2026-03-15', '2026-03-15'))->toBe([]);
+    expect($in('تاريخ-تالف', ''))->toHaveCount(2);                   // التالف يُهمَل
+});
+
+it('فلتر الحالة يحجب بقية أعمدة الملخص ويبقى عدد الحالة المختارة', function () {
+    $gov  = Governorate::factory()->create();
+    $user = arUser([FeedbackAccess::OPINIONS, FeedbackAccess::ACTIONS], $gov);
+    $a = arRating($gov);
+    OpinionActions::record($user, 'rating', $a->id, 'تم', 'done');
+    $b = arRating($gov);
+    OpinionActions::record($user, 'rating', $b->id, 'جارٍ', 'in_progress');
+    arRating($gov);
+
+    $page = Livewire::actingAs($user)->test(ReportPage::class)->set('status', 'done');
+    $rating = $page->viewData('shown')['rating'];
+    expect($rating)->toMatchArray(['new' => null, 'in_progress' => null, 'done' => 1, 'total' => 1, 'rate' => null]);
+    expect($page->viewData('totals')['total'])->toBe(1)->and($page->viewData('totals')['rate'])->toBeNull();
+
+    // وورقة الملخص في Excel
+    $rows = $page->instance()->excelExport()->summaryRows();
+    expect($rows[0][1])->toBe('—')->and($rows[0][3])->toBe(1);
+
+    // بلا فلتر: كما كان
+    $all = Livewire::actingAs($user)->test(ReportPage::class)->viewData('shown')['rating'];
+    expect($all)->toMatchArray(['new' => 1, 'in_progress' => 1, 'done' => 1, 'total' => 3]);
+});
+
+it('لحظة منتصف ليل القاهرة بالضبط تنتمي لليوم التالي لا لليوم الذي قبله', function () {
+    $gov  = Governorate::factory()->create();
+    $user = arUser([FeedbackAccess::OPINIONS, FeedbackAccess::ACTIONS], $gov);
+    $r = arRating($gov);
+    OpinionActions::record($user, 'rating', $r->id, 'إجراء منتصف الليل', 'done');
+    // ٢٢:٠٠ UTC شتاءً = ٠٠:٠٠ من ١ فبراير بتوقيت القاهرة
+    \App\Models\OpinionAction::query()->update(['created_at' => '2026-01-31 22:00:00']);
+
+    $count = fn (string $from, string $to) => OpinionActionsReport::acted(new FeedbackFilterSet, $user, null, [], '', \App\Support\FeedbackResults\OpinionActionFilter::fromInput('', $from, $to))['total'];
+
+    expect($count('2026-01-31', '2026-01-31'))->toBe(0)->and($count('2026-02-01', '2026-02-01'))->toBe(1);
+});
