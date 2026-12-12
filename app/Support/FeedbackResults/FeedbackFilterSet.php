@@ -24,13 +24,21 @@ final class FeedbackFilterSet
 
     public readonly string $identity;
 
+    /** مقراتٌ متعددة (تقرير الإجراءات وحده) — أرقامٌ صحيحة فقط، والفارغة بلا قيد. @var int[] */
+    public readonly array $officeIds;
+
     public function __construct(
         public readonly string $governorateId = '',
         public readonly string $officeId = '',
         public readonly string $from = '',
         public readonly string $to = '',
         string $identity = '',
+        array $officeIds = [],
     ) {
+        $this->officeIds = array_values(array_unique(array_map('intval', array_filter(
+            $officeIds, fn ($v) => (is_int($v) && $v > 0) || (is_string($v) && ctype_digit($v) && (int) $v > 0)
+        ))));
+
         // قيمة مجهولة تُهمَل ولا تُمرَّر — تمريرها كان يُخرج شاشة فارغة بلا سبب ظاهر
         $this->identity = in_array($identity, self::IDENTITIES, true) ? $identity : '';
     }
@@ -47,6 +55,7 @@ final class FeedbackFilterSet
             self::param($request, 'from'),
             self::param($request, 'to'),
             self::param($request, 'identity'),
+            array_filter(explode(',', self::param($request, 'offices')), fn ($v) => $v !== ''),
         );
     }
 
@@ -70,6 +79,7 @@ final class FeedbackFilterSet
                 ? $governorateFilter($q)
                 : $q->where('governorate_id', $this->governorateId))
             ->when($this->officeId !== '', fn ($q) => $q->where('office_id', $this->officeId))
+            ->when($this->officeIds !== [], fn ($q) => $q->whereIn('office_id', $this->officeIds))
             ->when($this->identity !== '' && $this->supportsIdentity($query), fn ($q) => $this->identity === 'anonymous'
                 ? $q->anonymous()
                 : $q->identified());
@@ -126,7 +136,7 @@ final class FeedbackFilterSet
 
     public function isActive(): bool
     {
-        return $this->governorateId !== '' || $this->officeId !== ''
+        return $this->governorateId !== '' || $this->officeId !== '' || $this->officeIds !== []
             || $this->from !== '' || $this->to !== '' || $this->identity !== '';
     }
 
@@ -139,6 +149,7 @@ final class FeedbackFilterSet
             'from'   => $this->from,
             'to'       => $this->to,
             'identity' => $this->identity,
+            'offices'  => implode(',', $this->officeIds),
         ], fn ($v) => $v !== '');
     }
 
@@ -158,6 +169,11 @@ final class FeedbackFilterSet
 
         if ($this->officeId !== '') {
             $parts[] = [__('home.fr_office'), Office::find($this->officeId)?->name ?? __('home.fr_deleted_office')];
+        }
+
+        if ($this->officeIds !== []) {
+            $names = Office::withTrashed()->whereIn('id', $this->officeIds)->orderBy('name')->pluck('name')->all();
+            $parts[] = [__('home.fr_office'), implode('، ', $names) ?: '—'];
         }
 
         if ($this->identity !== '') {
