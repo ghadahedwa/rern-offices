@@ -16,14 +16,12 @@
             'placeholder' => __('home.fr_search_governorate'),
         ])
 
-        @if($this->showsOfficeSelect())
         @include('livewire.feedback-results.includes.search-select', [
             'label' => __('home.fr_office'), 'model' => 'office_id', 'search' => 'officeSearch',
             'options' => $this->officeOptions, 'all' => __('home.fr_all_offices'),
             'placeholder' => __('home.fr_search_office'),
             'disabled' => $governorate_id === '', 'disabledText' => __('home.fr_pick_governorate_first'),
         ])
-        @endif
         @endif
 
         <div>

@@ -217,24 +217,11 @@ trait WithFeedbackFilters
 
         return new FeedbackFilterSet(
             $withOffice ? $this->governorate_id : '',
-            $withOffice && $this->showsOfficeSelect() ? $this->office_id : '',
+            $withOffice ? $this->office_id : '',
             $this->from,
             $this->to,
             $this->showsIdentityFilter() ? $this->identity : '',
-            $withOffice ? $this->pickedOfficeIds() : [],
         );
-    }
-
-    /** منسدلة المقر الواحد (تتبع المحافظة) — يعطّلها تقرير يختار مقراتٍ متعددة بمنتقٍ مستقل. */
-    public function showsOfficeSelect(): bool
-    {
-        return true;
-    }
-
-    /** مقراتٌ متعددة مختارة (للشاشة التي تعرض المنتقي المتعدد) — الافتراضي بلا قيد. */
-    protected function pickedOfficeIds(): array
-    {
-        return [];
     }
 
     /**

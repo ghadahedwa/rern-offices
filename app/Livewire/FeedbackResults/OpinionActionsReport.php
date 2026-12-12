@@ -46,16 +46,6 @@ class OpinionActionsReport extends Component
     #[Url(as: 'ato', except: '')]
     public string $actionTo = '';
 
-    /** المقرات المختارة (معرّفات) — بلا ارتباطٍ بالمحافظة؛ تُصفّى بنطاق المستخدم عند القراءة. */
-    #[Url(as: 'offices', except: [])]
-    public array $offices = [];
-
-    /** بحث منتقي المقرات — لا تُحمَّل قائمةٌ قبل الكتابة. */
-    public string $pickerSearch = '';
-
-    /** أقصى نتائج بحثٍ تُعرض. */
-    private const PICKER_LIMIT = 15;
-
     /** المجموعات الموسَّعة («نوع:حالة») — تُفحص عند الاستعمال. */
     public array $expanded = [];
 
@@ -99,78 +89,6 @@ class OpinionActionsReport extends Component
     {
         $this->reset('actionBy', 'actionFrom', 'actionTo');
         $this->expanded = [];
-    }
-
-    public function showsOfficeSelect(): bool
-    {
-        return false;
-    }
-
-    protected function pickedOfficeIds(): array
-    {
-        $ids = array_values(array_unique(array_map('intval', array_filter(
-            $this->offices, fn ($v) => is_scalar($v) && ctype_digit((string) $v) && (int) $v > 0
-        ))));
-
-        $allowed = $this->scopedGovernorateIds();
-
-        if ($ids === [] || $allowed === null) {
-            return $ids;
-        }
-
-        // ⚠️ المعرّف يصل من المتصفح: المقر خارج محافظات المستخدم يسقط
-        return \App\Models\Office::withTrashed()->whereIn('id', $ids)->whereIn('governorate_id', $allowed)->pluck('id')->all();
-    }
-
-    public function updatedOffices(): void
-    {
-        $this->offices  = $this->pickedOfficeIds();
-        $this->expanded = [];
-    }
-
-    public function toggleOffice(int $id): void
-    {
-        $current = $this->pickedOfficeIds();
-        $this->offices = in_array($id, $current, true)
-            ? array_values(array_diff($current, [$id]))
-            : [...$current, $id];
-        $this->offices  = $this->pickedOfficeIds();
-        $this->expanded = [];
-    }
-
-    public function clearOffices(): void
-    {
-        $this->offices      = [];
-        $this->pickerSearch = '';
-        $this->expanded     = [];
-    }
-
-    /** المقرات المختارة بأسمائها ومحافظاتها (شارات تحت الزر). */
-    public function pickedOffices()
-    {
-        $ids = $this->pickedOfficeIds();
-
-        return $ids === [] ? collect() : \App\Models\Office::withTrashed()->with('governorate:id,name')
-            ->whereIn('id', $ids)->orderBy('name')->get(['id', 'name', 'governorate_id', 'deleted_at']);
-    }
-
-    /** نتائج البحث من السيرفر: لا شيء قبل الكتابة، وسقفٌ للعدد، ضمن نطاق المستخدم، بلا المختار. */
-    public function pickerResults()
-    {
-        $term = \App\Support\ArabicText::normalize($this->pickerSearch);
-
-        if ($term === '') {
-            return collect();
-        }
-
-        $allowed = $this->scopedGovernorateIds();
-
-        return \App\Models\Office::withTrashed()->with('governorate:id,name')
-            ->when($allowed !== null, fn ($q) => $q->whereIn('governorate_id', $allowed))
-            ->whereRaw(\App\Support\ArabicText::sqlNormalize('name').' LIKE ?', ['%'.$term.'%'])
-            ->whereNotIn('id', $this->pickedOfficeIds())
-            ->orderByRaw('deleted_at IS NOT NULL')->orderBy('name')
-            ->limit(self::PICKER_LIMIT)->get(['id', 'name', 'governorate_id', 'deleted_at']);
     }
 
     public function showsIdentityFilter(): bool
@@ -325,8 +243,6 @@ class OpinionActionsReport extends Component
             'shown'    => Report::forStatus(Report::only($summary, $selected), $this->status),   // ما يعرضه الملخص: يتبع فلترَي النوع والحالة
             'totals'   => Report::totals(Report::forStatus(Report::only($summary, $selected), $this->status)),
             'writers'  => $this->writers(),
-            'pickedOffices' => $this->pickedOffices(),
-            'pickerResults' => $this->pickerResults(),
             'groups'   => $groups,
             'selected' => $selected,
         ]);
