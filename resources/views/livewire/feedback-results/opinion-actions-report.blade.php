@@ -16,6 +16,23 @@
 
     @include('livewire.feedback-results.includes.filters')
 
+    {{-- فلتر النوع: واحد أو أكثر، وبلا اختيارٍ = كل الأنواع (أزرارٌ ظاهرة — الأنواع ثمانية) --}}
+    <div class="rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-sm p-4 space-y-2">
+        <div class="text-xs font-medium text-zinc-500 dark:text-zinc-400">{{ __('home.fr_ar_types_filter') }}</div>
+        <div class="flex flex-wrap gap-1.5">
+            <button type="button" wire:click="clearTypes"
+                    class="px-3 py-1.5 rounded-lg border text-sm font-medium transition {{ $selected === [] ? 'border-[#c9a847] bg-[#c9a847] text-white' : 'border-zinc-300 dark:border-zinc-600 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-700' }}">
+                {{ __('home.fr_ar_all_types') }}
+            </button>
+            @foreach($summary as $tab => $r)
+                <button type="button" wire:key="ar-type-{{ $tab }}" wire:click="toggleType('{{ $tab }}')"
+                        class="px-3 py-1.5 rounded-lg border text-sm font-medium transition {{ in_array($tab, $selected, true) ? 'border-[#c9a847] bg-[#c9a847] text-white' : 'border-zinc-300 dark:border-zinc-600 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-700' }}">
+                    {{ \App\Support\FeedbackResults\OpinionsQuery::tabLabel($tab) }}
+                    <span class="text-xs opacity-80">({{ $r['in_progress'] + $r['done'] }})</span>
+                </button>
+            @endforeach
+        </div>
+    </div>
     <div class="flex flex-wrap items-center gap-3">
         @include('livewire.feedback-results.includes.export-bar')
     </div>
@@ -35,9 +52,9 @@
             </thead>
             <tbody class="divide-y divide-zinc-100 dark:divide-zinc-800">
                 @foreach($summary as $tab => $r)
-                    <tr wire:key="ar-sum-{{ $tab }}" class="{{ $active === $tab ? 'bg-[#c9a847]/5' : '' }}">
+                    <tr wire:key="ar-sum-{{ $tab }}" class="{{ in_array($tab, $selected, true) ? 'bg-[#c9a847]/5' : '' }}">
                         <td class="px-3 py-2.5">
-                            <button type="button" wire:click="$set('type', '{{ $tab }}')" class="font-medium text-zinc-700 dark:text-zinc-200 hover:text-[#c9a847] transition">
+                            <button type="button" wire:click="toggleType('{{ $tab }}')" class="font-medium text-zinc-700 dark:text-zinc-200 hover:text-[#c9a847] transition">
                                 {{ \App\Support\FeedbackResults\OpinionsQuery::tabLabel($tab) }}
                             </button>
                         </td>
@@ -60,14 +77,9 @@
         </table>
     </div>
 
-    {{-- نصوص الإجراءات لتابٍ واحد --}}
+    {{-- نصوص الإجراءات: مجموعة لكل نوع، وفيها «منتهٍ» ثم «قيد الإجراء» --}}
     <div class="flex flex-wrap items-center justify-between gap-3">
-        <h2 class="text-sm font-semibold text-zinc-600 dark:text-zinc-400">
-            {{ __('home.fr_actions_log') }} — {{ $active !== '' ? \App\Support\FeedbackResults\OpinionsQuery::tabLabel($active) : __('home.fr_ar_all_types') }}
-            @if($active !== '')
-                <button type="button" wire:click="$set('type', '')" class="ms-2 text-xs font-medium text-[#c9a847] hover:underline">{{ __('home.fr_ar_back_all') }}</button>
-            @endif
-        </h2>
+        <h2 class="text-sm font-semibold text-zinc-600 dark:text-zinc-400">{{ __('home.fr_actions_log') }}</h2>
         <div class="flex rounded-lg border border-zinc-300 dark:border-zinc-600 overflow-hidden text-sm" role="group">
             @foreach(['' => __('home.fr_identity_all'), 'in_progress' => __('home.fr_status_in_progress'), 'done' => __('home.fr_status_done')] as $key => $label)
                 <button type="button" wire:click="$set('status', '{{ $key }}')"
@@ -79,42 +91,37 @@
         </div>
     </div>
 
-    @if($active !== '')
-        <div class="space-y-3">
-            @forelse($rows as $row)
-                @include('livewire.feedback-results.includes.action-card', ['row' => $row])
-            @empty
-                <div class="rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 p-8 text-center text-sm text-zinc-500">{{ __('home.fr_ar_none') }}</div>
-            @endforelse
-        </div>
+    <div class="space-y-8">
+        @forelse($groups as $groupTab => $sections)
+            <section wire:key="ar-group-{{ $groupTab }}" class="space-y-4">
+                <h3 class="flex items-center gap-2 text-base font-semibold text-zinc-700 dark:text-zinc-200">
+                    <span class="w-1 h-5 bg-[#c9a847] rounded-full"></span>
+                    {{ \App\Support\FeedbackResults\OpinionsQuery::tabLabel($groupTab) }}
+                </h3>
 
-        <div>{{ $rows->links() }}</div>
-    @else
-        {{-- كل الأنواع: مجموعةٌ لكل نوعٍ فيه إجراءات --}}
-        <div class="space-y-6">
-            @forelse($groups as $groupTab => $group)
-                <section wire:key="ar-group-{{ $groupTab }}" class="space-y-3">
-                    <div class="flex items-center justify-between gap-3">
-                        <h3 class="flex items-center gap-2 text-sm font-semibold text-zinc-700 dark:text-zinc-200">
-                            <span class="w-1 h-5 bg-[#c9a847] rounded-full"></span>
-                            {{ \App\Support\FeedbackResults\OpinionsQuery::tabLabel($groupTab) }}
-                            <span class="text-xs font-normal text-zinc-400">({{ $group['count'] }})</span>
-                        </h3>
-                        @if($group['count'] > count($group['rows']))
-                            <button type="button" wire:click="$set('type', '{{ $groupTab }}')" class="text-xs font-medium text-[#c9a847] hover:underline">
-                                {{ __('home.fr_ar_show_all', ['count' => $group['count']]) }}
-                            </button>
-                        @endif
+                @foreach($sections as $statusKey => $section)
+                    <div wire:key="ar-section-{{ $section['key'] }}" class="space-y-3">
+                        <div class="flex items-center justify-between gap-3">
+                            <span class="inline-flex items-center gap-1.5 text-sm font-semibold {{ $statusKey === 'done' ? 'text-green-700' : 'text-blue-700' }}">
+                                {{ __('home.fr_status_'.$statusKey) }}
+                                <span class="text-xs font-normal text-zinc-400">({{ $section['count'] }})</span>
+                            </span>
+                            @if($section['more'])
+                                <button type="button" wire:click="toggleExpanded('{{ $section['key'] }}')" class="text-xs font-medium text-[#c9a847] hover:underline">
+                                    {{ $section['expanded'] ? __('home.fr_ar_show_less') : __('home.fr_ar_show_all', ['count' => $section['count']]) }}
+                                </button>
+                            @endif
+                        </div>
+                        @foreach($section['rows'] as $row)
+                            @include('livewire.feedback-results.includes.action-card', ['row' => $row])
+                        @endforeach
                     </div>
-                    @foreach($group['rows'] as $row)
-                        @include('livewire.feedback-results.includes.action-card', ['row' => $row])
-                    @endforeach
-                </section>
-            @empty
-                <div class="rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 p-8 text-center text-sm text-zinc-500">{{ __('home.fr_ar_none') }}</div>
-            @endforelse
-        </div>
-    @endif
+                @endforeach
+            </section>
+        @empty
+            <div class="rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 p-8 text-center text-sm text-zinc-500">{{ __('home.fr_ar_none') }}</div>
+        @endforelse
+    </div>
     {{-- keepalive --}}
     <div x-data x-init="setInterval(() => $wire.$refresh(), 600000)" class="hidden"></div>
 </div>

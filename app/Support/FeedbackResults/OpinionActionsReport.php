@@ -67,6 +67,22 @@ final class OpinionActionsReport
         return $total > 0 ? round($done / $total * 100, 1) : null;
     }
 
+    /**
+     * الأنواع المختارة من مصفوفةٍ أو نصٍّ مفصولٍ بفواصل (رابط الـPDF) — ما يفتحه المستخدم وحده، بلا تكرار،
+     * وبترتيب التابات المعتمد. فارغة = كل الأنواع.
+     *
+     * @return array<int, string>
+     */
+    public static function tabsFrom(mixed $input, ?User $user): array
+    {
+        $wanted = is_array($input) ? $input : explode(',', is_scalar($input) ? (string) $input : '');
+
+        return array_values(array_filter(
+            FeedbackAccess::viewableOpinionTabs($user),
+            fn ($tab) => in_array($tab, array_map('strval', $wanted), true),
+        ));
+    }
+
     /** الآراء التي اتُّخذ عليها إجراء في تاب (قيد الإجراء أو منتهٍ) — الأحدث أولاً. */
     public static function actedQuery(FeedbackFilterSet $filters, ?User $user, string $tab, string $status = ''): Builder
     {
@@ -81,19 +97,22 @@ final class OpinionActionsReport
      *
      * @return array{rows: Collection, total: int}
      */
-    public static function acted(FeedbackFilterSet $filters, ?User $user, ?int $limit = null, string $onlyTab = '', string $status = ''): array
+    public static function acted(FeedbackFilterSet $filters, ?User $user, ?int $limit = null, array $onlyTabs = [], string $status = ''): array
     {
         $rows  = collect();
         $total = 0;
 
         foreach (FeedbackAccess::viewableOpinionTabs($user) as $tab) {
             // تابٌ بعينه (ما تفتحه الشاشة) أو كل التابات
-            if ($onlyTab !== '' && $tab !== $onlyTab) {
+            if ($onlyTabs !== [] && ! in_array($tab, $onlyTabs, true)) {
                 continue;
             }
 
             $query  = self::actedQuery($filters, $user, $tab, $status);
             $total += (clone $query)->count();
+
+            // المنتهي أولاً ثم قيد الإجراء، والأحدث أولاً داخل كلٍّ
+            $query->reorder()->orderByRaw("CASE os.status WHEN 'done' THEN 0 ELSE 1 END")->orderByDesc('o.created_at')->orderBy('o.kind')->orderBy('o.id');
 
             $remaining = $limit === null ? null : $limit - $rows->count();
 
