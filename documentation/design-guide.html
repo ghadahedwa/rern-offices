@@ -383,6 +383,13 @@ select.ctrl { appearance: none; background-image: url("data:image/svg+xml,%3Csvg
         <div class="dd" id="dd-d" data-mode="multi-list" data-placeholder="كل المقرات"></div>
       </div>
 
+      <div class="field">
+        <div class="caption">٣ · اختيار متعدد (مقرات كتير، البحث من السيرفر)</div>
+        <span class="use">نستخدمها لما: القائمة بالمئات والمستخدم مش لازم يختار محافظة الأول · القائمة بتبدأ فاضية ومابتتحمّلش كلها</span>
+        <span class="lbl">المقرات</span>
+        <div class="dd" id="dd-e" data-placeholder="ابحث عن مقر…"></div>
+      </div>
+
       <div class="field" style="grid-column:1/-1">
         <div class="caption">٤ · أزرار ظاهرة</div>
         <span class="use">نستخدمها لما: الخيارات اتنين أو تلاتة بس</span>
@@ -401,11 +408,12 @@ select.ctrl { appearance: none; background-image: url("data:image/svg+xml,%3Csvg
           <tr><td>خيارين أو تلاتة</td><td>٤ · أزرار ظاهرة</td><td>شهري / سنوي · محافظة / سيارة</td></tr>
           <tr><td>قائمة قصيرة (لحد ١٥ تقريباً)، اختيار واحد</td><td>١ · قائمة عادية</td><td>نوع المقر · الحالة · عدد الصفوف</td></tr>
           <tr><td>قائمة طويلة، اختيار واحد</td><td>٢ · فيها بحث</td><td>المقر · العامل · السيارة</td></tr>
-          <tr><td>اختيار أكتر من واحد</td><td>٣ · اختيار متعدد</td><td>المحافظات · المقرات في التقارير</td></tr>
+          <tr><td>اختيار أكتر من واحد، قائمة قصيرة</td><td>٣ · اختيار متعدد</td><td>المحافظات</td></tr>
+          <tr><td>اختيار أكتر من واحد، قائمة بالمئات (مقرات)</td><td>٣ · اختيار متعدد · بحث من السيرفر</td><td>تصدير Excel لمقرات مختارة · أي شاشة بتختار مقرات بدون محافظة</td></tr>
         </tbody>
       </table>
     </div>
-    <div class="rule"><span class="tag">اقتراحي</span><br> نطبّق <b>الأربع قطع كلهم</b>، وكل قطعة في حالتها بس زي الجدول اللي فوق. يعني «اختيار مقر» هيبقى بنفس القائمة اللي فيها بحث في المقرات والعاملين والسيارات والمالية، ومحدش يعمل قائمة بشكل جديد. وماننصحش نحط بحث في كل القوائم، لأن خانة بحث فوق ٤ خيارات بتبقى زحمة على الفاضي. لما يكون فيه اختيار، الزرار بيتلوّن ذهبي، فالمستخدم بيعرف من بعيد إن الفلتر شغّال. والبحث بيفهم «اسكندرية» زي «الإسكندرية».</div>
+    <div class="rule"><span class="tag">اقتراحي</span><br> نطبّق <b>الأربع قطع كلهم</b>، وكل قطعة في حالتها بس زي الجدول اللي فوق. يعني «اختيار مقر» هيبقى بنفس القائمة اللي فيها بحث في المقرات والعاملين والسيارات والمالية، ومحدش يعمل قائمة بشكل جديد. وماننصحش نحط بحث في كل القوائم، لأن خانة بحث فوق ٤ خيارات بتبقى زحمة على الفاضي. لما يكون فيه اختيار، الزرار بيتلوّن ذهبي، فالمستخدم بيعرف من بعيد إن الفلتر شغّال. والبحث بيفهم «اسكندرية» زي «الإسكندرية».<br><br><b>اختيار المقرات (قائمة بالمئات):</b> القائمة بتبدأ فاضية ومابتحمّلش كل المقرات. المستخدم يكتب حرفين أو أكتر فتظهر أول ٢٠ نتيجة بس من السيرفر (بحث <code>ArabicText</code> ومقصور على <code>OfficeScope</code>)، وكل نتيجة جنبها اسم محافظتها عشان المقرات المتشابهة في الاسم. مفيش ارتباط بمحافظة. المختار بيظهر شارات بـ✕ تحت الزرار وبيفضل ظاهر حتى لو البحث اتغيّر.</div>
   </section>
 
   <!-- ٦ -->
@@ -613,6 +621,67 @@ select.ctrl { appearance: none; background-image: url("data:image/svg+xml,%3Csvg
   makeDD(document.getElementById('dd-b'), offices, ['مكتب توثيق مصر الجديدة']);
   makeDD(document.getElementById('dd-c'), govs, ['القاهرة', 'الجيزة']);
   makeDD(document.getElementById('dd-d'), offices, ['مكتب توثيق شبرا', 'مكتب توثيق الدقي', 'مكتب توثيق طنطا']);
+
+  // اختيار مقرات بحث «من السيرفر»: تبدأ فاضية، حرفان فأكثر، أول ٢٠ نتيجة، المحافظة بجانب الاسم
+  (function () {
+    var el = document.getElementById('dd-e'), ph = el.dataset.placeholder, LIMIT = 20, MIN = 2;
+    var pool = [];
+    govs.forEach(function (g, gi) {
+      ['مكتب توثيق', 'مأمورية الشهر العقاري', 'فرع توثيق'].forEach(function (t, ti) {
+        for (var k = 1; k <= 3; k++) pool.push({ id: gi * 100 + ti * 10 + k, name: t + ' ' + g + ' ' + k, gov: g });
+      });
+    });
+    var sel = [], q = '';
+    el.innerHTML =
+      '<button type="button" class="ctrl dd-btn" aria-haspopup="listbox" aria-expanded="false"><span class="cap"></span>' + chev + '</button>' +
+      '<div class="dd-panel" hidden>' +
+        '<div class="dd-search">' + mag + '<input type="search" placeholder="اكتب حرفين من اسم المقر…" aria-label="بحث"></div>' +
+        '<div class="dd-list" role="listbox" aria-multiselectable="true"></div>' +
+      '</div><div class="chips"></div>';
+    var btn = el.querySelector('.dd-btn'), panel = el.querySelector('.dd-panel'),
+        list = el.querySelector('.dd-list'), input = el.querySelector('input'),
+        cap = el.querySelector('.cap'), chips = el.querySelector('.chips');
+    function has(id) { return sel.some(function (s) { return s.id === id; }); }
+    function drop(id) { sel = sel.filter(function (s) { return s.id !== id; }); render(); }
+    function render() {
+      var nq = norm(q), shown = [];
+      if (nq.length >= MIN) shown = pool.filter(function (o) { return norm(o.name).indexOf(nq) > -1 || norm(o.gov).indexOf(nq) > -1; });
+      var more = shown.length > LIMIT; shown = shown.slice(0, LIMIT);
+      // المختار يبقى ظاهراً ولو لم يطابق البحث
+      sel.forEach(function (s) { if (!shown.some(function (o) { return o.id === s.id; })) shown.unshift(s); });
+      list.innerHTML = '';
+      if (nq.length < MIN && !sel.length) list.innerHTML = '<div class="dd-empty">اكتب حرفين على الأقل للبحث.</div>';
+      else if (!shown.length) list.innerHTML = '<div class="dd-empty">مفيش نتائج.</div>';
+      shown.forEach(function (o) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'dd-opt'; b.setAttribute('role', 'option');
+        b.setAttribute('aria-selected', String(has(o.id)));
+        b.innerHTML = '<span class="chk"></span><span></span>';
+        b.lastChild.textContent = o.name + ' — ' + o.gov;
+        b.onclick = function () { if (has(o.id)) drop(o.id); else { sel.push(o); render(); } };
+        list.appendChild(b);
+      });
+      if (more) { var m = document.createElement('div'); m.className = 'dd-empty'; m.textContent = 'فيه نتائج أكتر — كمّل كتابة لتضييق البحث.'; list.appendChild(m); }
+      if (!sel.length) { cap.textContent = ph; btn.classList.remove('has'); }
+      else { btn.classList.add('has'); cap.textContent = sel.length === 1 ? sel[0].name : (sel.length + ' مختارة'); }
+      chips.innerHTML = '';
+      sel.forEach(function (s) {
+        var c = document.createElement('span'); c.className = 'chip';
+        c.innerHTML = '<span></span><button type="button" aria-label="إزالة">×</button>';
+        c.firstChild.textContent = s.name;
+        c.lastChild.onclick = function () { drop(s.id); };
+        chips.appendChild(c);
+      });
+    }
+    function open() { panel.hidden = false; el.classList.add('open'); btn.setAttribute('aria-expanded', 'true'); input.focus(); }
+    function close() { panel.hidden = true; el.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); q = ''; input.value = ''; render(); }
+    btn.onclick = function () { panel.hidden ? open() : close(); };
+    input.oninput = function () { q = input.value; render(); };
+    document.addEventListener('click', function (e) { if (!el.contains(e.target) && !panel.hidden) close(); });
+    el.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !panel.hidden) { close(); btn.focus(); } });
+    sel = [pool[1], pool[40]];
+    render();
+  })();
 
   // أزرار ظاهرة
   document.querySelectorAll('.seg').forEach(function (g) {
