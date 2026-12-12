@@ -437,6 +437,12 @@
                         <flux:sidebar.item icon="chat-bubble-left-right" :href="route('feedback-results.opinions')" :current="request()->routeIs('feedback-results.opinions')" :badge="$fbNew ?: null" badge-color="amber" wire:navigate>
                             {{ __('home.fr_opinions') }}
                         </flux:sidebar.item>
+
+                        @if(Route::has('notifications.index') && \Illuminate\Support\Facades\Schema::hasTable('app_notifications') && \App\Support\FeedbackResults\FeedbackAccess::canReceiveNotifications($fbUser))
+                        <flux:sidebar.item icon="bell" :href="route('notifications.index')" :current="request()->routeIs('notifications.index')" wire:navigate>
+                            {{ __('home.nt_title') }}
+                        </flux:sidebar.item>
+                        @endif
                     </x-sidebar-group>
                     @endif
 
@@ -820,6 +826,13 @@
                         </span>
                     @endif
                 </a>
+            @endif
+
+            {{-- 🔔 جرس التنبيهات (مركز التنبيهات): لمن يملك feedback.notifications وحده.
+                 ⚠️ الحارس Route::has + Schema::hasTable: الشريط يُرسم في كل صفحة، وبين git pull وmigrate
+                 (أو مع cache راوتات قديم) كان سيُسقطها كلها. --}}
+            @if(Route::has('notifications.index') && \Illuminate\Support\Facades\Schema::hasTable('app_notifications') && \App\Support\FeedbackResults\FeedbackAccess::canReceiveNotifications(auth()->user()))
+                @livewire('notifications.bell')
             @endif
 
             {{-- User dropdown with gold styling --}}

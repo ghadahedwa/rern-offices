@@ -49,6 +49,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'all_warehouses' => 'boolean',
+            'notifications_muted' => 'boolean',
         ];
     }
 

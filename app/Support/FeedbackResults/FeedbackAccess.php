@@ -50,15 +50,24 @@ final class FeedbackAccess
     /** حذف إجراء (ناعم، بسببٍ إجباري) — مستقلة عن الكتابة والتعديل. */
     public const ACTIONS_DELETE = 'feedback.actions.delete';
 
+    /** استلام تنبيهات رأي المواطن (جديد · أُعيد فتحه · متأخر) — الكتم الشخصي في Notifier. */
+    public const NOTIFICATIONS = 'feedback.notifications';
+
     /** كل صلاحيات الموديول — تقرأها الهجرة الزارعة وconfig/branches.php. */
     public const ALL = [
         self::VIEW, self::EXPORT, self::DELETE, self::REJECTED, self::OPINIONS,
-        self::ACTIONS, self::ACTIONS_EDIT, self::ACTIONS_DELETE,
+        self::ACTIONS, self::ACTIONS_EDIT, self::ACTIONS_DELETE, self::NOTIFICATIONS,
     ];
 
     public static function canWriteActions(?User $user): bool
     {
         return (bool) $user?->can(self::ACTIONS);
+    }
+
+    /** يستلم تنبيهات «الإجراء المتخذ» ويرى جرسها وصفحتها (السوبر أدمن عبر Gate::before). */
+    public static function canReceiveNotifications(?User $user): bool
+    {
+        return (bool) $user?->can(self::NOTIFICATIONS);
     }
 
     public static function canEditActions(?User $user): bool

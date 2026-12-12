@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasFeedbackIdentity;
+use App\Models\Concerns\NotifiesOnOpinion;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -28,7 +29,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 class FeedbackMessage extends Model
 {
-    use HasFactory, HasFeedbackIdentity, SoftDeletes;
+    use HasFactory, HasFeedbackIdentity, NotifiesOnOpinion, SoftDeletes;
 
     public const TYPE_THANKS = 'thanks';
 

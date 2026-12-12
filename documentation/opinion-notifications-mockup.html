@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>نموذج: مركز التنبيهات</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  body{font-family:'Cairo',sans-serif;background:#f4f4f5}
+  .tag{background:#fdf6e0;border:1px dashed #c9a847;color:#7a6320}
+</style>
+</head>
+<body class="p-6">
+<div class="max-w-5xl mx-auto space-y-10">
+
+  <div>
+    <h1 class="text-2xl font-semibold text-zinc-800">نموذج: مركز التنبيهات (نظام عام، أولُ مستخدميه «الإجراء المتخذ»)</h1>
+    <p class="text-sm text-zinc-500 mt-1">للمراجعة فقط — لا شيء مبنيّ. أمام كل عنصر «اقتراحي».</p>
+  </div>
+
+  <!-- ١ -->
+  <section class="space-y-3">
+    <h2 class="font-semibold text-zinc-700">١) الجرس وقائمة التنبيهات</h2>
+    <div class="rounded-xl overflow-hidden border border-zinc-200 bg-white shadow-sm">
+      <div class="flex items-center justify-between px-4 py-2" style="background:#c9a847">
+        <span class="text-white font-semibold">نظام المقرات</span>
+        <div class="flex items-center gap-4 text-white">
+          <span>📋</span><span>✉️</span>
+          <div class="relative"><span class="text-xl">🔔</span>
+            <span class="absolute -top-2 -right-2 min-w-5 px-1 rounded-full bg-rose-600 text-white text-xs font-semibold text-center">7</span></div>
+          <span class="text-sm">نجاح بركات</span>
+        </div>
+      </div>
+      <div class="p-6 bg-zinc-50">
+        <div class="w-[26rem] rounded-xl bg-white border border-zinc-200 shadow-xl">
+          <div class="px-4 py-3 border-b border-zinc-100 flex items-center justify-between">
+            <span class="font-semibold text-zinc-700">التنبيهات</span>
+            <button class="text-xs text-[#b8962e] hover:underline">تعليم الكل كمقروء</button>
+          </div>
+          <div class="flex text-sm border-b border-zinc-100">
+            <span class="px-4 py-2 border-b-2 border-[#c9a847] text-[#b8962e] font-medium">غير المقروءة (7)</span>
+            <span class="px-4 py-2 text-zinc-500">الكل</span>
+          </div>
+
+          <!-- تنبيه غير مقروء -->
+          <a class="flex gap-3 px-4 py-3 bg-[#fdf9ec] border-b border-zinc-100">
+            <span class="mt-1.5 w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0"></span>
+            <div class="min-w-0">
+              <p class="text-sm font-medium text-zinc-800">٣ آراء جديدة في «المشكلات»</p>
+              <p class="text-xs text-zinc-500">آخرها: مقر شمال القاهرة · محافظة القاهرة</p>
+              <p class="text-xs text-zinc-400">منذ ١٢ دقيقة</p>
+            </div>
+          </a>
+          <a class="flex gap-3 px-4 py-3 bg-[#fdf9ec] border-b border-zinc-100">
+            <span class="mt-1.5 w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0"></span>
+            <div class="min-w-0">
+              <p class="text-sm font-medium text-zinc-800">أُعيد فتح رأي في «التقييمات»</p>
+              <p class="text-xs text-zinc-500">كان «منتهٍ»، وكتب فيه أحمد: «عاد المواطن بالشكوى»</p>
+              <p class="text-xs text-zinc-400">منذ ساعة</p>
+            </div>
+          </a>
+          <a class="flex gap-3 px-4 py-3 bg-[#fdf9ec] border-b border-zinc-100">
+            <span class="mt-1.5 w-2.5 h-2.5 rounded-full bg-sky-500 shrink-0"></span>
+            <div class="min-w-0">
+              <p class="text-sm font-medium text-zinc-800">رأي متأخر: قيد الإجراء منذ ٨ أيام</p>
+              <p class="text-xs text-zinc-500">«السلوك غير اللائق» · مقر الجيزة · آخر إجراء بتاريخ ٢٠٢٦-١٢-٠٢</p>
+              <p class="text-xs text-zinc-400">اليوم ٩:٠٠ ص</p>
+            </div>
+          </a>
+          <!-- تنبيه مقروء -->
+          <a class="flex gap-3 px-4 py-3 border-b border-zinc-100 opacity-60">
+            <span class="mt-1.5 w-2.5 h-2.5 rounded-full border border-zinc-300 shrink-0"></span>
+            <div class="min-w-0">
+              <p class="text-sm text-zinc-700">٢ آراء جديدة في «المقترحات»</p>
+              <p class="text-xs text-zinc-400">أمس</p>
+            </div>
+          </a>
+          <div class="px-4 py-3 text-center"><a class="text-sm text-[#b8962e] hover:underline">عرض كل التنبيهات</a></div>
+        </div>
+      </div>
+    </div>
+    <div class="tag rounded-lg p-3 text-sm"><b>اقتراحي:</b> قائمة منسدلة بآخر ١٠ تنبيهات، وتبويبان (غير المقروءة · الكل)، والنقطة الملوّنة تدل على النوع (كهرماني جديد · أحمر أُعيد فتحه · أزرق متأخر). غير المقروء بخلفية ذهبية باهتة، والمقروء باهت.</div>
+  </section>
+
+  <!-- ٢ -->
+  <section class="space-y-3">
+    <h2 class="font-semibold text-zinc-700">٢) متى يصل تنبيه، ولمن؟</h2>
+    <div class="rounded-xl border border-zinc-200 bg-white overflow-hidden">
+      <table class="w-full text-sm text-right">
+        <thead class="bg-zinc-50 text-zinc-500"><tr><th class="p-3">الحدث</th><th class="p-3">يصل إلى</th><th class="p-3">ملاحظة</th></tr></thead>
+        <tbody class="divide-y divide-zinc-100">
+          <tr><td class="p-3 font-medium">رأي جديد</td><td class="p-3">أصحاب <code>feedback.actions</code> في نطاق المحافظة ومن يفتحون التاب</td><td class="p-3 text-zinc-500">يُجمَّع: تنبيه لكل تاب، يزيد عدّه ما دام غير مقروء</td></tr>
+          <tr><td class="p-3 font-medium">أُعيد فتحه</td><td class="p-3">نفس الفئة + من كتب آخر إجراء على الرأي</td><td class="p-3 text-zinc-500">تنبيه مستقل لكل رأي (نادر ومهم)</td></tr>
+          <tr><td class="p-3 font-medium">متأخر (٧ أيام بلا إجراء)</td><td class="p-3">نفس الفئة</td><td class="p-3 text-zinc-500">يُنشأ مرة واحدة يومياً بالجدولة، لا يتكرر لنفس الرأي</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="tag rounded-lg p-3 text-sm"><b>اقتراحي:</b> الاستلام بالصلاحية والنطاق وحدهما (لا تعيين أشخاص بالاسم الآن). المتابع المخصوص يأخذ صلاحية الكتابة فيصله كل شيء. وإن أردتم لاحقاً «مكلَّف بالرأي» بالاسم فهو إضافة فوق هذا الأساس.</div>
+  </section>
+
+  <!-- ٣ -->
+  <section class="space-y-3">
+    <h2 class="font-semibold text-zinc-700">٣) مقروء وغير مقروء</h2>
+    <div class="rounded-xl border border-zinc-200 bg-white p-4 text-sm space-y-2">
+      <p>• <b>المقروء خاص بكل مستخدم:</b> فتحك أنتِ للتنبيه لا يُعلّمه مقروءاً عند زميلك.</p>
+      <p>• <b>يُعلَّم مقروءاً</b> بالضغط عليه (ويفتح الرأي) أو «تعليم الكل».</p>
+      <p>• <b>يُغلق تلقائياً للجميع</b> حين يُكتب إجراء على الرأي: تنبيه «جديد» لا معنى له بعد أن تصرّف أحد، فلا يبقى يزعج زملاءه.</p>
+      <p>• <b>لا يُحذف:</b> يبقى في «الكل» ٩٠ يوماً ثم يُنظَّف تلقائياً.</p>
+    </div>
+    <div class="tag rounded-lg p-3 text-sm"><b>اقتراحي:</b> هذه القواعد الأربع كما هي. الإغلاق التلقائي هو ما يجعل الجرس مفيداً لفريق بدل أن يكون صندوق بريد يتراكم.</div>
+  </section>
+
+  <!-- ٤ -->
+  <section class="space-y-3">
+    <h2 class="font-semibold text-zinc-700">٤) صفحة «كل التنبيهات»</h2>
+    <div class="rounded-xl border border-zinc-200 bg-white shadow-sm p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-xl font-semibold text-zinc-800">التنبيهات</h3>
+        <button class="px-3 py-1.5 rounded-lg border border-[#c9a847] text-[#b8962e] text-sm">تعليم الكل كمقروء</button>
+      </div>
+      <div class="flex gap-2 text-sm">
+        <span class="px-3 py-1.5 rounded-full bg-[#c9a847] text-white">الكل</span>
+        <span class="px-3 py-1.5 rounded-full border border-zinc-300 text-zinc-600">غير المقروءة</span>
+        <span class="px-3 py-1.5 rounded-full border border-zinc-300 text-zinc-600">جديد</span>
+        <span class="px-3 py-1.5 rounded-full border border-zinc-300 text-zinc-600">أُعيد فتحه</span>
+        <span class="px-3 py-1.5 rounded-full border border-zinc-300 text-zinc-600">متأخر</span>
+      </div>
+      <div class="divide-y divide-zinc-100 text-sm">
+        <div class="py-3 flex items-center gap-3"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span><span class="flex-1">أُعيد فتح رأي في «التقييمات»</span><span class="text-zinc-400 text-xs">منذ ساعة</span></div>
+        <div class="py-3 flex items-center gap-3"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span><span class="flex-1">٣ آراء جديدة في «المشكلات»</span><span class="text-zinc-400 text-xs">منذ ١٢ دقيقة</span></div>
+      </div>
+    </div>
+    <div class="tag rounded-lg p-3 text-sm"><b>اقتراحي:</b> صفحة بسيطة بفلاتر النوع والمقروء، وبند لها في القائمة الجانبية أسفل «آراء المواطنين» لمن يملك التنبيهات.</div>
+  </section>
+
+  <!-- ٥ -->
+  <section class="space-y-3">
+    <h2 class="font-semibold text-zinc-700">٥) البناء: نظام عام لا خاص بالآراء</h2>
+    <div class="rounded-xl border border-zinc-200 bg-white p-4 text-sm space-y-2">
+      <p>• جدول <b>تنبيهات</b> عام (المستخدم · النوع · العنوان · الرابط · مقروء في · تاريخ الإنشاء · مفتاح الموضوع) لا يعرف شيئاً عن الآراء، فتستعمله <b>المراسلات والاستبيانات</b> لاحقاً بلا هجرة.</p>
+      <p>• الجرس في الشريط العلوي يقرأ منه وحده، وكل موديول «ينشر» تنبيهاته بدالة واحدة.</p>
+      <p>• تحديث الرقم كل دقيقتين (<code>wire:poll</code>) وعند التنقل بين الصفحات — بلا بريد ولا واتساب.</p>
+      <p>• موديول «الإجراء المتخذ» أول من ينشر فيه: جديد · أُعيد فتحه · متأخر.</p>
+    </div>
+    <div class="tag rounded-lg p-3 text-sm"><b>اقتراحي:</b> نبني الأساس العام أولاً (الجدول والجرس والصفحة) ثم نربط به «الإجراء المتخذ». شارات التابات والقائمة التي بنيناها تبقى كما هي (تعدّ المنتظِر فعلاً)، والجرس يضيف «ما وصل ولم أقرأه».</div>
+  </section>
+
+  <!-- ٦ -->
+  <section class="space-y-3">
+    <h2 class="font-semibold text-zinc-700">٦) حدود صريحة</h2>
+    <ul class="rounded-xl border border-zinc-200 bg-white p-4 text-sm space-y-1 list-disc pr-8">
+      <li>لا يصل والنظام مغلق (لا بريد، لا رسائل جوال، لا إشعار متصفح) — الجرس داخل النظام.</li>
+      <li>ليس لحظياً: دقيقتان تقريباً بين وقوع الحدث وظهور الرقم.</li>
+      <li>إن احتاج المتابع تنبيهاً خارج النظام فهذا قرار مستقل يُبحث مع العميل (بريد أو واتساب).</li>
+    </ul>
+  </section>
+
+</div>
+</body>
+</html>

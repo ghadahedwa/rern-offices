@@ -5,6 +5,7 @@ namespace App\Support\FeedbackResults;
 use App\Models\OpinionAction;
 use App\Models\OpinionStatus;
 use App\Models\User;
+use App\Support\Notifications\OpinionNotifications;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
@@ -167,7 +168,9 @@ final class OpinionActions
             throw ValidationException::withMessages(['status' => __('home.fr_action_status_invalid')]);
         }
 
-        return DB::transaction(function () use ($user, $kind, $id, $body, $status) {
+        $before = self::statusOf($kind, $id);
+
+        $action = DB::transaction(function () use ($user, $kind, $id, $body, $status) {
             $action = OpinionAction::create([
                 'kind'         => $kind,
                 'source_id'    => $id,
@@ -183,6 +186,11 @@ final class OpinionActions
 
             return $action;
         });
+
+        // بعد الاعتماد: الإجراء يغلق تنبيهات الرأي، وإعادة فتح المنتهي تنبّه الباقين (لا كاتبه)
+        OpinionNotifications::actionRecorded($user, $kind, $id, $before, $status, $body);
+
+        return $action;
     }
 
     /**

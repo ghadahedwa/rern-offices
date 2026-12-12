@@ -432,6 +432,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::livewire('surveys/{survey}/fill', \App\Livewire\Surveys\Fill::class)->whereNumber('survey')->name('surveys.fill');
     // «استبيانات مطلوبة منك» لكل داخل — ⚠️ الاسم خارج نمط 'surveys.*' (فرع إدارة النظام) فيبقى المستخدم في فرعه
     Route::livewire('my-surveys', \App\Livewire\Surveys\Mine::class)->name('my-surveys');
+    // «كل التنبيهات» (الجرس) — الحارس FeedbackAccess::canReceiveNotifications في mount. ⚠️ الاسم خارج أنماط الفروع
+    Route::livewire('notifications', \App\Livewire\Notifications\Index::class)->name('notifications.index');
     // الردود — الحارس Survey::canViewResponses في mount والتصدير والكنترولر
     Route::livewire('surveys/{survey}/responses', \App\Livewire\Surveys\Responses::class)->whereNumber('survey')->name('surveys.responses');
     Route::get('surveys/{survey}/responses/pdf', \App\Http\Controllers\SurveyResponsesPdfController::class)->whereNumber('survey')->name('surveys.responses.pdf');

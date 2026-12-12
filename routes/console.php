@@ -10,3 +10,6 @@ Artisan::command('inspire', function () {
 
 // تنظيف سجل المحاولات المرفوضة يومياً (يحذف الأقدم من مدة الاحتفاظ)
 Schedule::command('feedback:prune-rejected')->dailyAt('03:30');
+
+// تنبيه الآراء المتأخرة بلا إجراء (مرة لكل رأي) — بعد الصباح ليجدها المستخدم عند دخوله
+Schedule::command('opinions:notify-late')->dailyAt('06:00');
