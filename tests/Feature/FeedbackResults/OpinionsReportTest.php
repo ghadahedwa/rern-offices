@@ -264,3 +264,32 @@ it('ملف Excel لتاب الإشادة فيه نص الشكر واسم الم�
 
     expect($cells)->toContain('شكر في الملف')->toContain('منى فتحي')->toContain(__('home.fr_type_thanks'));
 });
+
+it('فكرة التطوير بلا مقر أصلاً: لا تُوسم «مقر محذوف» في الشاشة ولا الملف', function () {
+    FeedbackMessage::factory()->create(['type' => 'idea', 'office_id' => null, 'governorate_id' => null, 'employee_name' => null, 'body' => 'فكرة بلا مقر']);
+
+    Livewire::actingAs(opinionsAdmin())->test(Opinions::class)
+        ->set('type', 'idea')
+        ->assertSee('فكرة بلا مقر')
+        ->assertDontSee(__('home.fr_deleted_office'))
+        ->assertDontSee(__('home.fr_deleted_office_archived'));
+
+    $row = (object) ['kind' => 'idea', 'office_name' => null, 'office_deleted_at' => null];
+    expect(\App\Support\FeedbackResults\OpinionsQuery::officeLabel($row))->toBe('—');
+});
+
+it('رأي على مقر حُذف قبل الأرشفة (بلا معرّف) يُوسم «قبل الأرشفة» لا «—»', function () {
+    $row = (object) ['kind' => 'thanks', 'office_name' => null, 'office_deleted_at' => null];
+    expect(\App\Support\FeedbackResults\OpinionsQuery::officeLabel($row))->toBe(__('home.fr_deleted_office_archived'));
+});
+
+it('رأي على مقر محذوف حذفاً ناعماً يُوسم باسمه وشارة المحذوف', function () {
+    $office = opinionsOffice();
+    FeedbackRating::factory()->create(['office_id' => $office->id, 'notes' => 'ملاحظة على مقر سيُحذف']);
+    $office->delete();
+
+    Livewire::actingAs(opinionsAdmin())->test(Opinions::class)
+        ->assertSee('ملاحظة على مقر سيُحذف')
+        ->assertSee($office->name)
+        ->assertSee(__('home.fr_deleted_office'));
+});

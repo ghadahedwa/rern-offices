@@ -89,7 +89,7 @@
                         </td>
                         <td class="px-3 py-3">
                             <span class="block font-medium text-zinc-800 dark:text-zinc-100 sm:truncate" title="{{ $row->office_name }}">
-                                @if($row->office_name === null)<span class="inline-block px-1.5 py-0.5 rounded text-[11px] font-medium bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">{{ __('home.fr_deleted_office_archived') }}</span>@else{{ $row->office_name }}@if($row->office_deleted_at)<span class="inline-block align-middle ms-1 px-1.5 py-0.5 rounded text-[11px] font-medium bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400">{{ __('home.fr_deleted_office') }}</span> @endif @endif
+                                @if(\App\Support\FeedbackResults\OpinionsQuery::officeState($row) === 'none')—@elseif($row->office_name === null)<span class="inline-block px-1.5 py-0.5 rounded text-[11px] font-medium bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">{{ __('home.fr_deleted_office_archived') }}</span>@else{{ $row->office_name }}@if($row->office_deleted_at)<span class="inline-block align-middle ms-1 px-1.5 py-0.5 rounded text-[11px] font-medium bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400">{{ __('home.fr_deleted_office') }}</span> @endif @endif
                             </span>
                             <span class="block text-xs text-zinc-400 sm:truncate">{{ $row->governorate_name ?? '—' }}</span>
                             <div class="sm:hidden mt-1 text-xs text-zinc-500 dark:text-zinc-400"><span dir="ltr" class="inline-block">{{ \App\Support\LocalTime::date($row->created_at) }}</span> {{ \App\Support\LocalTime::time($row->created_at) }}</div>

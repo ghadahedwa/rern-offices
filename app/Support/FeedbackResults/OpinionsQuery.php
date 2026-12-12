@@ -177,6 +177,32 @@ final class OpinionsQuery
     }
 
     /** نوع الصفّ كما يُكتب في العمود (الإشادة · مشكلة مكتوبة · …). */
+    /**
+     * حالة المقر في الصف: `name` له مقر (حيّ أو محذوف ناعماً) · `none` نوعٌ بلا مقر أصلاً (فكرة تطوير)
+     * · `archived` مقرٌّ حُذف قبل الأرشفة (فُقد معرّفه).
+     * ⚠️ المقر الفارغ ليس «محذوفاً» دائماً: فكرة التطوير بلا مقر بتصميمها.
+     */
+    public static function officeState(object $row): string
+    {
+        if ($row->office_name !== null) {
+            return 'name';
+        }
+
+        $noOffice = isset(FeedbackMessage::TYPES[$row->kind]) && ! FeedbackMessage::config($row->kind)['office'];
+
+        return $noOffice ? 'none' : 'archived';
+    }
+
+    /** نصّ المقر للملفات (Excel · PDF) */
+    public static function officeLabel(object $row): string
+    {
+        return match (self::officeState($row)) {
+            'name'  => $row->office_name.($row->office_deleted_at ? ' ('.__('home.fr_deleted_office').')' : ''),
+            'none'  => '—',
+            default => __('home.fr_deleted_office_archived'),
+        };
+    }
+
     public static function kindLabel(string $kind): string
     {
         return __('home.fr_type_'.$kind);

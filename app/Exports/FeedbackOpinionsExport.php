@@ -50,7 +50,7 @@ class FeedbackOpinionsExport implements FromArray, ShouldAutoSize, WithEvents, W
                 LocalTime::date($row->created_at),
                 OpinionsQuery::kindLabel($row->kind),
                 $row->governorate_name ?? '—',
-                ($row->office_name ? $row->office_name.($row->office_deleted_at ? ' ('.__('home.fr_deleted_office').')' : '') : __('home.fr_deleted_office_archived')),
+                OpinionsQuery::officeLabel($row),
                 __('home.fr_identity_'.(OpinionsQuery::isAnonymous($row) ? 'anonymous' : 'identified')),
             ],
             $this->includePersonal ? [$row->name, $row->national_id, $row->phone] : [],
