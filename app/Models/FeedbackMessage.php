@@ -205,7 +205,7 @@ class FeedbackMessage extends Model
 
     public function office(): BelongsTo
     {
-        return $this->belongsTo(Office::class);
+        return $this->belongsTo(Office::class)->withTrashed();
     }
 
     public function governorate(): BelongsTo

@@ -147,7 +147,7 @@ class FieldVisit extends Model
 
     public function office(): BelongsTo
     {
-        return $this->belongsTo(Office::class);
+        return $this->belongsTo(Office::class)->withTrashed();
     }
 
     /** آخر مَن عدّل من داخل النظام — null لما جاء من الرابط */

@@ -5,6 +5,13 @@
     {{-- Header --}}
     <div class="flex items-center justify-between">
         <h1 class="text-2xl font-semibold text-zinc-800 dark:text-zinc-100">{{ __('home.offices') }}</h1>
+        <div class="flex items-center gap-2">
+        @if($trashedCount !== null)
+            <a href="{{ route('offices.trash') }}" wire:navigate
+               class="inline-flex items-center gap-2 border border-red-300 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 text-sm font-medium px-4 py-2 rounded-lg transition">
+                {{ __('home.office_trash_open', ['n' => $trashedCount]) }}
+            </a>
+        @endif
         @if($canCreate)
             <a href="{{ route('offices.create') }}" wire:navigate
                class="inline-flex items-center gap-2 bg-[#c9a847] hover:bg-[#b8962e] text-white text-sm font-medium px-4 py-2 rounded-lg transition">
@@ -14,6 +21,7 @@
                 {{ __('home.add_office') }}
             </a>
         @endif
+        </div>
     </div>
 
     {{-- Filters --}}
@@ -272,6 +280,6 @@
 
     <div>{{ $offices->links() }}</div>
 
-    @include('livewire.partials.delete-modal')
+    @include('livewire.partials.delete-modal', ['deletingReasonModel' => 'deleteReason', 'deletingPrompt' => __('home.office_delete_prompt')])
 
 </div>

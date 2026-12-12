@@ -37,7 +37,7 @@
                     @endif
                 </td>
                 <td class="rt-start">{{ $row->governorate_name ?? '—' }}</td>
-                <td class="rt-start">{{ $row->office_name ?? __('home.fr_deleted_office') }}</td>
+                <td class="rt-start">{{ $row->office_name ? $row->office_name.($row->office_deleted_at ? ' ('.__('home.fr_deleted_office').')' : '') : __('home.fr_deleted_office_archived') }}</td>
                 @if($personal)
                     <td class="rt-start">
                         {{ $row->name }}

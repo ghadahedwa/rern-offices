@@ -77,7 +77,7 @@
                         </td>
                         <td class="px-3 py-3">
                             <span class="block font-medium text-zinc-800 dark:text-zinc-100 sm:truncate" title="{{ $row->office?->name }}">
-                                {{ $row->office?->name ?? __('home.fr_deleted_office') }}
+                                <x-office-name :office="$row->office" unknown="archived" />
                             </span>
                             <span class="block text-xs text-zinc-400 sm:truncate">{{ $row->governorate?->name ?? '—' }}</span>
                             <div class="sm:hidden mt-1 text-xs text-zinc-500 dark:text-zinc-400"><span dir="ltr" class="inline-block">{{ \App\Support\LocalTime::date($row->created_at) }}</span> {{ \App\Support\LocalTime::time($row->created_at) }}</div>

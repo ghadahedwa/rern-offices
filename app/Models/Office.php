@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Storage;
@@ -12,7 +13,7 @@ use Spatie\Activitylog\LogOptions;
 
 class Office extends Model
 {
-    use HasFactory, LogsActivity;
+    use HasFactory, LogsActivity, SoftDeletes;
 
     public function getActivitylogOptions(): LogOptions
     {
@@ -189,6 +190,37 @@ class Office extends Model
         return $this->belongsTo(Office::class, 'parent_office_id');
     }
 
+    /**
+     * مقرٌّ نشط بالاسم نفسه **والمحافظة نفسها** يمنع استرجاع هذا المحذوف.
+     * ⚠️ الاثنان معاً: أسماء المقرات تتكرر بين المحافظات. الاسم بتطبيع ArabicText.
+     */
+    public function restoreConflict(): ?self
+    {
+        return static::query()
+            ->where("governorate_id", $this->governorate_id)
+            ->whereKeyNot($this->id)
+            ->whereRaw(\App\Support\ArabicText::sqlNormalize("name").' = ?', [\App\Support\ArabicText::normalize($this->name)])
+            ->first();
+    }
+
+    /** استرجاع المقر المحذوف: يرجع المقر المتعارض إن وُجد (ولا يسترجع)، وإلا يسترجع ويرجع null — مصدر واحد للشاشتين */
+    public function restoreUnlessConflict(): ?self
+    {
+        if ($conflict = $this->restoreConflict()) {
+            return $conflict;
+        }
+
+        $this->forceFill(['deleted_by' => null, 'delete_reason' => null])->save();
+        $this->restore();
+
+        return null;
+    }
+
+    public function deletedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, "deleted_by");
+    }
+
     public function branches(): HasMany
     {
         return $this->hasMany(Office::class, 'parent_office_id');
@@ -211,7 +243,8 @@ class Office extends Model
 
     protected static function booted(): void
     {
-        static::deleting(function (Office $office) {
+        // الحذف ناعم: الملفات تبقى للاسترجاع وتُمحى مع الحذف النهائي وحده
+        static::forceDeleting(function (Office $office) {
             $office->media->each(function ($media) {
                 Storage::disk('public')->delete($media->path);
             });

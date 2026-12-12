@@ -143,6 +143,7 @@ class Index extends Component
     public bool $showDelete = false;
     public ?int $deletingId = null;
     public string $deletingLabel = '';
+    public string $deleteReason  = '';
 
     protected function canDeleteOffices(): bool
     {
@@ -157,6 +158,7 @@ class Index extends Component
         abort_unless(OfficeScope::allows(auth()->user(), $office), 403);
         $this->deletingId    = $office->id;
         $this->deletingLabel = $office->name;
+        $this->deleteReason  = '';
         $this->showDelete    = true;
     }
 
@@ -166,8 +168,15 @@ class Index extends Component
         if ($this->deletingId) {
             $office = Office::findOrFail($this->deletingId);
             abort_unless(OfficeScope::allows(auth()->user(), $office), 403);
+            $this->validate(['deleteReason' => ['required', 'string', 'min:3', 'max:500']]);
+            // ⚠️ مقرٌّ له فروع نشطة لا يُحذف — تبقى بلا أب
+            if ($office->branches()->exists()) {
+                $this->addError('deleteReason', __('home.office_delete_has_branches'));
+                return;
+            }
+            $office->forceFill(['deleted_by' => auth()->id(), 'delete_reason' => trim($this->deleteReason)])->save();
             $office->delete();
-            $this->reset('deletingId', 'deletingLabel', 'showDelete');
+            $this->reset('deletingId', 'deletingLabel', 'showDelete', 'deleteReason');
             Flux::toast(variant: 'success', text: __('home.office_deleted'));
         }
     }
@@ -292,6 +301,7 @@ class Index extends Component
             ...$advancedOptions,
             'isSuperAdmin' => $isSuperAdmin,
             'canCreate'    => $isSuperAdmin || $user?->can('offices.create'),
+            'trashedCount' => $isSuperAdmin ? Office::onlyTrashed()->count() : null,
             'canView'      => $isSuperAdmin || $user?->can('offices.view'),
             'canEdit'      => $isSuperAdmin || $user?->can('offices.edit'),
             'canDelete'    => $isSuperAdmin || $user?->can('offices.delete'),

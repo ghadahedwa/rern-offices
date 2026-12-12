@@ -120,7 +120,7 @@ class DigitalRatings extends Component
     public function render()
     {
         $rows = $this->bulkQuery()
-            ->with(['office:id,name', 'governorate:id,name', 'choices'])
+            ->with(['office:id,name,deleted_at', 'governorate:id,name', 'choices'])
             ->tap(fn ($q) => $this->applySorting($q))
             ->paginate(15);
 

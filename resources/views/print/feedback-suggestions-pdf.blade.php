@@ -35,7 +35,7 @@
             <tr>
                 <td>{{ \App\Support\LocalTime::date($suggestion->created_at) }}</td>
                 <td class="rt-start">{{ $suggestion->governorate?->name ?? '—' }}</td>
-                <td class="rt-start">{{ $suggestion->office?->name ?? __('home.fr_deleted_office') }}</td>
+                <td class="rt-start">{{ $suggestion->office?->name ? $suggestion->office->name.($suggestion->office->trashed() ? ' ('.__('home.fr_deleted_office').')' : '') : __('home.fr_deleted_office_archived') }}</td>
                 @if($personal)
                     <td class="rt-start">
                         {{-- الهوية اختيارية: «مجهول» مكان سطر الرقم والهاتف — بلا عمود جديد (عرض الجدول مقيس) --}}

@@ -41,7 +41,7 @@ class FeedbackMessagesExport implements FromQuery, ShouldAutoSize, WithEvents, W
 
     public function query()
     {
-        return $this->query->with(['office:id,name', 'governorate:id,name']);
+        return $this->query->with(['office:id,name,deleted_at', 'governorate:id,name']);
     }
 
     private function hasIdentityColumn(): bool

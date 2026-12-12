@@ -29,16 +29,21 @@ class Show extends Component
             403
         );
 
+        // المقر المحذوف: للسوبر أدمن وحده (404 لغيره — لا يُكشف وجوده)، قراءةً فقط وبلا تسجيل عرض
+        abort_if($office->trashed() && ! $user?->hasRole('super-admin'), 404);
+
         // المقر في محافظات المستخدم — قبل تسجيل العرض، فلا يُسجَّل عرضٌ مرفوض
         abort_unless(OfficeScope::allows($user, $office), 403);
 
-        $this->canEdit = $user?->hasRole('super-admin') || $user?->can('offices.edit');
+        $this->canEdit = ! $office->trashed() && ($user?->hasRole('super-admin') || $user?->can('offices.edit'));
 
-        activity()
-            ->performedOn($office)
-            ->causedBy($user)
-            ->event('viewed')
-            ->log('عرض مقر');
+        if (! $office->trashed()) {
+            activity()
+                ->performedOn($office)
+                ->causedBy($user)
+                ->event('viewed')
+                ->log('عرض مقر');
+        }
 
         $this->office = $office->load([
             'governorate',
@@ -70,6 +75,47 @@ class Show extends Component
         ];
     }
 
+    public bool $showDelete = false;
+    public string $deletingLabel = '';
+
+    /** ⚠️ الإجراءان للسوبر أدمن وللمحذوف وحده — الاستدعاء يصل من المتصفح بلا زرّ */
+    protected function trashedOffice(): Office
+    {
+        abort_unless(auth()->user()?->hasRole('super-admin') && $this->office->trashed(), 403);
+
+        return $this->office;
+    }
+
+    public function restoreOffice()
+    {
+        if ($conflict = $this->trashedOffice()->restoreUnlessConflict()) {
+            \Flux\Flux::toast(variant: 'danger', text: __('home.office_trash_conflict', ['name' => $conflict->name]));
+            return;
+        }
+
+        \Flux\Flux::toast(variant: 'success', text: __('home.office_trash_restored'));
+
+        return $this->redirectRoute('offices.show', $this->office->id, navigate: true);
+    }
+
+    public function askForceDelete(): void
+    {
+        $this->deletingLabel = $this->trashedOffice()->name;
+        $this->showDelete    = true;
+    }
+
+    /** اسمه `deleteRow` كمودال الحذف المشترك */
+    public function deleteRow()
+    {
+        if (! $this->showDelete) {
+            return;
+        }
+        $this->trashedOffice()->forceDelete();
+        \Flux\Flux::toast(variant: 'success', text: __('home.office_trash_forced'));
+
+        return $this->redirectRoute('offices.trash', navigate: true);
+    }
+
     public function render()
     {
         // التاب يُضبط من المتصفح (`$set`) — قيمة مجهولة تُردّ للأولى
@@ -86,7 +132,8 @@ class Show extends Component
             'fieldVisit'   => $this->activeTab === 'field-visit'
                 ? FieldVisit::where('office_id', $this->office->id)->with('updatedBy:id,name')->first()
                 : null,
-            'canEditVisit' => FieldVisit::canEditFor(auth()->user(), $this->office),
+            'canEditVisit' => ! $this->office->trashed() && FieldVisit::canEditFor(auth()->user(), $this->office),
+            'isTrashed'    => $this->office->trashed(),
         ]);
     }
 }

@@ -86,7 +86,7 @@ class SurveyResponsesQuery
     public function ordered(?User $user): Builder
     {
         return $this->query($user)
-            ->with(['answers', 'office:id,name', 'governorate:id,name', 'user:id,name'])
+            ->with(['answers', 'office:id,name,deleted_at', 'governorate:id,name', 'user:id,name'])
             ->when($this->survey->asks_visit_date, fn ($q) => $q->orderByDesc('survey_responses.visited_on'))
             ->orderByDesc('survey_responses.created_at')->orderByDesc('survey_responses.id');
     }

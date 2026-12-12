@@ -156,13 +156,19 @@ final class DashboardReport
             ->groupBy('office_id')
             ->get();
 
-        $names = Office::whereIn('id', $rows->pluck('office_id'))->pluck('name', 'id');
+        // المحذوف حذفاً ناعماً يُقرأ اسمه، لكنه **خارج الترتيب** (مقرٌّ لا وجود له لا يتصدّر ولا يتأخر)
+        // وتقييماته تبقى في المتوسطات العامة — مجموعة مستقلة تحت الترتيب
+        $offices = Office::withTrashed()->whereIn('id', $rows->pluck('office_id'))->get(['id', 'name', 'deleted_at'])->keyBy('id');
 
         $mapped = $rows->map(fn ($r) => [
-            'office' => $names[$r->office_id] ?? __('home.fr_deleted_office'),
-            'count'  => (int) $r->total,
-            'avg'    => round((float) $r->avg_overall, 2),
+            'office'  => $offices[$r->office_id]->name ?? __('home.fr_deleted_office'),
+            'count'   => (int) $r->total,
+            'avg'     => round((float) $r->avg_overall, 2),
+            'deleted' => ($offices[$r->office_id] ?? null)?->trashed() ?? true,
         ]);
+
+        $deleted = $mapped->where('deleted', true)->sortByDesc('count')->values();
+        $mapped  = $mapped->where('deleted', false)->values();
 
         $min    = $this->minSample();
         $ranked = $mapped->where('count', '>=', $min)->sortByDesc('avg')->values();
@@ -171,6 +177,7 @@ final class DashboardReport
             'top'          => $ranked->take(5)->values(),
             'bottom'       => $ranked->reverse()->take(5)->values(),
             'insufficient' => $mapped->where('count', '<', $min)->sortByDesc('count')->take(10)->values(),
+            'deleted'      => $deleted->take(10)->values(),
             'ranked_count' => $ranked->count(),
         ];
     }
@@ -188,12 +195,12 @@ final class DashboardReport
             ->groupBy('office_id')
             ->get();
 
-        $offices = Office::with('governorate:id,name')
-            ->whereIn('id', $rows->pluck('office_id'))->get(['id', 'name', 'governorate_id']);
+        $offices = Office::withTrashed()->with('governorate:id,name')
+            ->whereIn('id', $rows->pluck('office_id'))->get(['id', 'name', 'governorate_id', 'deleted_at']);
         $min = $this->minSample();
 
         return $rows->map(fn ($r) => [
-            'office'      => $offices->firstWhere('id', $r->office_id)?->name ?? __('home.fr_deleted_office'),
+            'office'      => ($o = $offices->firstWhere('id', $r->office_id)) ? $o->name.($o->trashed() ? ' ('.__('home.fr_deleted_office').')' : '') : __('home.fr_deleted_office_archived'),
             'governorate' => $offices->firstWhere('id', $r->office_id)?->governorate?->name ?? '—',
             'count'       => (int) $r->total,
             'avg'         => round((float) $r->avg_overall, 2),
@@ -292,12 +299,12 @@ final class DashboardReport
     {
         $notes = $this->ratingsQuery()
             ->whereNotNull('notes')->where('notes', '!=', '')
-            ->with('office:id,name')
+            ->with('office:id,name,deleted_at')
             ->latest('created_at')->limit($limit)->get();
 
         $others = $this->suggestionsQuery()
             ->whereNotNull('other_suggestion')->where('other_suggestion', '!=', '')
-            ->with('office:id,name')
+            ->with('office:id,name,deleted_at')
             ->latest('created_at')->limit($limit)->get();
 
         return ['notes' => $notes, 'others' => $others];
@@ -447,7 +454,7 @@ final class DashboardReport
             ->take($limit)
             ->values();
 
-        $offices = Office::whereIn('id', $rows->pluck('office_id')->unique())->pluck('name', 'id');
+        $offices = Office::withTrashed()->whereIn('id', $rows->pluck('office_id')->unique())->pluck('name', 'id');
 
         return $rows->map(fn (array $row) => [
             'type'     => $row['type'],

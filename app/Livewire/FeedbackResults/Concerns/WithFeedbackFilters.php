@@ -319,10 +319,16 @@ trait WithFeedbackFilters
             return collect();
         }
 
+        // المحذوفة حذفاً ناعماً في آخر القائمة بوسمها — لتبقى آراؤها قابلة للفلترة
         return $this->searchOptions(
-            Office::where('governorate_id', $this->governorate_id),
+            Office::withTrashed()->where('governorate_id', $this->governorate_id),
             $this->officeSearch,
             $this->office_id,
-        )->orderBy('name')->get(['id', 'name']);
+        )->orderByRaw('deleted_at IS NOT NULL')->orderBy('name')->get(['id', 'name', 'deleted_at'])
+            ->each(function (Office $o) {
+                if ($o->trashed()) {
+                    $o->name .= ' ('.__('home.fr_deleted_office').')';
+                }
+            });
     }
 }

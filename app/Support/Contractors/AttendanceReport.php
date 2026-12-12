@@ -286,7 +286,7 @@ final class AttendanceReport
         return ContractorAssignment::query()
             ->whereIn('contractor_id', $ids)
             ->overlapping($this->start, $this->end)
-            ->with(['office:id,name,governorate_id', 'office.governorate:id,name'])
+            ->with(['office:id,name,governorate_id,deleted_at', 'office.governorate:id,name'])
             ->orderBy('started_on')
             ->orderBy('id')
             ->get()

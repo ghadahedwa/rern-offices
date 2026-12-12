@@ -114,6 +114,7 @@
                                 {{-- المحافظة بجانب المقر في العمود نفسه — لا تُقصّ مع اسم المقر الطويل --}}
                                 <span class="flex max-sm:flex-wrap items-center gap-1.5 min-w-0" title="{{ $attempt->office->name }} — {{ $attempt->office->governorate?->name }}">
                                     <span class="sm:truncate">{{ $attempt->office->name }}</span>
+                                    @if($attempt->office->trashed())<span class="inline-block align-middle ms-1 px-1.5 py-0.5 rounded text-[11px] font-medium bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400">{{ __('home.fr_deleted_office') }}</span> @endif
                                     @if($attempt->office->governorate)
                                         <span class="shrink-0 text-xs text-zinc-400">· {{ $attempt->office->governorate->name }}</span>
                                     @endif

@@ -96,7 +96,7 @@ class Suggestions extends Component
     public function render()
     {
         $suggestions = $this->bulkQuery()
-            ->with(['office:id,name', 'governorate:id,name', 'topics.domain'])
+            ->with(['office:id,name,deleted_at', 'governorate:id,name', 'topics.domain'])
             ->withCount('topics')
             ->tap(fn ($q) => $this->applySorting($q))
             ->paginate(15);

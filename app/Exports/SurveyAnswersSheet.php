@@ -43,7 +43,7 @@ class SurveyAnswersSheet implements FromQuery, ShouldAutoSize, WithEvents, WithH
         // ترتيبٌ ثابت — FromQuery يقطّع بـskip/take، وبلا ترتيب يتكرّر صفٌّ ويسقط آخر
         return SurveyAnswer::query()
             ->whereIn('response_id', $this->responseIds)
-            ->with('response.office:id,name', 'response.governorate:id,name')
+            ->with('response.office:id,name,deleted_at', 'response.governorate:id,name')
             ->orderBy('response_id')->orderBy('id');
     }
 

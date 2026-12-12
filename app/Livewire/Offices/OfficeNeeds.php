@@ -196,7 +196,7 @@ class OfficeNeeds extends Component
     public function confirmDelete(int $id): void
     {
         abort_unless(OfficeNeed::canDelete(auth()->user()), 403);
-        $need = $this->filters()->query(auth()->user())->with('office:id,name')->findOrFail($id);
+        $need = $this->filters()->query(auth()->user())->with('office:id,name,deleted_at')->findOrFail($id);
 
         $this->deletingId    = $need->id;
         $this->deletingLabel = ($need->office?->name ?? '—').' — '.$need->reported_on->format('Y-m-d').' — '.$need->requester_name;

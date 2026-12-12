@@ -31,7 +31,7 @@ class FeedbackSuggestionTopicsSheet implements FromQuery, ShouldAutoSize, WithEv
     /** الترتيب يأتي مطبَّقاً من المكوّن — راجع التعليق في FeedbackRatingsExport. */
     public function query()
     {
-        return $this->query->with(['office:id,name', 'governorate:id,name', 'topics.domain']);
+        return $this->query->with(['office:id,name,deleted_at', 'governorate:id,name', 'topics.domain']);
     }
 
     public function headings(): array
@@ -56,7 +56,7 @@ class FeedbackSuggestionTopicsSheet implements FromQuery, ShouldAutoSize, WithEv
         $base = [
             LocalTime::date($suggestion->created_at),
             $suggestion->governorate?->name ?? '—',
-            $suggestion->office?->name ?? __('home.fr_deleted_office'),
+            ($suggestion->office?->name ? $suggestion->office->name.($suggestion->office->trashed() ? ' ('.__('home.fr_deleted_office').')' : '') : __('home.fr_deleted_office_archived')),
         ];
 
         return $suggestion->topics

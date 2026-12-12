@@ -38,7 +38,7 @@ class ContractorAssignment extends Model
 
     public function office(): BelongsTo
     {
-        return $this->belongsTo(Office::class, 'office_id');
+        return $this->belongsTo(Office::class, 'office_id')->withTrashed();
     }
 
     /** التسكين الذي يغطي يوماً بعينه (المفتوح يغطي كل ما بعد بدايته). */

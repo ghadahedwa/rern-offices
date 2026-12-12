@@ -42,7 +42,7 @@
             <tr>
                 <td>{{ \App\Support\LocalTime::date($rating->created_at) }}</td>
                 <td class="rt-start">{{ $rating->governorate?->name ?? '—' }}</td>
-                <td class="rt-start">{{ $rating->office?->name ?? __('home.fr_deleted_office') }}</td>
+                <td class="rt-start">{{ $rating->office?->name ? $rating->office->name.($rating->office->trashed() ? ' ('.__('home.fr_deleted_office').')' : '') : __('home.fr_deleted_office_archived') }}</td>
                 @if($personal)
                     <td class="rt-start">
                         {{-- الهوية اختيارية: «مجهول» مكان سطر الرقم والهاتف — بلا عمود جديد (عرض الجدول مقيس) --}}

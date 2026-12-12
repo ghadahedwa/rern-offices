@@ -72,7 +72,7 @@
                         @if($hasOffice)
                             <td class="px-3 py-3">
                                 <span class="block font-medium text-zinc-800 dark:text-zinc-100 sm:truncate" title="{{ $msg->office?->name }}">
-                                    {{ $msg->office?->name ?? ($msg->office_id ? __('home.fr_deleted_office') : '—') }}
+                                    <x-office-name :office="$msg->office" :unknown="$msg->office_id ? 'archived' : '—'" />
                                 </span>
                                 <span class="block text-xs text-zinc-400 sm:truncate">{{ $msg->governorate?->name ?? '—' }}</span>
                                 <div class="sm:hidden mt-1 text-xs text-zinc-500 dark:text-zinc-400"><span dir="ltr" class="inline-block">{{ \App\Support\LocalTime::date($msg->created_at) }}</span> {{ \App\Support\LocalTime::time($msg->created_at) }}</div>

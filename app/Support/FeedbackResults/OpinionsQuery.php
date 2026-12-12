@@ -139,7 +139,7 @@ final class OpinionsQuery
             ->leftJoin('opinion_statuses as os', function ($join) {
                 $join->on('os.kind', '=', 'o.kind')->on('os.source_id', '=', 'o.id');
             })
-            ->select('o.*', DB::raw('offices.name as office_name'), DB::raw('governorates.name as governorate_name'),
+            ->select('o.*', DB::raw('offices.name as office_name'), DB::raw('offices.deleted_at as office_deleted_at'), DB::raw('governorates.name as governorate_name'),
                 DB::raw("COALESCE(os.status, 'new') as action_status"));
 
         $status = self::status($status);

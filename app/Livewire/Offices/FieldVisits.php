@@ -197,7 +197,7 @@ class FieldVisits extends Component
     public function confirmDelete(int $id): void
     {
         abort_unless(FieldVisit::canDelete(auth()->user()), 403);
-        $visit = $this->filters()->query(auth()->user())->with('office:id,name')->findOrFail($id);
+        $visit = $this->filters()->query(auth()->user())->with('office:id,name,deleted_at')->findOrFail($id);
 
         $this->deletingId    = $visit->id;
         $this->deletingLabel = ($visit->office?->name ?? '—').' — '.$visit->visited_on->format('Y-m-d').' — '.$visit->visitor_name;

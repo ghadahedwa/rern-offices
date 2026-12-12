@@ -38,7 +38,7 @@ class FeedbackMessagesPdfController extends Controller
         $total = (clone $query)->count();
 
         $messages = FeedbackSort::apply(
-            $query->with(['office:id,name', 'governorate:id,name']),
+            $query->with(['office:id,name,deleted_at', 'governorate:id,name']),
             $this->param($request, 'sort'),
             $this->param($request, 'dir'),
             MessagesQuery::SORTABLE,

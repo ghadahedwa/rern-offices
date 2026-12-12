@@ -39,7 +39,7 @@ class FeedbackDigitalRatingsExport implements FromQuery, ShouldAutoSize, WithEve
 
     public function query()
     {
-        return $this->query->with(['office:id,name', 'governorate:id,name', 'choices']);
+        return $this->query->with(['office:id,name,deleted_at', 'governorate:id,name', 'choices']);
     }
 
     public function headings(): array
@@ -77,7 +77,7 @@ class FeedbackDigitalRatingsExport implements FromQuery, ShouldAutoSize, WithEve
             [
                 LocalTime::date($row->created_at),
                 $row->governorate?->name ?? '—',
-                $row->office?->name ?? __('home.fr_deleted_office'),
+                ($row->office?->name ? $row->office->name.($row->office->trashed() ? ' ('.__('home.fr_deleted_office').')' : '') : __('home.fr_deleted_office_archived')),
                 __('home.fr_identity_'.($row->isAnonymous() ? 'anonymous' : 'identified')),
             ],
             $this->includePersonal ? [$row->name, $row->national_id, $row->phone] : [],

@@ -130,7 +130,7 @@ class Messages extends Component
     public function render()
     {
         $messages = $this->bulkQuery()
-            ->with(['office:id,name', 'governorate:id,name'])
+            ->with(['office:id,name,deleted_at', 'governorate:id,name'])
             ->tap(fn ($q) => $this->applySorting($q))
             ->paginate(15);
 

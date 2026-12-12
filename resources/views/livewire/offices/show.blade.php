@@ -19,6 +19,7 @@
         </div>
 
         <div class="flex flex-wrap items-center justify-end gap-2">
+            @unless($isTrashed)
             <a href="{{ route('offices.pdf', $office->id) }}" target="_blank"
                class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-zinc-300 dark:border-zinc-600 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-700 text-sm font-medium transition">
                 <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -48,8 +49,31 @@
                 {{ __('home.edit_office') }}
             </a>
             @endif
+            @endunless
         </div>
     </div>
+
+    @if($isTrashed)
+    {{-- مقر محذوف: قراءة فقط، والقرار النهائي هنا للسوبر أدمن --}}
+    <div class="rounded-xl border-2 border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-900/20 p-4 flex max-sm:flex-col sm:items-center justify-between gap-4">
+        <div class="space-y-1">
+            <p class="text-sm font-semibold text-red-700 dark:text-red-400">{{ __('home.office_trashed_banner') }}</p>
+            <p class="text-xs text-red-700/80 dark:text-red-400/80">
+                <span dir="ltr" class="inline-block">{{ \App\Support\LocalTime::date($office->deleted_at) }}</span>
+                @if($office->deletedBy) · {{ $office->deletedBy->name }} @endif
+            </p>
+            @if($office->delete_reason)
+                <p class="text-xs text-red-700/80 dark:text-red-400/80">{{ __('home.office_trash_reason') }}: {{ $office->delete_reason }}</p>
+            @endif
+        </div>
+        <div class="flex gap-2 shrink-0">
+            <button type="button" wire:click="restoreOffice"
+                    class="px-4 py-2 rounded-lg text-sm font-medium bg-[#c9a847] hover:bg-[#b8962e] text-white transition">{{ __('home.office_trash_restore') }}</button>
+            <button type="button" wire:click="askForceDelete"
+                    class="px-4 py-2 rounded-lg text-sm font-medium bg-red-500 hover:bg-red-600 text-white transition">{{ __('home.office_trash_force') }}</button>
+        </div>
+    </div>
+    @endif
 
     {{-- Step Progress --}}
     <div class="bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm p-6">
@@ -139,5 +163,10 @@
             @endif
         </div>
     </div>
+
+
+    @if($isTrashed)
+        @include('livewire.partials.delete-modal', ['deletingPrompt' => __('home.office_trash_force_prompt')])
+    @endif
 
 </div>

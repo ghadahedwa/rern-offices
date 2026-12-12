@@ -44,7 +44,7 @@ class FeedbackRatingsExport implements FromQuery, ShouldAutoSize, WithEvents, Wi
      */
     public function query()
     {
-        return $this->query->with(['office:id,name', 'governorate:id,name']);
+        return $this->query->with(['office:id,name,deleted_at', 'governorate:id,name']);
     }
 
     public function headings(): array
@@ -74,7 +74,7 @@ class FeedbackRatingsExport implements FromQuery, ShouldAutoSize, WithEvents, Wi
             [
                 LocalTime::date($rating->created_at),
                 $rating->governorate?->name ?? '—',
-                $rating->office?->name ?? __('home.fr_deleted_office'),
+                ($rating->office?->name ? $rating->office->name.($rating->office->trashed() ? ' ('.__('home.fr_deleted_office').')' : '') : __('home.fr_deleted_office_archived')),
                 __('home.fr_identity_'.($rating->isAnonymous() ? 'anonymous' : 'identified')),
             ],
             $this->includePersonal ? [$rating->name, $rating->national_id, $rating->phone] : [],

@@ -93,6 +93,12 @@
                         {{ __('home.offices') }}
                     </flux:sidebar.item>
                     @endif
+                    {{-- المقرات المحذوفة — للسوبر أدمن وحده؛ الحارس Route::has لأن الشريط يُرسم في كل صفحة --}}
+                    @if(Route::has('offices.trash') && auth()->user()?->hasRole('super-admin'))
+                    <flux:sidebar.item icon="trash" :href="route('offices.trash')" :current="request()->routeIs('offices.trash')" wire:navigate>
+                        {{ __('home.office_trash_title') }}
+                    </flux:sidebar.item>
+                    @endif
                     {{-- تقريرا الزيارة — بابهما هنا لا من قائمة المقرات: صلاحيتهما مستقلة عنها --}}
                     @if(Route::has('offices.visit-reports'))
                     @foreach(\App\Support\OfficeVisitReports::viewable(auth()->user()) as $vrType)

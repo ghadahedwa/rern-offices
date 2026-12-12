@@ -225,7 +225,7 @@
             <h3 class="text-sm font-semibold text-zinc-600 dark:text-zinc-400 uppercase tracking-wide">{{ __('home.fr_offices_ranking') }}</h3>
         </div>
 
-        @if($ranking['ranked_count'] === 0 && $ranking['insufficient']->isEmpty())
+        @if($ranking['ranked_count'] === 0 && $ranking['insufficient']->isEmpty() && $ranking['deleted']->isEmpty())
             <p class="text-sm text-zinc-400 py-6 text-center">{{ __('home.fr_no_data') }}</p>
         @else
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -259,6 +259,21 @@
                     @endforelse
                 </div>
             </div>
+
+            @if(! empty($ranking['deleted']) && $ranking['deleted']->isNotEmpty())
+                <div class="mt-6 pt-5 border-t border-zinc-100 dark:border-zinc-800">
+                    <p class="text-xs text-zinc-400 dark:text-zinc-500 mb-1">{{ __('home.fr_deleted_offices_group') }}</p>
+                    <p class="text-xs text-zinc-400 mb-3">{{ __('home.fr_deleted_offices_hint') }}</p>
+                    <div class="flex flex-wrap gap-2">
+                        @foreach($ranking['deleted'] as $row)
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400">
+                                {{ $row['office'] }}
+                                <span class="opacity-70">({{ $row['count'] }} · {{ number_format($row['avg'], 1) }})</span>
+                            </span>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
 
             @if($ranking['insufficient']->isNotEmpty())
                 <div class="mt-6 pt-5 border-t border-zinc-100 dark:border-zinc-800">

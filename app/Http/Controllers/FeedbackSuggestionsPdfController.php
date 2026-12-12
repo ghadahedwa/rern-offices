@@ -34,7 +34,7 @@ class FeedbackSuggestionsPdfController extends Controller
         $total = (clone $query)->count();
 
         $suggestions = FeedbackSort::apply(
-            $query->with(['office:id,name', 'governorate:id,name', 'topics.domain'])->withCount('topics'),
+            $query->with(['office:id,name,deleted_at', 'governorate:id,name', 'topics.domain'])->withCount('topics'),
             $this->param($request, 'sort'),
             $this->param($request, 'dir'),
             SuggestionsQuery::SORTABLE,

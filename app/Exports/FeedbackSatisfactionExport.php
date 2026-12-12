@@ -37,7 +37,7 @@ class FeedbackSatisfactionExport implements FromQuery, ShouldAutoSize, WithEvent
 
     public function query()
     {
-        return $this->query->with(['office:id,name', 'governorate:id,name']);
+        return $this->query->with(['office:id,name,deleted_at', 'governorate:id,name']);
     }
 
     public function headings(): array
