@@ -39,8 +39,10 @@
                         @if($line['sub'])
                             <span class="block text-xs text-zinc-500 dark:text-zinc-400 truncate">{{ $line['sub'] }}</span>
                         @endif
+                        {{-- الوقت على الموبايل سطرٌ تحت المقر — عموداً بجانبه يأخذ نصف العرض فيكسر العنوان --}}
+                        <span class="sm:hidden block text-xs text-zinc-400 mt-0.5"><span dir="ltr" class="inline-block">{{ \App\Support\LocalTime::stamp($line['at']) }}</span></span>
                     </span>
-                    <span class="text-xs text-zinc-400 shrink-0">
+                    <span class="max-sm:hidden text-xs text-zinc-400 shrink-0">
                         <span dir="ltr" class="inline-block">{{ \App\Support\LocalTime::stamp($line['at']) }}</span>
                     </span>
                 </button>
