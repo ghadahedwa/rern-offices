@@ -56,6 +56,8 @@ final class PushSender
         try {
             $subs = PushSubscription::where('user_id', $notification->user_id)->get();
 
+            Log::info('push deliver: notification='.$notification->id.' user='.$notification->user_id.' devices='.$subs->count());
+
             if ($subs->isEmpty()) {
                 return;
             }

@@ -17,6 +17,9 @@ return [
 
     // ساعات الهدوء بتوقيت القاهرة: لا رنين من quiet_from حتى quiet_to (التنبيه يبقى في الجرس).
     // ⚠️ مطفأة (القيمتان متساويتان) بقرار المستخدمة 2026-12-13: «في أي وقت». تُشغَّل من .env (مثلاً ٢٢ و٨) بلا كود.
+    // درجة الاستعجال (very-low · low · normal · high): high يوصل والموبايل في السكون
+    'urgency' => env('WEBPUSH_URGENCY', 'high'),
+
     'quiet_from' => (int) env('WEBPUSH_QUIET_FROM', 0),
     'quiet_to'   => (int) env('WEBPUSH_QUIET_TO', 0),
 

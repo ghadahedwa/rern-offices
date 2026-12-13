@@ -18,7 +18,8 @@ final class WebPushGateway implements PushGateway
                 'publicKey'  => config('webpush.public_key'),
                 'privateKey' => config('webpush.private_key'),
             ]],
-            ['TTL' => (int) config('webpush.ttl', 86400)],
+            // urgency=high: أندرويد يوصل الإشعار فوراً ولو الموبايل في السكون (Doze) — normal قد يؤخّره حتى يُفتح
+            ['TTL' => (int) config('webpush.ttl', 86400), 'urgency' => (string) config('webpush.urgency', 'high')],
             new Client(['timeout' => (int) config('webpush.timeout', 10)]),
         );
 
@@ -29,15 +30,21 @@ final class WebPushGateway implements PushGateway
         }
 
         $expired = [];
+        $ok = 0;
 
         foreach ($webPush->flush() as $report) {
-            if ($report->isSubscriptionExpired()) {
+            if ($report->isSuccess()) {
+                $ok++;
+            } elseif ($report->isSubscriptionExpired()) {
                 $expired[] = $report->getEndpoint();
             } elseif (! $report->isSuccess()) {
                 // فشلٌ عابر (شبكة · خدمة الإشعارات) — يُسجَّل ولا يُحذف الاشتراك
                 Log::warning('push failed: '.mb_substr($report->getReason(), 0, 200));
             }
         }
+
+        // سطرٌ لكل إرسال: «لا سجل» كان يُلبس بين «لم يُرسَل» و«أُرسل»
+        Log::info('push sent: ok='.$ok.' expired='.count($expired));
 
         return $expired;
     }
