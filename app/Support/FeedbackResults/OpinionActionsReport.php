@@ -32,8 +32,8 @@ final class OpinionActionsReport
 
             $grouped = OpinionsQuery::build($filters, $user, '', $tab)
                 ->reorder()
-                ->select(DB::raw("COALESCE(os.status, 'new') as st"), DB::raw('count(*) as c'))
-                ->groupBy(DB::raw("COALESCE(os.status, 'new')"))
+                ->select(DB::raw(OpinionsQuery::STATUS_SQL." as st"), DB::raw('count(*) as c'))
+                ->groupBy(DB::raw(OpinionsQuery::STATUS_SQL))
                 ->get();
 
             foreach ($grouped as $row) {
@@ -67,8 +67,8 @@ final class OpinionActionsReport
             }
 
             $rows = OpinionsQuery::build($filters, $user, '', $tab)->reorder()
-                ->select('o.governorate_id', 'o.office_id', DB::raw("COALESCE(os.status, 'new') as st"), DB::raw('count(*) as c'))
-                ->groupBy('o.governorate_id', 'o.office_id', DB::raw("COALESCE(os.status, 'new')"))
+                ->select('o.governorate_id', 'o.office_id', DB::raw(OpinionsQuery::STATUS_SQL." as st"), DB::raw('count(*) as c'))
+                ->groupBy('o.governorate_id', 'o.office_id', DB::raw(OpinionsQuery::STATUS_SQL))
                 ->get();
 
             foreach ($rows as $r) {
@@ -145,8 +145,8 @@ final class OpinionActionsReport
             $row = OpinionsQuery::build($filters, $user, '', $tab)->reorder()->select([])->selectRaw(
                 "COALESCE(SUM(CASE WHEN os.status = 'done' THEN {$secs} END), 0) as secs, "
                 ."COALESCE(SUM(CASE WHEN os.status = 'done' THEN 1 ELSE 0 END), 0) as done_n, "
-                ."COALESCE(SUM(CASE WHEN os.status IS NULL AND o.created_at < ? THEN 1 ELSE 0 END), 0) as l7, "
-                ."COALESCE(SUM(CASE WHEN os.status IS NULL AND o.created_at < ? THEN 1 ELSE 0 END), 0) as l30",
+                ."COALESCE(SUM(CASE WHEN os.status IS NULL AND o.is_blank = 0 AND o.created_at < ? THEN 1 ELSE 0 END), 0) as l7, "
+                ."COALESCE(SUM(CASE WHEN os.status IS NULL AND o.is_blank = 0 AND o.created_at < ? THEN 1 ELSE 0 END), 0) as l30",
                 [$limit7, $limit30],
             )->first();
 

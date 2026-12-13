@@ -78,9 +78,27 @@ final class OpinionNotifications
     {
         DB::afterCommit(fn () => self::guarded(function () use ($model) {
             foreach (self::kindsOf($model) as $kind) {
+                // الفارغ بلا نصّ «منتهٍ» من ولادته (OpinionsQuery::STATUS_SQL) — لا تنبيه عليه
+                if (self::isBlank($model)) {
+                    continue;
+                }
+
                 self::sendTo(self::recipientsFor($kind, $model->getKey()), self::NEW, $kind, $model->getKey(), self::context($kind, $model->getKey()));
             }
         }));
+    }
+
+    /**
+     * رأيٌ بلا نصّ: تقييمٌ بلا ملاحظة · مقترحٌ بلا نصّ ولا عناوين — تعريف `is_blank` في OpinionsQuery نفسه.
+     * يُقرأ بعد الاعتماد فعناوين المقترح (تُربط بعد إنشائه) موجودة.
+     */
+    private static function isBlank(Model $model): bool
+    {
+        return match (class_basename($model)) {
+            'FeedbackRating'     => blank(trim((string) $model->notes)),
+            'FeedbackSuggestion' => blank(trim((string) $model->other_suggestion)) && ! $model->topics()->exists(),
+            default              => false,
+        };
     }
 
     /** إجراءٌ كُتب: يغلق تنبيهات الرأي، وإن أعاد فتح منتهٍ ينبّه الباقين. */

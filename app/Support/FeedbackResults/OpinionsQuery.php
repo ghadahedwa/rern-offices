@@ -83,14 +83,31 @@ final class OpinionsQuery
     }
 
     /** أعمدة كل مصدر بالترتيب نفسه — الاتحاد يطابق الأعمدة بالموضع. */
-    private static function columns(string $kind, string $overall, string $opinion, string $employee): array
+    private static function columns(string $kind, string $overall, string $opinion, string $employee, ?string $blank = null): array
     {
+        $blank ??= self::blankText($opinion);
+
         return [
             DB::raw("'{$kind}' as kind"), 'id', 'created_at', 'governorate_id', 'office_id',
             'name', 'national_id', 'phone', DB::raw("{$overall} as overall_rating"),
             DB::raw("{$opinion} as opinion"), DB::raw("{$employee} as employee_name"),
+            DB::raw("CASE WHEN {$blank} THEN 1 ELSE 0 END as is_blank"),
         ];
     }
+
+    /** شرط «لا نصّ مكتوب» على عمود. */
+    private static function blankText(string $column): string
+    {
+        return "({$column} IS NULL OR TRIM({$column}) = '')";
+    }
+
+    /**
+     * الحالة الفعلية للرأي (طلب المستخدمة 2026-12-13): المكتوب عليه إجراء بحالته · **الفارغ بلا نصّ «منتهٍ»**
+     * (تقييمٌ بلا ملاحظة · مقترحٌ بلا نصّ ولا عناوين — لا شيء يُتصرَّف فيه) · والباقي «جديد».
+     * ⚠️ الفارغ لا صفّ له في opinion_statuses: «منتهٍ» مشتقّ لا مخزَّن، فلا يدخل متوسط سرعة الإنجاز
+     * ولا قائمة «تقرير الإجراءات» (ما كُتب عليه إجراء فعلاً). وإجراءٌ يُكتب عليه يغلب الاشتقاق.
+     */
+    public const STATUS_SQL = "CASE WHEN os.status IS NOT NULL THEN os.status WHEN o.is_blank = 1 THEN 'done' ELSE 'new' END";
 
     public static function build(
         FeedbackFilterSet $filters,
@@ -111,7 +128,9 @@ final class OpinionsQuery
 
             case 'suggestion':
                 $parts[] = SuggestionsQuery::build($filters, $user, $search, inText: true)->toBase()
-                    ->select(self::columns('suggestion', 'NULL', 'other_suggestion', 'NULL'));
+                    ->select(self::columns('suggestion', 'NULL', 'other_suggestion', 'NULL',
+                        // المقترح بعناوينه المختارة ليس فارغاً — الفارغ بلا نصّ وبلا عنوان
+                        self::blankText('other_suggestion').' AND NOT EXISTS (SELECT 1 FROM feedback_suggestion_topic fst WHERE fst.feedback_suggestion_id = feedback_suggestions.id)'));
                 break;
 
             case 'digital':
@@ -149,22 +168,22 @@ final class OpinionsQuery
                 $join->on('os.kind', '=', 'o.kind')->on('os.source_id', '=', 'o.id');
             })
             ->select('o.*', DB::raw('offices.name as office_name'), DB::raw('offices.deleted_at as office_deleted_at'), DB::raw('governorates.name as governorate_name'),
-                DB::raw("COALESCE(os.status, 'new') as action_status"));
+                DB::raw(self::STATUS_SQL.' as action_status'));
 
         $status = self::status($status);
 
         if ($status === OpinionActions::NEW) {
-            $query->whereNull('os.status');
+            $query->whereNull('os.status')->where('o.is_blank', 0);
         } elseif ($status === self::REOPENED) {
             $query->where('os.status', OpinionActions::IN_PROGRESS)
                 ->whereExists(fn ($sub) => $sub->selectRaw('1')->from('opinion_actions as oa')
                     ->whereColumn('oa.kind', 'o.kind')->whereColumn('oa.source_id', 'o.id')
                     ->where('oa.status_after', OpinionActions::DONE)->whereNull('oa.deleted_at'));
         } elseif ($status === self::LATE) {
-            $query->whereNull('os.status')
+            $query->whereNull('os.status')->where('o.is_blank', 0)
                 ->where('o.created_at', '<=', now()->subDays((int) config('feedback.late_after_days', 7))->format('Y-m-d H:i:s'));
         } elseif ($status !== '') {
-            $query->where('os.status', $status);
+            $query->whereRaw(self::STATUS_SQL.' = ?', [$status]);
         }
 
         return $query
