@@ -256,3 +256,21 @@ it('إلغاء الجهاز يمسّ اشتراك صاحبه وحده، والخ
     expect(PushSubscription::where('endpoint_hash', $theirs->endpoint_hash)->exists())->toBeFalse()
         ->and(PushSubscription::whereKey($elsewhere->id)->exists())->toBeTrue();
 });
+
+it('رقم أيقونة التطبيق: الإشعار يحمل غير المقروء عند صاحبه، والجرس يحدّثه، والخروج يمسحه', function () {
+    $gov   = Governorate::factory()->create();
+    $user  = pushUser($gov);
+    $other = pushUser($gov);
+    AppNotification::create(['user_id' => $user->id, 'type' => 'opinion_new', 'read_at' => now()]);
+    AppNotification::create(['user_id' => $user->id, 'type' => 'opinion_new']);
+    AppNotification::create(['user_id' => $other->id, 'type' => 'opinion_new']);
+    $n = AppNotification::create(['user_id' => $user->id, 'type' => 'opinion_new', 'data' => ['kind' => 'problem', 'tab' => 'problem', 'id' => 1]]);
+
+    expect(PushSender::payload($n)['unread'])->toBe(2);
+
+    \Livewire\Livewire::actingAs($user)->test(\App\Livewire\Notifications\Bell::class)
+        ->assertSeeHtml('navigator.setAppBadge(n)');
+
+    auth()->logout();
+    $this->get(route('login'))->assertSee('navigator.clearAppBadge()', false);
+});

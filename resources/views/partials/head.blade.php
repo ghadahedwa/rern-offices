@@ -17,6 +17,10 @@
 {{-- آيفون يملأ الشفافية بالأسود — أيقونته على خلفية بيضاء. --}}
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <script data-navigate-once>
+    @guest
+    // خارج الجلسة (بعد الخروج): لا يبقى على الأيقونة رقمُ من خرج
+    if ('clearAppBadge' in navigator) { navigator.clearAppBadge().catch(() => {}); }
+    @endguest
     if ('serviceWorker' in navigator && window.isSecureContext) {
         window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
     }

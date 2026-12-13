@@ -79,7 +79,9 @@ final class PushSender
     /**
      * محتوى الإشعار على الشاشة — يُبنى من اللغة عند الإرسال (كسطر الجرس) لا يُخزَّن.
      *
-     * @return array{title: string, body: string, url: string, tag: ?string}
+     * `unread` = غير المقروء عند صاحبه لحظة الإرسال — رقم أيقونة التطبيق (sw.js) حتى يُفتح النظام.
+     *
+     * @return array{title: string, body: string, url: string, tag: ?string, unread: int}
      */
     public static function payload(AppNotification $notification): array
     {
@@ -91,6 +93,7 @@ final class PushSender
             // الضغط يمرّ بـ notifications.open فيُعلَّم مقروءاً في الجرس ثم يفتح رابطه
             'url'   => route('notifications.open', $notification->id),
             'tag'   => $notification->subject_key,
+            'unread' => AppNotification::where('user_id', $notification->user_id)->whereNull('read_at')->count(),
         ];
     }
 }

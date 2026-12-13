@@ -6,6 +6,10 @@
             const n = parseInt(el.dataset.unread || '0', 10);
             const base = document.title.replace(/^\(\d+\)\s*/, '');
             document.title = n > 0 ? '(' + n + ') ' + base : base;
+            // رقمٌ على أيقونة التطبيق المثبَّت (كمبيوتر · آيفون) — أندرويد لا يدعمه ويضع نقطةً بنفسه
+            if ('setAppBadge' in navigator) {
+                (n > 0 ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {});
+            }
         };
         sync();
         new MutationObserver(sync).observe(el, { attributes: true, attributeFilter: ['data-unread'] });

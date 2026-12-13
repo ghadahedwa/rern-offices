@@ -56,8 +56,13 @@ self.addEventListener('push', (event) => {
 
     const title = data.title || 'الشهر العقاري';
 
+    // رقم غير المقروء على أيقونة التطبيق المثبَّت (حيث يدعمه المتصفح)
+    const badge = Number.isInteger(data.unread) && 'setAppBadge' in self.navigator
+        ? self.navigator.setAppBadge(data.unread).catch(() => {})
+        : Promise.resolve();
+
     event.waitUntil(
-        self.registration.showNotification(title, {
+        badge.then(() => self.registration.showNotification(title, {
             body: data.body || '',
             icon: '/icons/icon-192.png',
             badge: '/icons/icon-192.png',
@@ -66,7 +71,7 @@ self.addEventListener('push', (event) => {
             dir: 'rtl',
             lang: 'ar',
             data: { url: data.url || '/notifications' },
-        })
+        }))
     );
 });
 
