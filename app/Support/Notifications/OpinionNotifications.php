@@ -234,16 +234,14 @@ final class OpinionNotifications
     }
 
     /**
-     * ما يرنّ على الموبايل (قرار المستخدمة 2026-12-13 بعد أرقام السيرفر: التقييمات ~١٤ يومياً وبلغت ٤١):
-     * «جديد» في البلاغات الحساسة وحدها + «أُعيد فتحه». الباقي — و«متأخر» كله — في الجرس وحده.
+     * ما يرنّ على الموبايل (قرار المستخدمة 2026-12-13: «أي رأي جديد بدون استثناء» — رغم أن التقييمات
+     * ~١٤ يومياً وبلغت ٤١): **كل «جديد» بأنواعه + «أُعيد فتحه»**. «متأخر» في الجرس وحده.
      */
-    public const PUSH_NEW_KINDS = ['problem', 'behavior', 'needs'];
-
     public static function pushes(string $type, string $kind): bool
     {
         return match ($type) {
             self::REOPENED => true,
-            self::NEW      => in_array($kind, self::PUSH_NEW_KINDS, true),
+            self::NEW      => true,
             default        => false,
         };
     }

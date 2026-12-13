@@ -68,25 +68,26 @@ function pushOffice(Governorate $gov): Office
     return Office::factory()->public()->create(['governorate_id' => $gov->id]);
 }
 
-it('ما يرنّ: «جديد» في المشكلات والسلوك وأصحاب الهمم + «أُعيد فتحه» — لا التقييمات ولا «متأخر»', function () {
+it('ما يرنّ: كل «جديد» بأنواعه + «أُعيد فتحه» — لا «متأخر»', function () {
     expect(OpinionNotifications::pushes(OpinionNotifications::NEW, 'problem'))->toBeTrue()
         ->and(OpinionNotifications::pushes(OpinionNotifications::NEW, 'behavior'))->toBeTrue()
         ->and(OpinionNotifications::pushes(OpinionNotifications::NEW, 'needs'))->toBeTrue()
-        ->and(OpinionNotifications::pushes(OpinionNotifications::NEW, 'rating'))->toBeFalse()
-        ->and(OpinionNotifications::pushes(OpinionNotifications::NEW, 'thanks'))->toBeFalse()
+        ->and(OpinionNotifications::pushes(OpinionNotifications::NEW, 'rating'))->toBeTrue()
+        ->and(OpinionNotifications::pushes(OpinionNotifications::NEW, 'thanks'))->toBeTrue()
         ->and(OpinionNotifications::pushes(OpinionNotifications::REOPENED, 'rating'))->toBeTrue()
         ->and(OpinionNotifications::pushes(OpinionNotifications::LATE, 'problem'))->toBeFalse();
 });
 
-it('بلاغ مشكلة جديد يرنّ على جهاز المستلم بعنوانه ورابطه، والتقييم الجديد في الجرس وحده', function () {
+it('الرأي الجديد يرنّ على جهاز المستلم — التقييم والمشكلة — بعنوانه ورابطه', function () {
     $gov    = Governorate::factory()->create();
     $user   = pushUser($gov);
     $device = pushDevice($user);
     $office = pushOffice($gov);
 
     FeedbackRating::factory()->create(['office_id' => $office->id, 'notes' => 'ملاحظة']);
-    expect($this->gateway->sent)->toBe([])
+    expect($this->gateway->sent)->toHaveCount(1)
         ->and(AppNotification::where('user_id', $user->id)->count())->toBe(1);
+    $this->gateway->sent = [];
 
     FeedbackMessage::factory()->create(['type' => 'problem', 'office_id' => $office->id, 'governorate_id' => $gov->id, 'body' => 'مشكلة']);
 
@@ -141,6 +142,7 @@ it('«أُعيد فتحه» يرنّ على غير كاتب الإجراء', fun
     pushDevice($a, 'https://fcm.googleapis.com/fcm/send/a');
     pushDevice($b, 'https://fcm.googleapis.com/fcm/send/b');
     $rating = FeedbackRating::factory()->create(['office_id' => pushOffice($gov)->id, 'notes' => 'ملاحظة']);
+    $this->gateway->sent = [];   // رنين «جديد» للاثنين — المقصود هنا إعادة الفتح
 
     OpinionActions::record($a, 'rating', $rating->id, 'تم', OpinionActions::DONE);
     OpinionActions::record($a, 'rating', $rating->id, 'عاد', OpinionActions::IN_PROGRESS);
@@ -149,15 +151,19 @@ it('«أُعيد فتحه» يرنّ على غير كاتب الإجراء', fun
         ->and($this->gateway->sent[0]['endpoints'])->toBe(['https://fcm.googleapis.com/fcm/send/b']);
 });
 
-it('لا رنين في ساعات الهدوء ولا بلا مفتاحين — والتنبيه باقٍ في الجرس', function () {
+it('يرنّ في أي وقت افتراضياً (٣ فجراً) — ولا رنين بلا مفتاحين، والتنبيه باقٍ في الجرس', function () {
     $gov  = Governorate::factory()->create();
     $user = pushUser($gov);
     pushDevice($user);
     $office = pushOffice($gov);
 
-    $this->travelTo(\Carbon\CarbonImmutable::parse('2026-12-14 21:30:00', 'UTC'));   // ١١:٣٠ مساءً بالقاهرة
+    // الافتراضي كما في ملف الإعدادات نفسه (لا نسخة منه هنا)
+    $file = require config_path('webpush.php');
+    config(['webpush.quiet_from' => $file['quiet_from'], 'webpush.quiet_to' => $file['quiet_to']]);
+    $this->travelTo(\Carbon\CarbonImmutable::parse('2026-12-14 01:00:00', 'UTC'));   // ٣ فجراً بالقاهرة
     FeedbackMessage::factory()->create(['type' => 'problem', 'office_id' => $office->id, 'governorate_id' => $gov->id, 'body' => 'ليلاً']);
-    expect($this->gateway->sent)->toBe([]);
+    expect($this->gateway->sent)->toHaveCount(1);
+    $this->gateway->sent = [];
 
     $this->travelTo(\Carbon\CarbonImmutable::parse('2026-12-14 09:00:00', 'UTC'));
     config(['webpush.private_key' => null]);
@@ -166,7 +172,9 @@ it('لا رنين في ساعات الهدوء ولا بلا مفتاحين — 
         ->and(AppNotification::where('user_id', $user->id)->count())->toBe(2);
 });
 
-it('حدود ساعات الهدوء بتوقيت القاهرة: ٢٢:٠٠ حتى ٧:٥٩', function () {
+it('ساعات الهدوء إن شُغِّلت من .env: ٢٢:٠٠ حتى ٧:٥٩ بتوقيت القاهرة، والمطفأة لا تحجب', function () {
+    expect(PushSender::isQuiet(\Carbon\CarbonImmutable::parse('2026-12-14 03:00', 'Africa/Cairo')))->toBeFalse();
+    config(['webpush.quiet_from' => 22, 'webpush.quiet_to' => 8]);
     $at = fn (string $cairo) => \Carbon\CarbonImmutable::parse("2026-12-14 {$cairo}", 'Africa/Cairo');
 
     expect(PushSender::isQuiet($at('21:59')))->toBeFalse()
