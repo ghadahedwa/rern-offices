@@ -184,6 +184,16 @@ final class OpinionNotifications
         return ['office' => $row->office ?? null, 'governorate' => $row->governorate ?? null];
     }
 
+    /** رابط التنبيه: تاب الرأي على فلتر نوعه — «أُعيد فتحه» حالته «قيد الإجراء» فلا يظهر تحت «جديد». */
+    public static function url(string $type, string $tab): string
+    {
+        return route('feedback-results.opinions', ['type' => $tab, 'st' => match ($type) {
+            self::REOPENED => OpinionsQuery::REOPENED,
+            self::LATE     => OpinionsQuery::LATE,
+            default        => OpinionActions::NEW,
+        }]);
+    }
+
     /** @param array<string, mixed> $extra */
     private static function send(User $user, string $type, string $kind, int $id, array $extra = []): bool
     {
@@ -193,7 +203,7 @@ final class OpinionNotifications
             $user,
             $type,
             ['kind' => $kind, 'tab' => $tab, 'id' => $id] + $extra,
-            route('feedback-results.opinions', ['type' => $tab, 'st' => OpinionActions::NEW]),
+            self::url($type, $tab),
             self::key($type, $kind, $id),
         ) !== null;
     }

@@ -1446,6 +1446,8 @@ return [
     'fr_status_new'               => 'جديد',
     'fr_status_in_progress'       => 'قيد الإجراء',
     'fr_status_done'              => 'منتهٍ',
+    'fr_status_reopened'          => 'أُعيد فتحه',
+    'fr_status_late'              => 'متأخر',
     'fr_action_reopened'          => 'أُعيد فتحه',
     'fr_actions_log'              => 'سجل الإجراءات',
     'fr_actions_none'             => 'لم يُتخذ إجراء على هذا الرأي بعد.',

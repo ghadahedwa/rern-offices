@@ -34,11 +34,11 @@
                    placeholder="{{ __('home.fr_search_placeholder') }}"
                    class="w-full border border-zinc-300 dark:border-zinc-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#c9a847]" />
         </div>
-        {{-- فلتر الحالة: أربعة خيارات ظاهرة (قطعة ٤ في دليل التصميم) --}}
-        <div class="flex rounded-lg border border-zinc-300 dark:border-zinc-600 overflow-hidden text-sm" role="group" aria-label="{{ __('home.fr_action_status') }}">
-            @foreach(['' => __('home.fr_identity_all')] + collect(\App\Support\FeedbackResults\OpinionActions::STATUSES)->mapWithKeys(fn ($key) => [$key => __('home.fr_status_'.$key)])->all() as $key => $label)
+        {{-- فلتر الحالة: ستة خيارات ظاهرة (قطعة ٤ في دليل التصميم) --}}
+        <div class="flex max-w-full overflow-x-auto rounded-lg border border-zinc-300 dark:border-zinc-600 text-sm" role="group" aria-label="{{ __('home.fr_action_status') }}">
+            @foreach(['' => __('home.fr_identity_all')] + collect(\App\Support\FeedbackResults\OpinionsQuery::STATUS_FILTERS)->mapWithKeys(fn ($key) => [$key => __('home.fr_status_'.$key)])->all() as $key => $label)
                 <button type="button" wire:click="$set('status', '{{ $key }}')"
-                        class="px-3 py-2 font-medium transition {{ $loop->first ? '' : 'border-r border-zinc-300 dark:border-zinc-600' }}
+                        class="px-3 py-2 font-medium whitespace-nowrap shrink-0 transition {{ $loop->first ? '' : 'border-r border-zinc-300 dark:border-zinc-600' }}
                             {{ $status === $key ? 'bg-[#c9a847] text-white' : 'bg-white dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-700' }}">
                     {{ $label }}
                 </button>

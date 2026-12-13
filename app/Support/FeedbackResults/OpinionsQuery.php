@@ -40,10 +40,19 @@ final class OpinionsQuery
         return in_array($type, $allowed, true) ? $type : ($allowed[0] ?? '');
     }
 
+    /** «أُعيد فتحه»: قيد الإجراء الآن وكان منتهياً بإجراءٍ باقٍ (غير محذوف) — فلترٌ لا حالة مخزَّنة. */
+    public const REOPENED = 'reopened';
+
+    /** «متأخر»: جديد (بلا إجراء) منذ `feedback.late_after_days` يوماً — المدة نفسها التي تُنتج تنبيه «متأخر». */
+    public const LATE = 'late';
+
+    /** قيم فلتر الحالة: الحالات الثلاث ثم الفلتران المشتقّان (الترتيب ترتيب الأزرار). */
+    public const STATUS_FILTERS = [...OpinionActions::STATUSES, self::REOPENED, self::LATE];
+
     /** فلتر الحالة من الرابط: قائمة بيضاء، والمجهول يُهمَل (لا يُخرج شاشة فارغة). */
     public static function status(string $status): string
     {
-        return in_array($status, OpinionActions::STATUSES, true) ? $status : '';
+        return in_array($status, self::STATUS_FILTERS, true) ? $status : '';
     }
 
     /**
@@ -146,6 +155,14 @@ final class OpinionsQuery
 
         if ($status === OpinionActions::NEW) {
             $query->whereNull('os.status');
+        } elseif ($status === self::REOPENED) {
+            $query->where('os.status', OpinionActions::IN_PROGRESS)
+                ->whereExists(fn ($sub) => $sub->selectRaw('1')->from('opinion_actions as oa')
+                    ->whereColumn('oa.kind', 'o.kind')->whereColumn('oa.source_id', 'o.id')
+                    ->where('oa.status_after', OpinionActions::DONE)->whereNull('oa.deleted_at'));
+        } elseif ($status === self::LATE) {
+            $query->whereNull('os.status')
+                ->where('o.created_at', '<=', now()->subDays((int) config('feedback.late_after_days', 7))->format('Y-m-d H:i:s'));
         } elseif ($status !== '') {
             $query->where('os.status', $status);
         }
