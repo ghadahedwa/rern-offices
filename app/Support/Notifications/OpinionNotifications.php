@@ -217,13 +217,35 @@ final class OpinionNotifications
     {
         $tab = OpinionActions::KINDS[$kind];
 
-        return Notifier::send(
+        $notification = Notifier::send(
             $user,
             $type,
             ['kind' => $kind, 'tab' => $tab, 'id' => $id] + $extra,
             self::url($type, $tab),
             self::key($type, $kind, $id),
-        ) !== null;
+        );
+
+        // يرنّ على الموبايل ما أُنشئ الآن فقط (القائم غير المقروء رنّ من قبل)
+        if ($notification?->wasRecentlyCreated && self::pushes($type, $kind)) {
+            PushSender::push($notification);
+        }
+
+        return $notification !== null;
+    }
+
+    /**
+     * ما يرنّ على الموبايل (قرار المستخدمة 2026-12-13 بعد أرقام السيرفر: التقييمات ~١٤ يومياً وبلغت ٤١):
+     * «جديد» في البلاغات الحساسة وحدها + «أُعيد فتحه». الباقي — و«متأخر» كله — في الجرس وحده.
+     */
+    public const PUSH_NEW_KINDS = ['problem', 'behavior', 'needs'];
+
+    public static function pushes(string $type, string $kind): bool
+    {
+        return match ($type) {
+            self::REOPENED => true,
+            self::NEW      => in_array($kind, self::PUSH_NEW_KINDS, true),
+            default        => false,
+        };
     }
 
     /**

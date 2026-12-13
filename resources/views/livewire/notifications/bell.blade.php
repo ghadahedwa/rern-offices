@@ -71,6 +71,34 @@
             @endforelse
         </div>
 
+        {{-- 📱 إشعارات الموبايل لهذا الجهاز — الحالة في المتصفح (resources/js/push-toggle.js)، فـwire:ignore يحميها من تحديث الجرس --}}
+        @if($pushKey)
+            <div wire:ignore x-data="pushToggle" data-push-toggle
+                 data-key="{{ $pushKey }}" data-registered="{{ $pushRegistered ? '1' : '0' }}" data-csrf="{{ csrf_token() }}"
+                 data-subscribe="{{ route('push.subscribe') }}" data-unsubscribe="{{ route('push.unsubscribe') }}"
+                 x-show="state !== 'unsupported'" style="display: none"
+                 class="px-4 py-3 border-t border-zinc-100 dark:border-zinc-800 text-xs">
+                <div class="flex items-center justify-between gap-3">
+                    <span class="flex items-center gap-2 text-zinc-600 dark:text-zinc-300">
+                        <span class="w-2 h-2 rounded-full shrink-0" :class="state === 'on' ? 'bg-emerald-500' : 'bg-zinc-300'"></span>
+                        <span x-text="state === 'on' ? @js(__('home.nt_push_state_on')) : @js(__('home.nt_push_state_off'))"></span>
+                    </span>
+                    <button type="button" x-show="state === 'off'" @click="enable()" :disabled="busy"
+                            class="shrink-0 px-3 py-1.5 rounded-lg border border-[#c9a847] text-[#b8962e] hover:bg-[#c9a847]/10 disabled:opacity-50">
+                        {{ __('home.nt_push_enable') }}
+                    </button>
+                    <button type="button" x-show="state === 'on'" @click="disable()" :disabled="busy"
+                            class="shrink-0 px-3 py-1.5 rounded-lg bg-zinc-200 dark:bg-zinc-700 text-zinc-700 dark:text-zinc-200 hover:bg-zinc-300 disabled:opacity-50">
+                        {{ __('home.nt_push_disable') }}
+                    </button>
+                </div>
+                <p x-show="state === 'off' || state === 'on'" class="mt-1.5 text-zinc-400">{{ __('home.nt_push_hint') }}</p>
+                <p x-show="state === 'denied'" class="mt-1.5 text-amber-700 dark:text-amber-400">{{ __('home.nt_push_denied') }}</p>
+                <p x-show="state === 'ios'" class="mt-1.5 text-sky-700 dark:text-sky-400">{{ __('home.nt_push_ios') }}</p>
+                <p x-show="failed" class="mt-1.5 text-red-600">{{ __('home.nt_push_failed') }}</p>
+            </div>
+        @endif
+
         <div class="px-4 py-2.5 flex items-center justify-between gap-3 border-t border-zinc-100 dark:border-zinc-800">
             <a href="{{ route('notifications.index') }}" wire:navigate @click="open = false" class="text-sm text-[#b8962e] hover:underline">{{ __('home.nt_see_all') }}</a>
             <button type="button" wire:click="toggleMute" class="text-xs text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300">

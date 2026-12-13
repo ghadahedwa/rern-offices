@@ -432,8 +432,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::livewire('surveys/{survey}/fill', \App\Livewire\Surveys\Fill::class)->whereNumber('survey')->name('surveys.fill');
     // «استبيانات مطلوبة منك» لكل داخل — ⚠️ الاسم خارج نمط 'surveys.*' (فرع إدارة النظام) فيبقى المستخدم في فرعه
     Route::livewire('my-surveys', \App\Livewire\Surveys\Mine::class)->name('my-surveys');
-    // «كل التنبيهات» (الجرس) — الحارس FeedbackAccess::canReceiveNotifications في mount. ⚠️ الاسم خارج أنماط الفروع
+    // «كل التنبيهات» (الجرس) — الحارس FeedbackAccess::canReceiveNotifications في mount. الاسم في أنماط فرع رأي المواطن
     Route::livewire('notifications', \App\Livewire\Notifications\Index::class)->name('notifications.index');
+    // إشعارات الموبايل: تسجيل الجهاز وإلغاؤه (JSON من المتصفح) — الحراس في الكنترولر
+    Route::post('push-subscriptions', [\App\Http\Controllers\PushSubscriptionController::class, 'store'])->name('push.subscribe');
+    Route::delete('push-subscriptions', [\App\Http\Controllers\PushSubscriptionController::class, 'destroy'])->name('push.unsubscribe');
+    // الضغط على إشعار الموبايل: يعلّمه مقروءاً ثم يفتح رابطه (تنبيه غيره ← «كل التنبيهات»)
+    Route::get('notifications/{notification}/open', \App\Http\Controllers\OpenNotificationController::class)->whereNumber('notification')->name('notifications.open');
     // الردود — الحارس Survey::canViewResponses في mount والتصدير والكنترولر
     Route::livewire('surveys/{survey}/responses', \App\Livewire\Surveys\Responses::class)->whereNumber('survey')->name('surveys.responses');
     Route::get('surveys/{survey}/responses/pdf', \App\Http\Controllers\SurveyResponsesPdfController::class)->whereNumber('survey')->name('surveys.responses.pdf');

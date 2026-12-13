@@ -22,6 +22,9 @@ class AppServiceProvider extends ServiceProvider
         // singleton: الظرف وبنود المنيو يقرأون نفس الأرقام في الطلب الواحد،
         // فالحفظ داخل الكائن يمنع استعلامين لرقم واحد.
         $this->app->singleton(\App\Support\CorrespondenceCounters::class);
+
+        // إشعارات الموبايل — القناة الحقيقية؛ الاختبارات تستبدلها فلا تطلب خدمةً خارجية
+        $this->app->bind(\App\Support\Notifications\Push\PushGateway::class, \App\Support\Notifications\Push\WebPushGateway::class);
     }
 
     /**
@@ -48,6 +51,9 @@ class AppServiceProvider extends ServiceProvider
         });
 
         Event::listen(Logout::class, function (Logout $event) {
+            // جهاز هذه الجلسة لا يرنّ لصاحبه بعد خروجه (جهاز مشترك)
+            \App\Http\Controllers\PushSubscriptionController::forgetSessionDevice($event->user?->getAuthIdentifier());
+
             if ($event->user) {
                 activity()
                     ->causedBy($event->user)

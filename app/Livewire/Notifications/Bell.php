@@ -2,7 +2,9 @@
 
 namespace App\Livewire\Notifications;
 
+use App\Http\Controllers\PushSubscriptionController;
 use App\Support\Notifications\NotificationPresenter;
+use App\Support\Notifications\PushSender;
 use App\Support\Notifications\Notifier;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
@@ -59,6 +61,9 @@ class Bell extends Component
             'unread' => Notifier::unreadCount($user),
             'lines'  => NotificationPresenter::grouped($rows)->take(self::LIMIT),
             'muted'  => (bool) $user->notifications_muted,
+            // إشعارات الموبايل: المفتاح العام للمتصفح (null = الميزة مطفأة فلا يظهر الزرّ)، وهل تعرف الجلسة هذا الجهاز
+            'pushKey'        => PushSender::enabled() ? (string) config('webpush.public_key') : null,
+            'pushRegistered' => session()->has(PushSubscriptionController::SESSION_KEY),
         ]);
     }
 }
