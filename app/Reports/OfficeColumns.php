@@ -127,7 +127,8 @@ class OfficeColumns
             'visited_at' => [
                 'label' => 'آخر زيارة', 'group' => 'البيانات الأساسية',
                 'filter' => ['neverVisited', 'notVisitedMonths'], 'fixed' => false, 'excelOnly' => false,
-                'value' => fn (Office $o) => $o->visited_at?->format('Y-m-d') ?? 'لم تُزر',
+                // من الزيارة الميدانية — كفلتريه (Office::scopeNotFieldVisited)، لا من تقرير المفتش
+                'value' => fn (Office $o) => $o->fieldVisit?->visited_on?->format('Y-m-d') ?? 'لم تُزر',
             ],
 
             // ── أوقات وأنظمة العمل ──

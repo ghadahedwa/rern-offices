@@ -44,7 +44,7 @@ class MultiOfficeCustomPdfController extends Controller
                 'connectionType', 'contractualStatus', 'structuralCondition',
                 'MicrofilmOption', 'DisabilitieAccess', 'FireSafety',
                 'DocumentPhotocopyingService', 'BuffetService', 'CleanlinessContract',
-                'brokenDevices.deviceType',
+                'brokenDevices.deviceType', 'fieldVisit:id,office_id,visited_on',
             ])
             ->orderBy(Governorate::select('order')->whereColumn('governorates.id', 'offices.governorate_id'))
             ->orderBy('governorate_id')

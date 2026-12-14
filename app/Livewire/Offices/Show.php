@@ -5,7 +5,6 @@ namespace App\Livewire\Offices;
 use App\Models\FieldVisit;
 use App\Models\Office;
 use App\Support\OfficeScope;
-use App\Support\OfficeVisitReports;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
@@ -126,8 +125,6 @@ class Show extends Component
 
         return view('livewire.offices.show', [
             'tabs'    => $tabs,
-            // زرّ لكل تقريرٍ يملك المستخدم عرضه — الصفحة نفسها تحرس نفسها
-            'reports' => OfficeVisitReports::viewable(auth()->user()),
             // الزيارة الواحدة للمقر تُقرأ حين يُفتح تابها وحده
             'fieldVisit'   => $this->activeTab === 'field-visit'
                 ? FieldVisit::where('office_id', $this->office->id)->with('updatedBy:id,name')->first()

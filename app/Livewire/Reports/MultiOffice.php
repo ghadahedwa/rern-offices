@@ -351,7 +351,7 @@ class MultiOffice extends Component
         $f = $this->applied;
 
         return Office::query()
-            ->with(['governorate', 'officeType', 'connectionType', 'structuralCondition'])
+            ->with(['governorate', 'officeType', 'connectionType', 'structuralCondition', 'fieldVisit:id,office_id,visited_on'])
             ->when($allowedGovIds !== null, fn ($q) => $q->whereIn('governorate_id', $allowedGovIds))
             // قيد النوع/الوصف على أدوار المستخدم — الشاشة والـExcel والـPDF كلها تخرج من هذا الاستعلام
             ->tap(fn ($q) => OfficeScope::applyRestrictions($q, OfficeScope::restrictionsFor(auth()->user())))
@@ -395,11 +395,9 @@ class MultiOffice extends Component
             ->when($this->multiActive('structuralConditionIds'), fn ($q) => $q->whereIn('structural_condition_id', $f['structuralConditionIds']))
             // ── متقدمة: المجموعة 6 ──
             ->when($f['isVip'] ?? false, fn ($q) => $q->where('is_vip', true))
-            ->when($f['neverVisited'] ?? false, fn ($q) => $q->whereNull('visited_at'))
-            ->when($f['notVisitedMonths'] ?? null, fn ($q) => $q->where(fn ($w) => $w
-                ->whereNull('visited_at')
-                ->orWhere('visited_at', '<', now()->subMonths($f['notVisitedMonths']))
-            ))
+            // «الزيارة» = الزيارة الميدانية (Office::scopeNotFieldVisited)
+            ->when($f['neverVisited'] ?? false, fn ($q) => $q->notFieldVisited())
+            ->when($f['notVisitedMonths'] ?? null, fn ($q) => $q->notFieldVisited((int) $f['notVisitedMonths']))
             // الترتيب حسب المحافظة (ترتيبها) ثم اسم المقر داخلها
             ->orderBy(Governorate::select('order')->whereColumn('governorates.id', 'offices.governorate_id'))
             ->orderBy('governorate_id')

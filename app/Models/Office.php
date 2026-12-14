@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\Storage;
 use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\Activitylog\LogOptions;
@@ -85,7 +86,28 @@ class Office extends Model
         'bad'       => 'سيئة',
     ];
 
-    
+    /** الزيارة الميدانية الواحدة للمقر (فهرسٌ فريد على office_id) */
+    public function fieldVisit(): HasOne
+    {
+        return $this->hasOne(FieldVisit::class);
+    }
+
+    /**
+     * المقرات التي لم تُزر ميدانياً — «تمت الزيارة» تُحسب من الزيارة الميدانية وحدها
+     * (الرابط أو خطوة المقر — صفٌّ واحد للمقر)، لا من تقرير المفتش (طلب المستخدمة 2026-12-14).
+     * بلا شهور = لم يُزر أبداً · بشهور = لا زيارة منذ ذلك الحدّ (ومعها ما لم يُزر أبداً).
+     * ⚠️ الحدّ يومٌ بتوقيت القاهرة و`'Y-m-d 00:00:00'` (العمود `date` يُخزَّن بالساعة على sqlite).
+     * ⚠️ `whereNotNull` إلزامي: `NOT IN` على قائمةٍ فيها NULL لا يُرجع شيئاً.
+     */
+    public function scopeNotFieldVisited($query, ?int $months = null)
+    {
+        $visited = FieldVisit::query()->select('office_id')->whereNotNull('office_id')
+            ->when($months, fn ($q) => $q->where('visited_on', '>=',
+                \Carbon\CarbonImmutable::now(config('app.display_timezone', 'Africa/Cairo'))
+                    ->subMonths($months)->format('Y-m-d 00:00:00')));
+
+        return $query->whereNotIn('offices.id', $visited);
+    }
 
     public function governorate(): BelongsTo
     {

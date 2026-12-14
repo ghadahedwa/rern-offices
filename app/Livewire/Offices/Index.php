@@ -254,10 +254,7 @@ class Index extends Component
                 \App\Support\ArabicText::sqlNormalize('name').' LIKE ?',
                 ['%'.\App\Support\ArabicText::normalize($this->search).'%']
             ))
-            ->when($this->needs_visit, fn($q) => $q->where(fn($q) => $q
-                ->whereNull('visited_at')
-                ->orWhere('visited_at', '<', now()->subMonths(6))
-            ))
+            ->when($this->needs_visit, fn($q) => $q->notFieldVisited(6))
             ->when($this->is_vip, fn($q) => $q->where('is_vip', true))
             ->when($this->field_visited, fn($q) => $q->whereIn('offices.id', \App\Models\FieldVisit::select('office_id')))
             // ── فلاتر البحث المتقدم ──

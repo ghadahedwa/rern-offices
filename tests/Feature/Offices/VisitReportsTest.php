@@ -309,14 +309,15 @@ it('ignores a tampered filter from the URL', function () {
 
 // ── شاشة المقر وفورم التعديل ──
 
-it('drops report tabs from the show page and shows a header button per viewable report', function () {
+// التقريران من المنيو الجانبية وحدها (طلب المستخدمة 2026-12-14) — لا زرّ لهما في صفحة المقر
+it('keeps the visit reports out of the show page even for their holder', function () {
     $office = vrOffice();
-    $user   = vrUser($office->governorate, ['offices.view', 'offices.inspector-report.view']);
+    $user   = vrUser($office->governorate, ['offices.view', 'offices.inspector-report.view', 'offices.counselor-report.view']);
 
     $component = Livewire::actingAs($user)->test(Show::class, ['office' => $office]);
 
     expect(array_keys($component->instance()->tabs()))->toBe(['basic', 'services', 'media', 'field-visit']);
-    $component->assertSee(route('offices.visit-report', [$office->id, 'inspector']), false)
+    $component->assertDontSee(route('offices.visit-report', [$office->id, 'inspector']), false)
         ->assertDontSee(route('offices.visit-report', [$office->id, 'counselor']), false)
         ->assertDontSee('نص المفتش السري');
 });

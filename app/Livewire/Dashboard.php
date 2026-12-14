@@ -89,12 +89,8 @@ class Dashboard extends Component
                 ->where('opened_at', '<', $monthStart->addMonth()->format('Y-m-d 00:00:00'))
                 ->count();
 
-            $needsVisitCount = (clone $officesQuery)
-                ->where(fn ($q) => $q
-                    ->whereNull('visited_at')
-                    ->orWhere('visited_at', '<', now()->subMonths(6))
-                )
-                ->count();
+            // من الزيارة الميدانية لا من تقرير المفتش — Office::scopeNotFieldVisited
+            $needsVisitCount = (clone $officesQuery)->notFieldVisited(6)->count();
         }
 
         // ملخص السيارات المتنقلة — محجوب عمّن لا يملك vehicles.index، نفس نطاق المحافظات

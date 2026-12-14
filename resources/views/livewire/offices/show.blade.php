@@ -34,12 +34,6 @@
                 </svg>
                 {{ __('home.office_statistics') }}
             </a>
-            @foreach($reports as $reportType)
-            <a href="{{ route('offices.visit-report', [$office->id, $reportType]) }}" wire:navigate
-               class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-[#c9a847] text-[#c9a847] hover:bg-[#c9a847]/10 text-sm font-medium transition">
-                {{ __(\App\Support\OfficeVisitReports::REPORTS[$reportType]['label']) }}
-            </a>
-            @endforeach
             @if($canEdit)
             <a href="{{ route('offices.edit', $office->id) }}" wire:navigate
                class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#c9a847] hover:bg-[#b8962e] text-white text-sm font-medium transition">
