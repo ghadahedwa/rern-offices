@@ -1974,6 +1974,8 @@ return [
     'ct_import_title'             => 'استيراد عاملين',
     'ct_import_button'            => 'استيراد من Excel',
     // بيان العاملين المطبوع (طلب م. محمد عبده 2026-12-14)
+    'ct_profession_picked'        => ':count صفات',
+    'ct_profession_search'        => 'ابحث عن صفة…',
     'ct_list_pdf_button'          => 'بيان PDF',
     'ct_list_pdf_button_hint'     => 'بيانٌ بالأسماء مجمَّعة بالمحافظة ومسلسلة، بحسب الفلاتر المختارة',
     'ct_list_pdf_title'           => 'بيان العاملين بالتعاقد بالمحافظات',

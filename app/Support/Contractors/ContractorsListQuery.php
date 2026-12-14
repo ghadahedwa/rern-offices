@@ -23,7 +23,8 @@ class ContractorsListQuery
         public ?int $governorateId = null,
         public ?int $officeId = null,
         public ?int $typeId = null,
-        public ?int $professionId = null,
+        /** @var int[] الفارغة = كل الصفات */
+        public array $professionIds = [],
         public string $status = 'in_service',
     ) {
         if (! in_array($this->status, self::STATUSES, true)) {
@@ -42,9 +43,25 @@ class ContractorsListQuery
             governorateId: $id($input['gov'] ?? null),
             officeId: $id($input['office'] ?? null),
             typeId: $id($input['type'] ?? null),
-            professionId: $id($input['prof'] ?? null),
+            professionIds: self::ids($input['prof'] ?? []),
             status: $str($input['status'] ?? '') ?: 'in_service',
         );
+    }
+
+    /**
+     * معرّفاتٌ من الرابط أو الخاصية: مصفوفة · «1,3» · «3» — والتالف يُهمَل (`ctype_digit`)
+     * فلا يُقرأ «12x» صفةً حقيقية.
+     *
+     * @return int[]
+     */
+    public static function ids(mixed $value): array
+    {
+        $values = is_array($value) ? $value : (is_scalar($value) ? explode(',', (string) $value) : []);
+
+        return array_values(array_unique(array_map('intval', array_filter(
+            array_map(fn ($v) => is_scalar($v) ? trim((string) $v) : '', $values),
+            fn ($v) => $v !== '' && ctype_digit($v)
+        ))));
     }
 
     /** معاملات الرابط (للزرّ) — الافتراضي يُحذف. */
@@ -55,7 +72,7 @@ class ContractorsListQuery
             'gov'    => $this->governorateId,
             'office' => $this->officeId,
             'type'   => $this->typeId,
-            'prof'   => $this->professionId,
+            'prof'   => $this->professionIds ? implode(',', $this->professionIds) : null,
             'status' => $this->status === 'in_service' ? null : $this->status,
         ], fn ($v) => $v !== null && $v !== '');
     }
@@ -84,7 +101,7 @@ class ContractorsListQuery
                 $typeId && ! $officeId,
                 fn ($q) => $q->whereHas('currentAssignment.office', fn ($o) => $o->where('type_id', $typeId))
             )
-            ->when($this->professionId, fn ($q) => $q->where('profession_id', $this->professionId))
+            ->when($this->professionIds !== [], fn ($q) => $q->whereIn('profession_id', $this->professionIds))
             ->when($this->status === 'in_service', fn ($q) => $q->inService())
             ->when($this->status === 'ended', fn ($q) => $q->whereDoesntHave('assignments', fn ($a) => $a->whereNull('ended_on')));
     }

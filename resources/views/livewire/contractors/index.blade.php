@@ -62,12 +62,19 @@
             <option value="all">{{ __('home.ct_worker_status_all') }}</option>
         </x-filter-select>
 
-        <x-filter-select :label="__('home.ct_profession')" wire:model.live="profession">
-            <option value="">{{ __('home.ct_profession_all') }}</option>
-            @foreach($professions as $item)
-                <option value="{{ $item->id }}">{{ $item->name }}</option>
-            @endforeach
-        </x-filter-select>
+        {{-- الصفات اختيارٌ متعدد (2026-12-14: البيان يُطلب لأكثر من صفة) — منسدلة التقارير نفسها --}}
+        @include('livewire.contractors.reports.includes.multi-picker', [
+            'model'       => 'profession',
+            'searchModel' => 'professionSearch',
+            'selected'    => $this->professionIds(),
+            'choices'     => $professionChoices,
+            'label'       => __('home.ct_profession'),
+            'labelClass'  => 'block text-xs font-medium text-zinc-500 dark:text-zinc-400',
+            'allText'     => __('home.ct_profession_all'),
+            'pickText'    => __('home.ct_profession_all'),
+            'pickedKey'   => 'home.ct_profession_picked',
+            'searchText'  => __('home.ct_profession_search'),
+        ])
 
         <x-filter-select :label="__('home.ct_worker_office_type')" wire:model.live="officeType">
             <option value="">{{ __('home.ct_worker_all_office_types') }}</option>

@@ -40,13 +40,12 @@ class ContractorsListPdfController extends Controller
 
         $contractors = $filters->query()
             ->with([
-                'profession:id,name',
                 'assignments' => fn ($q) => $q->orderByDesc('started_on')->orderByDesc('id'),
                 'assignments.office:id,governorate_id',
                 'assignments.office.governorate:id,name,order',
             ])
             ->limit(self::MAX_ROWS + 1)
-            ->get(['contractors.id', 'contractors.name', 'contractors.profession_id']);
+            ->get(['contractors.id', 'contractors.name']);
 
         $truncated = $contractors->count() > self::MAX_ROWS;
         $contractors = $contractors->take(self::MAX_ROWS);
@@ -65,13 +64,12 @@ class ContractorsListPdfController extends Controller
             'groups'         => $groups,
             'pages'          => ColumnPages::build($groups->map(fn ($g) => [
                 'title' => $g['governorate']?->name ?? __('home.ct_list_pdf_no_assignment'),
-                'rows'  => $g['rows']->map(fn ($c) => ['name' => $c->name, 'profession' => $c->profession?->name])->all(),
+                'rows'  => $g['rows']->map(fn ($c) => ['name' => $c->name])->all(),
                 'total' => __('home.ct_list_pdf_gov_total', ['name' => $g['governorate']?->name ?? __('home.ct_list_pdf_no_assignment')]).': '.$g['rows']->count(),
             ])->all(), self::FIRST_PAGE_ROWS, self::PAGE_ROWS),
             'total'          => $contractors->count(),
             'truncated'      => $truncated,
             'maxRows'        => self::MAX_ROWS,
-            'showProfession' => $filters->professionId === null,
             'filters'        => $this->describe($filters),
             'title'          => $this->title($filters),
             'generatedAt'    => now(),
@@ -105,7 +103,9 @@ class ContractorsListPdfController extends Controller
     /** العنوان يسمّي الصفة حين تُختار: «بيان مدخل بيانات بالمحافظات». */
     private function title(ContractorsListQuery $filters): string
     {
-        $profession = $filters->professionId ? Profession::find($filters->professionId)?->name : null;
+        $profession = $filters->professionIds
+            ? Profession::whereIn('id', $filters->professionIds)->ordered()->pluck('name')->implode('، ')
+            : null;
 
         return $profession
             ? __('home.ct_list_pdf_title_profession', ['profession' => $profession])
@@ -130,6 +130,10 @@ class ContractorsListPdfController extends Controller
             if ($filters->typeId) {
                 $parts[__('home.ct_list_pdf_office_type')] = OfficeType::find($filters->typeId)?->name;
             }
+        }
+
+        if ($filters->professionIds) {
+            $parts[__('home.ct_profession')] = Profession::whereIn('id', $filters->professionIds)->ordered()->pluck('name')->implode('، ');
         }
 
         if ($filters->search !== '') {

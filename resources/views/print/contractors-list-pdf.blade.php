@@ -14,7 +14,6 @@
         .cp td { font-size: 10pt; padding: 1px 4px; height: 15pt; white-space: nowrap; vertical-align: middle; }
         .cp td.n { border: 1px solid #ddd; text-align: center; color: #666; }
         .cp td.nm { border: 1px solid #ddd; text-align: right; }
-        .cp td.pf { border: 1px solid #ddd; text-align: center; color: #666; }
         .cp td.h { background-color: #c9a847; color: #fff; font-weight: bold; border: 1px solid #b8962e; text-align: right; }
         .cp td.h .cont { font-weight: normal; }
         .cp td.t { background-color: #faf6ea; font-weight: bold; color: #8a6d1d; border: 1px solid #ede3c2; text-align: center; }
@@ -24,20 +23,20 @@
 <body>
 
 @php
-    // ⚠️ مجموع النِّسَب ١٠٠٪ في التفريعتين (الناقص يوزّعه mpdf عشوائياً)
-    $widths = $showProfession ? ['n' => 5, 'nm' => 28, 'pf' => 13, 'gap' => 8] : ['n' => 7, 'nm' => 39, 'gap' => 8];
-    $span = $showProfession ? 3 : 2;
+    // ⚠️ مجموع النِّسَب ١٠٠٪ (الناقص يوزّعه mpdf عشوائياً). بلا عمود صفة — بقرار المستخدمة 2026-12-14،
+    //    والصفات المختارة في العنوان وسطر الفلاتر.
+    $widths = ['n' => 7, 'nm' => 39, 'gap' => 8];
+    $span = 2;
     $full = $span * 2 + 1;
 
-    // نصف سطرٍ (رقم · اسم · صفة) — والفارغ خانةٌ بلا إطار
-    $half = function (?array $item) use ($showProfession, $span) {
+    // نصف سطرٍ (رقم · اسم) — والفارغ خانةٌ بلا إطار
+    $half = function (?array $item) use ($span) {
         if (! $item) {
             return '<td colspan="'.$span.'"></td>';
         }
         [$n, $row] = $item;
 
-        return '<td class="n">'.$n.'</td><td class="nm">'.e($row['name']).'</td>'
-            .($showProfession ? '<td class="pf">'.e($row['profession'] ?? '—').'</td>' : '');
+        return '<td class="n">'.$n.'</td><td class="nm">'.e($row['name']).'</td>';
     };
 @endphp
 
@@ -75,7 +74,6 @@
             @foreach([1, 2] as $side)
                 <td style="width:{{ $widths['n'] }}%; height:0; padding:0;"></td>
                 <td style="width:{{ $widths['nm'] }}%; height:0; padding:0;"></td>
-                @if($showProfession)<td style="width:{{ $widths['pf'] }}%; height:0; padding:0;"></td>@endif
                 @if($side === 1)<td style="width:{{ $widths['gap'] }}%; height:0; padding:0;"></td>@endif
             @endforeach
         </tr>

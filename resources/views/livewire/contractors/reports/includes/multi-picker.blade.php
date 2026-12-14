@@ -11,6 +11,7 @@
     - $compact                شريط اللوحة: خطٌّ أصغر بلا عنوانٍ فوقه
     - $alignEnd               القائمة القصيرة تفتح من **نهاية** الحقل على الشاشة الكبيرة (اختياري) — لحقلٍ في عمودٍ
                               يسار الشبكة، وإلا خرجت القائمة (30rem) عن يسار الشاشة فتمدّدت الصفحة
+    - $labelClass             فئة العنوان (اختياري) — داخل `x-filter-bar` بخطّ عناوين الفلاتر المجاورة
     - $selectAll              زرّ «تحديد الكل» داخل المنسدلة (اختياري، مطفأ افتراضياً) — يحدّد الظاهر بعد البحث
                               ويُبقي المختار من قبل
 
@@ -39,7 +40,7 @@
 <div class="{{ $compact ? '' : ($layout === 'list' ? 'sm:col-span-2 lg:col-span-4 min-w-0' : 'sm:col-span-2 lg:col-span-1 min-w-0') }}">
     @unless($compact)
         <div class="flex items-center justify-between gap-3 mb-1">
-            <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300">
+            <label class="{{ $labelClass ?? 'block text-sm font-medium text-zinc-700 dark:text-zinc-300' }}">
                 {{ $label }}
                 @if($required)<span class="text-red-500">*</span>@endif
             </label>

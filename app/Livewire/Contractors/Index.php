@@ -11,6 +11,7 @@ use App\Models\ContractorAssignment;
 use App\Models\Contractor;
 use App\Models\OfficeType;
 use App\Models\Profession;
+use App\Support\ArabicText;
 use App\Support\ContractorScope;
 use App\Support\Contractors\ContractorsListQuery;
 use App\Support\WorkingDays;
@@ -54,8 +55,14 @@ class Index extends Component
     #[Url(as: 'type', except: '')]
     public string $officeType = '';
 
-    #[Url(as: 'prof', except: '')]
-    public string $profession = '';
+    /**
+     * الصفات — اختيارٌ متعدد (طلب المستخدمة 2026-12-14: البيان يُطلب لأكثر من صفة).
+     * ⚠️ بلا نوع: رابطٌ قديم يحمل صفةً واحدة نصاً (`?prof=3`) فيُوحَّد في `mount()`.
+     */
+    #[Url(as: 'prof', except: [])]
+    public $profession = [];
+
+    public string $professionSearch = '';
 
     /** in_service | ended | all */
     #[Url(as: 'status', except: 'in_service')]
@@ -98,6 +105,14 @@ class Index extends Component
     public function mount(): void
     {
         abort_unless(Auth::user()?->can('contractors.index'), 403);
+
+        $this->profession = array_map('strval', $this->professionIds());
+    }
+
+    /** الصفات المختارة معرّفاتٍ صحيحة — التالف يُهمَل (القيمة من الرابط). */
+    public function professionIds(): array
+    {
+        return ContractorsListQuery::ids($this->profession);
     }
 
     private function guard(string $ability): void
@@ -189,14 +204,14 @@ class Index extends Component
             || $this->governorate !== ''
             || $this->office !== ''
             || $this->officeType !== ''
-            || $this->profession !== ''
+            || $this->professionIds() !== []
             || $this->status !== 'in_service'
             || $this->isCustomSorted();
     }
 
     public function resetFilters(): void
     {
-        $this->reset('search', 'governorate', 'office', 'officeType', 'profession');
+        $this->reset('search', 'governorate', 'office', 'officeType', 'profession', 'professionSearch');
         $this->status = 'in_service';
         $this->resetSort();
         $this->resetPage();
@@ -511,7 +526,13 @@ class Index extends Component
             'governorates' => ContractorScope::governorateOptions(),
             'offices'      => ContractorScope::officeOptions($governorateId, $typeId),
             'officeTypes'  => OfficeType::orderBy('name')->get(['id', 'name']),
-            'professions'  => Profession::ordered()->get(['id', 'name']),
+            // منسدلة الاختيار المتعدد (`multi-picker`): البحث في السيرفر بـArabicText، والمختار يبقى ظاهراً
+            'professionChoices' => Profession::ordered()->get(['id', 'name'])
+                ->filter(fn ($p) => $this->professionSearch === ''
+                    || in_array($p->id, $this->professionIds(), true)
+                    || str_contains(ArabicText::normalize($p->name), ArabicText::normalize($this->professionSearch)))
+                ->map(fn ($p) => ['id' => $p->id, 'label' => $p->name, 'title' => $p->name])
+                ->values()->all(),
             // ⚠️ قوائم المودالين مستقلة عن فلتر الشاشة: النقل قد يكون إلى محافظة
             //    أخرى داخل النطاق، وفلترُ الشاشة سؤالٌ آخر (مَن أعرض الآن؟).
             // ⚠️ المقرات لا تُحمَّل قبل اختيار المحافظة: القائمة مفتوحة على الجمهورية

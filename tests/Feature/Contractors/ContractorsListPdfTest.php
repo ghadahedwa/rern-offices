@@ -117,7 +117,6 @@ it('يتبع فلتري الصفة والحالة كالشاشة', function () {
 
     $data = clCapture($this, ['prof' => $dataEntry->id]);
     expect($data['total'])->toBe(1)
-        ->and($data['showProfession'])->toBeFalse()
         ->and($data['title'])->toContain($dataEntry->name);
 
     // المنتهية خدمتهم يُجمَّعون بمحافظة آخر تسكين لا «بلا تسكين»
@@ -126,7 +125,7 @@ it('يتبع فلتري الصفة والحالة كالشاشة', function () {
         ->and($ended['groups'][0]['governorate']->id)->toBe($gov->id);
 
     $all = clCapture($this, ['status' => 'all']);
-    expect($all['total'])->toBe(3)->and($all['showProfession'])->toBeTrue();
+    expect($all['total'])->toBe(3);
 });
 
 it('يُهمل قيم الرابط التالفة', function () {
@@ -225,4 +224,44 @@ it('لا يفيض عمودٌ إلى صفحةٍ زائدة (الصفحات الم
 
     expect(count($captured['pages']))->toBeGreaterThan(1)
         ->and($built)->toBe(count($captured['pages']));
+});
+
+it('يقبل أكثر من صفة في الشاشة والبيان معاً', function () {
+    $gov = Governorate::factory()->create();
+    $dataEntry = Profession::where('is_system', true)->first();
+    [$second, $third] = Profession::where('is_system', false)->ordered()->take(2)->get()->all();
+
+    clWorker($gov, 'مدخل البيانات');
+    clWorker($gov, 'صاحب الصفة الثانية', $second);
+    clWorker($gov, 'صاحب الصفة الثالثة', $third);
+
+    $this->actingAs(clUser([$gov]));
+
+    Livewire::test(Index::class)
+        ->set('profession', [(string) $dataEntry->id, (string) $second->id])
+        ->assertSee('مدخل البيانات')
+        ->assertSee('صاحب الصفة الثانية')
+        ->assertDontSee('صاحب الصفة الثالثة')
+        ->assertSee(route('contractors.list.pdf', ['prof' => $dataEntry->id.','.$second->id]), false);
+
+    $data = clCapture($this, ['prof' => $dataEntry->id.','.$second->id]);
+    expect($data['total'])->toBe(2)
+        ->and($data['title'])->toContain($dataEntry->name)->toContain($second->name);
+});
+
+it('يفتح الرابط القديم بصفةٍ واحدة نصاً ويُهمل التالف', function () {
+    $gov = Governorate::factory()->create();
+    $driver = Profession::where('is_system', false)->first();
+    clWorker($gov, 'مدخل البيانات');
+    clWorker($gov, 'صاحب الصفة الأخرى', $driver);
+
+    $this->actingAs(clUser([$gov]));
+
+    Livewire::withQueryParams(['prof' => (string) $driver->id])->test(Index::class)
+        ->assertSet('profession', [(string) $driver->id])
+        ->assertSee('صاحب الصفة الأخرى')
+        ->assertDontSee('مدخل البيانات');
+
+    expect(App\Support\Contractors\ContractorsListQuery::ids(['3', '12x', '', '3', 4]))->toBe([3, 4])
+        ->and(App\Support\Contractors\ContractorsListQuery::ids('1,2x, 5'))->toBe([1, 5]);
 });
