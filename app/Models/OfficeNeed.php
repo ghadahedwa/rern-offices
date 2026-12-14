@@ -104,6 +104,17 @@ class OfficeNeed extends Model
         return (bool) $user && ($user->hasRole('super-admin') || $user->can(self::DELETE_PERMISSION));
     }
 
+    /**
+     * تعديل استبيان المقر من داخل النظام (خطوة في فورم المقر — Offices\Concerns\EditsOfficeNeed): لمن يعدّل
+     * المقر وفي نطاقه، كالزيارة الميدانية (FieldVisit::canEditFor) — يُفحص لإظهار الخطوة **وعند الحفظ**.
+     */
+    public static function canEditFor(?User $user, Office $office): bool
+    {
+        return (bool) $user
+            && ($user->hasRole('super-admin') || $user->can('offices.edit'))
+            && \App\Support\OfficeScope::allows($user, $office);
+    }
+
     /** إدارة الرابط (نسخ · QR · إيقاف · تغيير) للسوبر أدمن وحده */
     public static function canManageLink(?User $user): bool
     {
@@ -118,6 +129,12 @@ class OfficeNeed extends Model
     public function office(): BelongsTo
     {
         return $this->belongsTo(Office::class)->withTrashed();
+    }
+
+    /** آخر مَن عدّل من داخل النظام — null لما جاء من الرابط */
+    public function updatedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'updated_by');
     }
 
     /** مسمّيات الاحتياجات الإنشائية المعلَّمة */

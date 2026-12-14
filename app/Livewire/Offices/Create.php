@@ -21,6 +21,7 @@ use App\Models\OfficeType;
 use App\Models\WorkingHour;
 use App\Models\WorkSystem;
 use App\Livewire\Offices\Concerns\EditsFieldVisit;
+use App\Livewire\Offices\Concerns\EditsOfficeNeed;
 use App\Support\ListReturnUrl;
 use App\Support\OfficeScope;
 use Flux\Flux;
@@ -35,7 +36,7 @@ use Livewire\WithFileUploads;
 #[Title('مقر')]
 class Create extends Component
 {
-    use WithFileUploads, EditsFieldVisit;
+    use WithFileUploads, EditsFieldVisit, EditsOfficeNeed;
     /**
      * أرقام الخطوات (هي ما في الرابط). تقريرا الزيارة خرجا من الفورم إلى صفحتين
      * مستقلتين بصلاحيتين مستقلتين عن `offices.edit` — App\Livewire\Offices\VisitReport.
@@ -45,6 +46,8 @@ class Create extends Component
     public const STEP_MEDIA     = 3;
     /** لمن يعدّل المقر وبعد حفظه — Concerns\EditsFieldVisit */
     public const STEP_FIELD_VISIT = 4;
+    /** «احتياجات المقر» — زي الزيارة الميدانية (Concerns\EditsOfficeNeed، 2026-12-14) */
+    public const STEP_OFFICE_NEEDS = 5;
 
     /** خيارات منسدلتي أيام العمل ونوع العدّاد — يتحقق الحفظ منها (`step1Validation`/`step2Validation`) */
     public const WORKING_DAYS = ['full_week', 'one_day', 'two_days', 'three_days', 'four_days', 'five_days'];
@@ -179,7 +182,8 @@ class Create extends Component
             self::STEP_BASIC    => __('home.step_1_label'),
             self::STEP_SERVICES => __('home.step_2_label'),
             self::STEP_MEDIA    => __('home.step_4_label'),
-        ] + ($this->canEditFieldVisit() ? [self::STEP_FIELD_VISIT => __('home.fv_tab')] : []);
+        ] + ($this->canEditFieldVisit() ? [self::STEP_FIELD_VISIT => __('home.fv_tab')] : [])
+          + ($this->canEditOfficeNeed() ? [self::STEP_OFFICE_NEEDS => __('home.nd_tab')] : []);
     }
 
     /** ما تحتاجه الخطوة عند دخولها — الزيارة تُحمَّل من الداتابيز في كل دخول (ما غادرها حُفظ أو لم يتغيّر) */
@@ -187,6 +191,8 @@ class Create extends Component
     {
         if ($this->step === self::STEP_FIELD_VISIT) {
             $this->loadVisit();
+        } elseif ($this->step === self::STEP_OFFICE_NEEDS) {
+            $this->loadNeed();
         }
     }
 
@@ -650,13 +656,14 @@ $existing = OfficeMedia::where('office_id', $this->office_id)->where('type', 'do
         match($this->step) {
             self::STEP_SERVICES  => $this->persistStep2(),
             self::STEP_FIELD_VISIT => $this->persistVisit(),
+            self::STEP_OFFICE_NEEDS => $this->persistNeed(),
             default => null,
         };
     }
 
     public function save(): void
     {
-        // الزر الأخير يقع على آخر خطوة — الزيارة حين تظهر
+        // الزر الأخير يقع على آخر خطوة — الاحتياجات (أو الزيارة) حين تظهر
         $this->saveCurrentStep();
         Flux::toast(variant: 'success', text: __('home.office_created'));
         $this->redirect(ListReturnUrl::back('offices.index'), navigate: true);

@@ -92,6 +92,12 @@ class Office extends Model
         return $this->hasOne(FieldVisit::class);
     }
 
+    /** استبيان احتياجات المقر الواحد (فهرسٌ فريد على office_id) */
+    public function officeNeed(): HasOne
+    {
+        return $this->hasOne(OfficeNeed::class);
+    }
+
     /**
      * المقرات التي لم تُزر ميدانياً — «تمت الزيارة» تُحسب من الزيارة الميدانية وحدها
      * (الرابط أو خطوة المقر — صفٌّ واحد للمقر)، لا من تقرير المفتش (طلب المستخدمة 2026-12-14).

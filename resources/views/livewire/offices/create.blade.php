@@ -120,6 +120,10 @@
             <div wire:key="office-step-field-visit">
                 @include('livewire.offices.includes.create-step-field-visit')
             </div>
+        @elseif ($step === \App\Livewire\Offices\Create::STEP_OFFICE_NEEDS)
+            <div wire:key="office-step-office-needs">
+                @include('livewire.offices.includes.create-step-office-needs')
+            </div>
         @endif
     </div>
 

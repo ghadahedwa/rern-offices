@@ -351,6 +351,116 @@
     </div>
     @endif
 
+    {{-- ── الزيارة الميدانية — كتابها في صفحة المقر (2026-12-14)، ويظهر حين توجد زيارة ── --}}
+    @if($office->fieldVisit)
+    @php
+        $fv = $office->fieldVisit;
+        $fvItems = collect(\Illuminate\Support\Arr::except(\App\Models\FieldVisit::CHOICES, 'staffing_fit'))
+            ->map(fn ($c, $column) => [$c[0].'. '.$c[1], $fv->choiceLabel($column)])
+            ->push([\App\Models\FieldVisit::DAILY_TRANSACTIONS[0].'. '.\App\Models\FieldVisit::DAILY_TRANSACTIONS[1], $fv->daily_transactions ?? $dash])
+            ->sortBy(fn ($item) => (int) $item[0])
+            ->values();
+        $fvFit = \App\Models\FieldVisit::CHOICES['staffing_fit'];
+        $fvVia = $fv->updated_via === 'app'
+            ? __('home.fv_via_app', ['name' => $fv->updatedBy?->name ?? $dash])
+            : __('home.fv_via_link');
+    @endphp
+    <div class="section">
+        <table class="section-hdr"><tr>
+            <td class="bar-cell">&nbsp;</td>
+            <td><span class="section-title">{{ __('home.fv_tab') }}</span></td>
+        </tr></table>
+        <table class="grid-table cols3">
+            <tr>
+                <td><div class="lbl">{{ __('home.fv_visited_on') }}</div><div class="val">{{ $fv->visited_on->format('Y-m-d') }}</div></td>
+                <td><div class="lbl">{{ __('home.fv_visitor') }}</div><div class="val">{{ $fv->visitor_name }}</div></td>
+                <td><div class="lbl">{{ __('home.fv_last_update') }}</div><div class="val">{{ $fvVia }} · {{ \App\Support\LocalTime::date($fv->updated_at) }}</div></td>
+            </tr>
+        </table>
+        <table class="grid-table">
+            @foreach($fvItems->chunk(2) as $pair)
+            <tr>
+                @foreach($pair as [$label, $value])
+                <td><div class="lbl">{{ $label }}</div><div class="val">{{ $value }}</div></td>
+                @endforeach
+                @if($pair->count() < 2)<td></td>@endif
+            </tr>
+            @endforeach
+        </table>
+
+        <div class="stat-group-title">{{ \App\Models\FieldVisit::STAFF_ITEM[0] }}. {{ \App\Models\FieldVisit::STAFF_ITEM[1] }} — {{ __('home.fv_total') }} {{ $fv->staffTotal() ?? $dash }}</div>
+        <table class="data-table" style="margin-bottom:6px;">
+            <thead><tr>@foreach(\App\Models\FieldVisit::STAFF as $label)<th>{{ $label }}</th>@endforeach</tr></thead>
+            <tbody><tr>@foreach(array_keys(\App\Models\FieldVisit::STAFF) as $column)<td>{{ $fv->{$column} ?? $dash }}</td>@endforeach</tr></tbody>
+        </table>
+        <table class="grid-table">
+            <tr><td><div class="lbl">{{ $fvFit[0] }}. {{ $fvFit[1] }}</div><div class="val">{{ $fv->choiceLabel('staffing_fit') }}</div></td><td></td></tr>
+        </table>
+
+        {{-- النصوص كلها تظهر، والمتروك «—» (طلب م. محمد: «لو اتسابت تطلع فاضية» لا تختفي) --}}
+        <div style="margin-top:8px;">
+            @foreach(\App\Models\FieldVisit::TEXTS as $column => $label)
+            <div class="txt-block"><div class="lbl">{{ $label }}</div><div class="val">{{ filled($fv->{$column}) ? $fv->{$column} : $dash }}</div></div>
+            @endforeach
+        </div>
+    </div>
+    @endif
+
+    {{-- ── احتياجات المقر — كتابها في صفحة المقر (2026-12-14)، ويظهر حين يوجد استبيان ── --}}
+    @if($office->officeNeed)
+    @php
+        $nd = $office->officeNeed;
+        $ndConstruction = $nd->constructionLabels();
+        $ndVia = $nd->updated_via === 'app'
+            ? __('home.fv_via_app', ['name' => $nd->updatedBy?->name ?? $dash])
+            : __('home.fv_via_link');
+        $ndGroups = [
+            'nd_sec_furniture' => \App\Models\OfficeNeed::FURNITURE,
+            'nd_sec_devices'   => \App\Models\OfficeNeed::DEVICES,
+            'nd_sec_supplies'  => \App\Models\OfficeNeed::SUPPLIES,
+        ];
+    @endphp
+    <div class="section">
+        <table class="section-hdr"><tr>
+            <td class="bar-cell">&nbsp;</td>
+            <td><span class="section-title">{{ __('home.nd_tab') }}</span></td>
+        </tr></table>
+        <table class="grid-table cols3">
+            <tr>
+                <td><div class="lbl">{{ __('home.nd_reported_on') }}</div><div class="val">{{ $nd->reported_on->format('Y-m-d') }}</div></td>
+                <td><div class="lbl">{{ __('home.nd_name') }}</div><div class="val">{{ $nd->requester_name }}</div></td>
+                <td><div class="lbl">{{ __('home.fv_last_update') }}</div><div class="val">{{ $ndVia }} · {{ \App\Support\LocalTime::date($nd->updated_at) }}</div></td>
+            </tr>
+        </table>
+        <div class="txt-block" style="margin-top:4px;"><div class="lbl">{{ __('home.nd_address') }}</div><div class="val">{{ $nd->address ?: $dash }}</div></div>
+        <div class="txt-block"><div class="lbl">{{ __('home.nd_sec_construction') }}</div><div class="val">{{ $ndConstruction ? implode('، ', $ndConstruction) : $dash }}</div></div>
+
+        {{-- الأعداد المطلوبة وحدها، صنفٌ واسمه وعدده — بلا إجمالي للمجموعة (أصنافٌ مختلفة لا تُجمع) --}}
+        @foreach($ndGroups as $secKey => $group)
+        @php $requested = array_filter($group, fn ($label, $column) => (int) $nd->{$column} > 0, ARRAY_FILTER_USE_BOTH); @endphp
+        <div class="stat-group-title">{{ __('home.'.$secKey) }}</div>
+        @if($requested)
+        <table class="data-table" style="margin-bottom:6px;">
+            <tbody>
+                @foreach(array_chunk($requested, 3, true) as $row)
+                <tr>
+                    @foreach($row as $column => $label)
+                    <td>{{ $label }}</td><td style="width:8%;font-weight:bold;">{{ $nd->{$column} }}</td>
+                    @endforeach
+                    @for($i = count($row); $i < 3; $i++)<td></td><td></td>@endfor
+                </tr>
+                @endforeach
+            </tbody>
+        </table>
+        @else
+        <div class="val" style="font-weight:normal;color:#999;margin-bottom:6px;">{{ $dash }}</div>
+        @endif
+        @endforeach
+
+        <div class="txt-block" style="margin-top:6px;"><div class="lbl">{{ __('home.nd_notes') }}</div><div class="val">{{ filled($nd->notes) ? $nd->notes : $dash }}</div></div>
+    </div>
+    @endif
+
     {{-- ── Footer ── --}}
     <div class="page-footer">
         نظام مقرات التوثيق والشهر العقاري — طُبع بتاريخ {{ \App\Support\LocalTime::stamp(now()) }}

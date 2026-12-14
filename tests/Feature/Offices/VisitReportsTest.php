@@ -316,7 +316,7 @@ it('keeps the visit reports out of the show page even for their holder', functio
 
     $component = Livewire::actingAs($user)->test(Show::class, ['office' => $office]);
 
-    expect(array_keys($component->instance()->tabs()))->toBe(['basic', 'services', 'media', 'field-visit']);
+    expect(array_keys($component->instance()->tabs()))->toBe(['basic', 'services', 'media', 'field-visit', 'office-needs']);
     $component->assertDontSee(route('offices.visit-report', [$office->id, 'inspector']), false)
         ->assertDontSee(route('offices.visit-report', [$office->id, 'counselor']), false)
         ->assertDontSee('نص المفتش السري');
@@ -327,10 +327,11 @@ it('keeps the edit form free of the visit reports', function () {
     $office = vrOffice();
     $user   = vrUser($office->governorate, ['offices.edit', 'offices.inspector-report.edit']);
 
-    $component = Livewire::withQueryParams(['step' => 5])
+    // خطوةٌ لا وجود لها (٥ صارت «احتياجات المقر» 2026-12-14) تُردّ للأولى
+    $component = Livewire::withQueryParams(['step' => 6])
         ->actingAs($user)->test(Create::class, ['office' => $office]);
 
-    expect(array_keys($component->instance()->steps()))->toBe([1, 2, 3, Create::STEP_FIELD_VISIT]);
+    expect(array_keys($component->instance()->steps()))->toBe([1, 2, 3, Create::STEP_FIELD_VISIT, Create::STEP_OFFICE_NEEDS]);
     $component->assertSet('step', Create::STEP_BASIC)
         ->assertDontSee('نص المفتش السري');
 });

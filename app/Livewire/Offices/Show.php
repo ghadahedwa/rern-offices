@@ -4,6 +4,7 @@ namespace App\Livewire\Offices;
 
 use App\Models\FieldVisit;
 use App\Models\Office;
+use App\Models\OfficeNeed;
 use App\Support\OfficeScope;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -63,7 +64,7 @@ class Show extends Component
         ]);
     }
 
-    /** التابات: مفتاحها => عنوانها. تقريرا الزيارة صفحتان مستقلتان بزرّين في الرأس، والزيارة الميدانية تابٌ رابع. */
+    /** التابات: مفتاحها => عنوانها. تقريرا الزيارة صفحتان مستقلتان بزرّين في الرأس، والزيارة الميدانية تابٌ رابع والاحتياجات خامس. */
     public function tabs(): array
     {
         return [
@@ -71,6 +72,7 @@ class Show extends Component
             'services' => __('home.step_2_label'),
             'media'    => __('home.step_4_label'),
             'field-visit' => __('home.fv_tab'),
+            'office-needs' => __('home.nd_tab'),
         ];
     }
 
@@ -130,6 +132,11 @@ class Show extends Component
                 ? FieldVisit::where('office_id', $this->office->id)->with('updatedBy:id,name')->first()
                 : null,
             'canEditVisit' => ! $this->office->trashed() && FieldVisit::canEditFor(auth()->user(), $this->office),
+            // استبيان الاحتياجات الواحد للمقر — كالزيارة، يُقرأ حين يُفتح تابه وحده
+            'officeNeed'   => $this->activeTab === 'office-needs'
+                ? OfficeNeed::where('office_id', $this->office->id)->with('updatedBy:id,name')->first()
+                : null,
+            'canEditNeed'  => ! $this->office->trashed() && OfficeNeed::canEditFor(auth()->user(), $this->office),
             'isTrashed'    => $this->office->trashed(),
         ]);
     }

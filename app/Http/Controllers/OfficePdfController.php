@@ -36,6 +36,9 @@ class OfficePdfController extends Controller
             'BuffetService',
             'CleanlinessContract',
             'brokenDevices.deviceType',
+            // الزيارة الميدانية والاحتياجات — كتابيهما في صفحة المقر (2026-12-14)
+            'fieldVisit.updatedBy:id,name',
+            'officeNeed.updatedBy:id,name',
         ]);
 
         $stats = OfficeStat::where('office_id', $office->id)

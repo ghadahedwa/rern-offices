@@ -6,9 +6,9 @@ use App\Livewire\OfficesPortal\Concerns\JoinsOfficesPortal;
 use App\Models\Governorate;
 use App\Models\Office;
 use App\Models\OfficeNeed;
-use App\Support\ArabicDigits;
 use App\Support\ArabicText;
 use App\Support\LocalTime;
+use App\Support\OfficeNeedFields;
 use App\Support\OfficeNeedsLink;
 use App\Support\OfficesPortal;
 use Illuminate\Support\Facades\DB;
@@ -125,12 +125,7 @@ class Form extends Component
 
     private function fillFrom(?OfficeNeed $need): void
     {
-        $this->construction = array_map(fn ($column) => (bool) $need?->{$column}, array_combine(array_keys(OfficeNeed::CONSTRUCTION), array_keys(OfficeNeed::CONSTRUCTION)));
-        $this->counts = [];
-        foreach (OfficeNeed::countColumns() as $column) {
-            $this->counts[$column] = $need?->{$column} !== null ? (string) $need->{$column} : '';
-        }
-        $this->notes = (string) $need?->notes;
+        ['construction' => $this->construction, 'counts' => $this->counts, 'notes' => $this->notes] = OfficeNeedFields::stateOf($need);
     }
 
     #[Computed]
@@ -170,8 +165,7 @@ class Form extends Component
             return;
         }
 
-        // الأرقام العربية تُوحَّد قبل التحقق — oninput يحوّلها في المتصفح، والطلب قد يصل بغيره
-        $this->counts = array_map(fn ($v) => trim(ArabicDigits::toLatin((string) $v)), $this->counts);
+        $this->counts = OfficeNeedFields::normalizeCounts($this->counts);
 
         $this->validate($this->rules(), attributes: $this->validationAttributes());
 
@@ -197,25 +191,17 @@ class Form extends Component
 
     private function attributesFor(Office $office): array
     {
-        $values = [];
-        foreach (array_keys(OfficeNeed::CONSTRUCTION) as $column) {
-            $values[$column] = (bool) ($this->construction[$column] ?? false);
-        }
-        foreach (OfficeNeed::countColumns() as $column) {
-            $value = $this->counts[$column] ?? '';
-            $values[$column] = $value === '' ? null : (int) $value;
-        }
-
         return [
             'governorate_id' => $office->governorate_id,
             'office_id'      => $office->id,
             'requester_name' => trim($this->name),
             'reported_on'    => $this->reported_on,
             'address'        => trim($this->address),
-            ...$values,
-            'notes'          => trim($this->notes) === '' ? null : trim($this->notes),
+            ...OfficeNeedFields::values($this->construction, $this->counts, $this->notes),
             'ip_address'     => request()->ip(),
             'user_agent'     => mb_substr((string) request()->userAgent(), 0, 255),
+            'updated_via'    => 'link',
+            'updated_by'     => null,
         ];
     }
 
@@ -236,16 +222,7 @@ class Form extends Component
             // المقر داخل المحافظة المختارة — رقمٌ مدسوس من محافظةٍ أخرى يُرفض
             'office_id'      => ['required', Rule::exists('offices', 'id')->where('governorate_id', $this->governorate_id)],
             'address'        => ['required', 'string', 'max:500'],
-            'construction'   => ['array'],
-            'notes'          => ['nullable', 'string', 'max:3000'],
-        ];
-
-        foreach (array_keys(OfficeNeed::CONSTRUCTION) as $column) {
-            $rules['construction.'.$column] = ['boolean'];
-        }
-        foreach (OfficeNeed::countColumns() as $column) {
-            $rules['counts.'.$column] = ['nullable', 'integer', 'min:0', 'max:'.OfficeNeed::MAX_COUNT];
-        }
+        ] + OfficeNeedFields::rules();
 
         return $rules;
     }
@@ -258,11 +235,7 @@ class Form extends Component
             'governorate_id' => __('home.nd_governorate'),
             'office_id'      => __('home.nd_office'),
             'address'        => __('home.nd_address'),
-            'notes'          => __('home.nd_notes'),
-        ];
-        foreach (OfficeNeed::FURNITURE + OfficeNeed::DEVICES + OfficeNeed::SUPPLIES as $column => $label) {
-            $attributes['counts.'.$column] = $label;
-        }
+        ] + OfficeNeedFields::attributes();
 
         return $attributes;
     }
