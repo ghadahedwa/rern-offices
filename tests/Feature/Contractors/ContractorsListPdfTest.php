@@ -265,3 +265,79 @@ it('يفتح الرابط القديم بصفةٍ واحدة نصاً ويُهم
     expect(App\Support\Contractors\ContractorsListQuery::ids(['3', '12x', '', '3', 4]))->toBe([3, 4])
         ->and(App\Support\Contractors\ContractorsListQuery::ids('1,2x, 5'))->toBe([1, 5]);
 });
+
+it('يقسم المحافظة بالصفة: عنوانٌ فرعي ومسلسلٌ وإجماليٌّ لكل صفة ثم إجمالي المحافظة', function () {
+    $gov = Governorate::factory()->create();
+    $dataEntry = Profession::where('is_system', true)->first();
+    $other = Profession::where('is_system', false)->ordered()->first();
+
+    clWorker($gov, 'مدخل أول');
+    clWorker($gov, 'مدخل ثان');
+    clWorker($gov, 'صاحب صفة أخرى', $other);
+
+    $this->actingAs(clUser([$gov]));
+
+    $lines = clCapture($this)['pages'][0];
+    $types = array_column($lines, 'type');
+
+    expect($types)->toBe(['head', 'sub', 'pair', 'subtotal', 'sub', 'pair', 'subtotal', 'total'])
+        ->and($lines[1]['title'])->toBe($dataEntry->name)
+        ->and($lines[2]['right'][0])->toBe(1)->and($lines[2]['left'][0])->toBe(2)
+        ->and($lines[3]['text'])->toContain($dataEntry->name)->toContain('2')
+        // الصفة التالية تبدأ مسلسلها من ١
+        ->and($lines[4]['title'])->toBe($other->name)
+        ->and($lines[5]['right'][0])->toBe(1)
+        ->and($lines[7]['text'])->toContain('3');
+
+    // صفةٌ واحدة: بلا أقسام
+    $single = clCapture($this, ['prof' => $dataEntry->id])['pages'][0];
+    expect(array_column($single, 'type'))->toBe(['head', 'pair', 'total']);
+});
+
+it('يكمل القسم في الصفحة التالية بعنوانَي المحافظة والصفة «تابع» ولا تفيض الإجماليات', function () {
+    $rows = fn ($n) => array_map(fn ($i) => ['name' => "اسم $i"], range(1, $n));
+
+    $pages = App\Support\Contractors\ColumnPages::build([[
+        'title' => 'أ', 'total' => 'إجمالي أ',
+        'sections' => [
+            ['title' => 'ص١', 'rows' => $rows(10), 'total' => 'إجمالي ص١'],
+            ['title' => 'ص٢', 'rows' => $rows(3), 'total' => 'إجمالي ص٢'],
+        ],
+    ]], 6, 6);
+
+    foreach ($pages as $page) {
+        expect(count($page))->toBeLessThanOrEqual(6);
+    }
+
+    $all = array_merge(...$pages);
+    $continued = array_values(array_filter($all, fn ($l) => $l['type'] === 'sub' && $l['continued']));
+
+    expect($continued)->not->toBeEmpty()
+        ->and(array_column(array_filter($all, fn ($l) => $l['type'] === 'pair'), 'right'))->not->toBeEmpty()
+        ->and(end($all)['type'])->toBe('total')
+        // كل الأسماء الثلاثة عشر وُزِّعت مرةً واحدة
+        ->and(collect($all)->where('type', 'pair')->sum(fn ($l) => 1 + ($l['left'] ? 1 : 0)))->toBe(13);
+});
+
+it('لا يفيض بيانٌ بأقسام الصفات إلى صفحةٍ زائدة', function () {
+    $gov = Governorate::factory()->create();
+    $office = Office::factory()->create(['governorate_id' => $gov->id]);
+    $professions = Profession::ordered()->take(3)->get();
+
+    foreach (range(1, 180) as $i) {
+        $c = Contractor::factory()->create(['name' => "عبد الرحمن محمد عبد العزيز السيد $i", 'profession_id' => $professions[$i % 3]->id]);
+        ContractorAssignment::create(['contractor_id' => $c->id, 'office_id' => $office->id, 'started_on' => '2026-09-01']);
+    }
+
+    $this->actingAs(clUser([$gov]));
+
+    $captured = [];
+    View::composer('print.contractors-list-pdf', function ($view) use (&$captured) {
+        $captured = $view->getData();
+    });
+
+    $pdf = $this->get(route('contractors.list.pdf'))->assertOk()->getContent();
+
+    expect(count($captured['pages']))->toBeGreaterThan(1)
+        ->and(preg_match_all('#/Type\s*/Page[^s]#', $pdf))->toBe(count($captured['pages']));
+});

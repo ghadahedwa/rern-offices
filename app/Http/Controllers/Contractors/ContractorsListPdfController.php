@@ -45,7 +45,7 @@ class ContractorsListPdfController extends Controller
                 'assignments.office.governorate:id,name,order',
             ])
             ->limit(self::MAX_ROWS + 1)
-            ->get(['contractors.id', 'contractors.name']);
+            ->get(['contractors.id', 'contractors.name', 'contractors.profession_id']);
 
         $truncated = $contractors->count() > self::MAX_ROWS;
         $contractors = $contractors->take(self::MAX_ROWS);
@@ -60,13 +60,37 @@ class ContractorsListPdfController extends Controller
             ->sortBy(fn ($g) => [$g['governorate'] ? 0 : 1, $g['governorate']->order ?? 0, $g['governorate']->name ?? ''])
             ->values();
 
+        // أقسام الصفات داخل كل محافظة (قرار المستخدمة: «المحافظة ثم الصفة») — إلا لصفةٍ واحدة، فاسمها في العنوان
+        $bySection = count($filters->professionIds) !== 1;
+        $professions = Profession::ordered()->get(['id', 'name']);
+        $professionOrder = $professions->pluck('id')->flip();
+
         $data = [
             'groups'         => $groups,
-            'pages'          => ColumnPages::build($groups->map(fn ($g) => [
-                'title' => $g['governorate']?->name ?? __('home.ct_list_pdf_no_assignment'),
-                'rows'  => $g['rows']->map(fn ($c) => ['name' => $c->name])->all(),
-                'total' => __('home.ct_list_pdf_gov_total', ['name' => $g['governorate']?->name ?? __('home.ct_list_pdf_no_assignment')]).': '.$g['rows']->count(),
-            ])->all(), self::FIRST_PAGE_ROWS, self::PAGE_ROWS),
+            'pages'          => ColumnPages::build($groups->map(function ($g) use ($bySection, $professions, $professionOrder) {
+                $title = $g['governorate']?->name ?? __('home.ct_list_pdf_no_assignment');
+                $group = [
+                    'title' => $title,
+                    'total' => __('home.ct_list_pdf_gov_total', ['name' => $title]).': '.$g['rows']->count(),
+                ];
+
+                if (! $bySection) {
+                    return $group + ['rows' => $g['rows']->map(fn ($c) => ['name' => $c->name])->all()];
+                }
+
+                return $group + ['sections' => $g['rows']
+                    ->groupBy('profession_id')
+                    ->sortBy(fn ($items, $id) => $professionOrder[$id] ?? PHP_INT_MAX)
+                    ->map(function ($items, $id) use ($professions) {
+                        $name = $professions->firstWhere('id', $id)?->name ?? '—';
+
+                        return [
+                            'title' => $name,
+                            'rows'  => $items->map(fn ($c) => ['name' => $c->name])->values()->all(),
+                            'total' => __('home.ct_list_pdf_gov_total', ['name' => $name]).': '.$items->count(),
+                        ];
+                    })->values()->all()];
+            })->all(), self::FIRST_PAGE_ROWS, self::PAGE_ROWS),
             'total'          => $contractors->count(),
             'truncated'      => $truncated,
             'maxRows'        => self::MAX_ROWS,

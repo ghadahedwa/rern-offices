@@ -16,6 +16,10 @@
         .cp td.nm { border: 1px solid #ddd; text-align: right; }
         .cp td.h { background-color: #c9a847; color: #fff; font-weight: bold; border: 1px solid #b8962e; text-align: right; }
         .cp td.h .cont { font-weight: normal; }
+        /* قسم الصفة داخل المحافظة — أخفّ من عنوانها */
+        .cp td.s { background-color: #f3ead0; color: #8a6d1d; font-weight: bold; border: 1px solid #ede3c2; text-align: right; padding-right: 10px; }
+        .cp td.s .cont { font-weight: normal; }
+        .cp td.st { color: #8a6d1d; border: 1px solid #ede3c2; text-align: center; }
         .cp td.t { background-color: #faf6ea; font-weight: bold; color: #8a6d1d; border: 1px solid #ede3c2; text-align: center; }
         .grand { margin-top: 10px; font-size: 11pt; font-weight: bold; color: #b8962e; text-align: center; border: 1px solid #c9a847; padding: 6px; }
     </style>
@@ -82,6 +86,12 @@
                 @switch($line['type'])
                     @case('head')
                         <td class="h" colspan="{{ $full }}">{{ $line['title'] }}@if($line['continued']) <span class="cont">({{ __('home.ct_list_pdf_continued') }})</span>@endif</td>
+                        @break
+                    @case('sub')
+                        <td class="s" colspan="{{ $full }}">{{ $line['title'] }}@if($line['continued']) <span class="cont">({{ __('home.ct_list_pdf_continued') }})</span>@endif</td>
+                        @break
+                    @case('subtotal')
+                        <td class="st" colspan="{{ $full }}">{{ $line['text'] }}</td>
                         @break
                     @case('total')
                         <td class="t" colspan="{{ $full }}">{{ $line['text'] }}</td>
