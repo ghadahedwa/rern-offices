@@ -74,6 +74,7 @@
             'pickText'    => __('home.ct_profession_all'),
             'pickedKey'   => 'home.ct_profession_picked',
             'searchText'  => __('home.ct_profession_search'),
+            'selectAll'   => true,
         ])
 
         <x-filter-select :label="__('home.ct_worker_office_type')" wire:model.live="officeType">

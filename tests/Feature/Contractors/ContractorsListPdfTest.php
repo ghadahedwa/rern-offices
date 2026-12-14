@@ -249,6 +249,37 @@ it('يقبل أكثر من صفة في الشاشة والبيان معاً', fu
         ->and($data['title'])->toContain($dataEntry->name)->toContain($second->name);
 });
 
+it('يعرض «تحديد الكل» في منسدلة الصفة بكل الصفات الظاهرة', function () {
+    $gov = Governorate::factory()->create();
+    $this->actingAs(clUser([$gov]));
+
+    $all = Profession::ordered()->pluck('id')->map(fn ($id) => (string) $id)->all();
+
+    Livewire::test(Index::class)
+        ->assertSee(__('home.ct_rep_select_all'))
+        ->assertSeeHtml("\$set('profession', ".\Illuminate\Support\Js::from($all).')');
+});
+
+it('يجد بالبحث اسماً منسوخاً من البيان بأشكال حروف العرض', function () {
+    $gov = Governorate::factory()->create();
+    clWorker($gov, 'روان بدر عبد السيد مصطفى');
+    clWorker($gov, 'عامل آخر');
+    $this->actingAs(clUser([$gov]));
+
+    // كما يخرج من نسخ نصّ الـPDF: «ﺭﻭﺍﻥ» (U+FExx) لا «روان»
+    Livewire::test(Index::class)
+        ->set('search', 'ﺭﻭﺍﻥ ﺑﺪﺭ ﻋﺒﺪ ﺍﻟﺴﻴﺪ ﻣﺼﻄﻔﻰ')
+        ->assertSee('روان بدر عبد السيد مصطفى')
+        ->assertDontSee('عامل آخر');
+});
+
+it('يحوّل كل أشكال العرض العربية إلى حروفها كما يفعل NFKC', function () {
+    foreach (\App\Support\ArabicText::presentationMap() as $form => $letter) {
+        expect(\Normalizer::normalize($form, \Normalizer::FORM_KC))->toBe($letter);
+    }
+    expect(\App\Support\ArabicText::presentationMap())->toHaveCount(0xFEFC - 0xFE80 + 1);
+})->skip(! class_exists(\Normalizer::class), 'intl غير متاح');
+
 it('يفتح الرابط القديم بصفةٍ واحدة نصاً ويُهمل التالف', function () {
     $gov = Governorate::factory()->create();
     $driver = Profession::where('is_system', false)->first();
