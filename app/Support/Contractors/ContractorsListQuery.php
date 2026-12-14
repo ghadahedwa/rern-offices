@@ -1,0 +1,91 @@
+<?php
+
+namespace App\Support\Contractors;
+
+use App\Models\Contractor;
+use App\Support\ArabicText;
+use App\Support\ContractorScope;
+use Illuminate\Database\Eloquent\Builder;
+
+/**
+ * فلاتر شاشة العاملين بالتعاقد — المصدر الواحد للشاشة (`Contractors\Index`)
+ * وبيانها المطبوع (`ContractorsListPdfController`).
+ *
+ * ⚠️ الملف يخرج من الاستعلام نفسه: بيانٌ بأرقامٍ تخالف الشاشة أسوأ من غيابه.
+ *    والقيم تصل من الرابط فتُفحص هنا (`ctype_digit` · قائمة بيضاء للحالة).
+ */
+class ContractorsListQuery
+{
+    public const STATUSES = ['in_service', 'ended', 'all'];
+
+    public function __construct(
+        public string $search = '',
+        public ?int $governorateId = null,
+        public ?int $officeId = null,
+        public ?int $typeId = null,
+        public ?int $professionId = null,
+        public string $status = 'in_service',
+    ) {
+        if (! in_array($this->status, self::STATUSES, true)) {
+            $this->status = 'in_service';
+        }
+    }
+
+    /** من قيم الرابط/الخصائص كما هي (نصوص) — التالف يُهمَل. */
+    public static function fromInput(array $input): self
+    {
+        $id = fn ($v) => is_string($v) && ctype_digit($v) ? (int) $v : null;
+        $str = fn ($v) => is_string($v) ? trim($v) : '';
+
+        return new self(
+            search: $str($input['q'] ?? ''),
+            governorateId: $id($input['gov'] ?? null),
+            officeId: $id($input['office'] ?? null),
+            typeId: $id($input['type'] ?? null),
+            professionId: $id($input['prof'] ?? null),
+            status: $str($input['status'] ?? '') ?: 'in_service',
+        );
+    }
+
+    /** معاملات الرابط (للزرّ) — الافتراضي يُحذف. */
+    public function toQueryString(): array
+    {
+        return array_filter([
+            'q'      => $this->search,
+            'gov'    => $this->governorateId,
+            'office' => $this->officeId,
+            'type'   => $this->typeId,
+            'prof'   => $this->professionId,
+            'status' => $this->status === 'in_service' ? null : $this->status,
+        ], fn ($v) => $v !== null && $v !== '');
+    }
+
+    public function query(): Builder
+    {
+        $officeId = $this->officeId;
+        $governorateId = $this->governorateId;
+        $typeId = $this->typeId;
+
+        return ContractorScope::applyToContractors(Contractor::query())
+            ->when($this->search !== '', fn ($q) => $q->where(function ($inner) {
+                $inner->whereRaw(
+                    ArabicText::sqlNormalize('name').' LIKE ?',
+                    ['%'.ArabicText::normalize($this->search).'%']
+                )->orWhere('phone', 'like', '%'.$this->search.'%');
+            }))
+            // الفلترة بالمقر/المحافظة على **التسكين الحالي** — سؤال المستخدم «مَن عندي الآن؟»
+            ->when($officeId, fn ($q) => $q->whereHas('currentAssignment', fn ($a) => $a->where('office_id', $officeId)))
+            ->when(
+                $governorateId && ! $officeId,
+                fn ($q) => $q->whereHas('currentAssignment.office', fn ($o) => $o->where('governorate_id', $governorateId))
+            )
+            // النوع كالمحافظة: المقر أخصّ منهما، فإن اختير أغنى عنهما
+            ->when(
+                $typeId && ! $officeId,
+                fn ($q) => $q->whereHas('currentAssignment.office', fn ($o) => $o->where('type_id', $typeId))
+            )
+            ->when($this->professionId, fn ($q) => $q->where('profession_id', $this->professionId))
+            ->when($this->status === 'in_service', fn ($q) => $q->inService())
+            ->when($this->status === 'ended', fn ($q) => $q->whereDoesntHave('assignments', fn ($a) => $a->whereNull('ended_on')));
+    }
+}

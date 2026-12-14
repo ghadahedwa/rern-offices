@@ -11,8 +11,8 @@ use App\Models\ContractorAssignment;
 use App\Models\Contractor;
 use App\Models\OfficeType;
 use App\Models\Profession;
-use App\Support\ArabicText;
 use App\Support\ContractorScope;
+use App\Support\Contractors\ContractorsListQuery;
 use App\Support\WorkingDays;
 use Flux\Flux;
 use Illuminate\Database\Eloquent\Builder;
@@ -457,12 +457,19 @@ class Index extends Component
         return ContractorScope::assignableOffices((int) $governorate, withinScope: false);
     }
 
+    /** فلاتر الشاشة — يقرؤها الجدول وزرّ البيان المطبوع معاً. */
+    public function listQuery(): ContractorsListQuery
+    {
+        return ContractorsListQuery::fromInput([
+            'q' => $this->search, 'gov' => $this->governorate, 'office' => $this->office,
+            'type' => $this->officeType, 'prof' => $this->profession, 'status' => $this->status,
+        ]);
+    }
+
     public function render()
     {
         $governorateId = ctype_digit($this->governorate) ? (int) $this->governorate : null;
-        $officeId      = ctype_digit($this->office) ? (int) $this->office : null;
         $typeId        = ctype_digit($this->officeType) ? (int) $this->officeType : null;
-        $professionId  = ctype_digit($this->profession) ? (int) $this->profession : null;
 
         // تاريخ بدء التسكين المفتوح كعمود محسوب — ليُرتَّب به بلا تحميل العلاقات كلها
         $currentStart = ContractorAssignment::query()
@@ -484,31 +491,11 @@ class Index extends Component
             ->orderByDesc('contractor_assignments.started_on')
             ->limit(1);
 
-        $contractors = ContractorScope::applyToContractors(Contractor::query())
+        $contractors = $this->listQuery()->query()
             ->select('contractors.*')
             ->selectSub($currentStart, 'current_started_on')
             ->selectSub($currentGovernorate, 'current_governorate')
-            ->with(['profession', 'currentAssignment.office.governorate'])
-            ->when($this->search, fn ($q) => $q->where(function ($inner) {
-                $inner->whereRaw(
-                    ArabicText::sqlNormalize('name').' LIKE ?',
-                    ['%'.ArabicText::normalize($this->search).'%']
-                )->orWhere('phone', 'like', '%'.$this->search.'%');
-            }))
-            // الفلترة بالمقر/المحافظة على **التسكين الحالي** — سؤال المستخدم «مَن عندي الآن؟»
-            ->when($officeId, fn ($q) => $q->whereHas('currentAssignment', fn ($a) => $a->where('office_id', $officeId)))
-            ->when(
-                $governorateId && ! $officeId,
-                fn ($q) => $q->whereHas('currentAssignment.office', fn ($o) => $o->where('governorate_id', $governorateId))
-            )
-            // النوع كالمحافظة: المقر أخصّ منهما، فإن اختير أغنى عنهما
-            ->when(
-                $typeId && ! $officeId,
-                fn ($q) => $q->whereHas('currentAssignment.office', fn ($o) => $o->where('type_id', $typeId))
-            )
-            ->when($professionId, fn ($q) => $q->where('profession_id', $professionId))
-            ->when($this->status === 'in_service', fn ($q) => $q->inService())
-            ->when($this->status === 'ended', fn ($q) => $q->whereDoesntHave('assignments', fn ($a) => $a->whereNull('ended_on')));
+            ->with(['profession', 'currentAssignment.office.governorate']);
 
         // ⚠️ مُرجِّح ثابت: بلا ترتيبٍ حاسم يتبدّل موضع الصفوف المتساوية بين الصفحتين
         $contractors = $this->applySorting($contractors, 'contractors.id')
