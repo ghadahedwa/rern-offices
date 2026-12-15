@@ -88,7 +88,9 @@ class ContractorsListQuery
                 $inner->whereRaw(
                     ArabicText::sqlNormalize('name').' LIKE ?',
                     ['%'.ArabicText::normalize($this->search).'%']
-                )->orWhere('phone', 'like', '%'.$this->search.'%');
+                )->orWhere('phone', 'like', '%'.$this->search.'%')
+                    // الرقم القومي بأرقامٍ لاتينية — المكتوب بالعربية يُوحَّد
+                    ->orWhere('national_id', 'like', '%'.\App\Support\ArabicDigits::toLatin($this->search).'%');
             }))
             // الفلترة بالمقر/المحافظة على **التسكين الحالي** — سؤال المستخدم «مَن عندي الآن؟»
             ->when($officeId, fn ($q) => $q->whereHas('currentAssignment', fn ($a) => $a->where('office_id', $officeId)))

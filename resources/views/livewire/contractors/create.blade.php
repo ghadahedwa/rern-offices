@@ -20,7 +20,7 @@
                     <h3 class="text-sm font-semibold text-zinc-600 dark:text-zinc-400 uppercase tracking-wide">{{ __('home.ct_worker_data') }}</h3>
                 </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                     <div class="flex flex-col gap-1">
                         <label class="text-sm font-medium text-zinc-700 dark:text-zinc-300">
                             {{ __('home.ct_worker_name') }} <span class="text-red-500">*</span>
@@ -49,6 +49,13 @@
                         <input type="text" wire:model="phone" inputmode="numeric" autocomplete="off"
                                class="border border-zinc-300 dark:border-zinc-600 rounded-lg px-3 py-2 text-sm w-full bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#c9a847]" />
                         @error('phone') <p class="text-red-500 text-xs">{{ $message }}</p> @enderror
+                    </div>
+
+                    <div class="flex flex-col gap-1">
+                        <label class="text-sm font-medium text-zinc-700 dark:text-zinc-300">{{ __('home.ct_worker_national_id') }}</label>
+                        <input type="text" wire:model="national_id" inputmode="numeric" maxlength="14" autocomplete="off" dir="ltr"
+                               class="border border-zinc-300 dark:border-zinc-600 rounded-lg px-3 py-2 text-sm w-full text-right bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#c9a847]" />
+                        @error('national_id') <p class="text-red-500 text-xs">{{ $message }}</p> @enderror
                     </div>
                 </div>
             </div>

@@ -4,6 +4,9 @@ namespace App\Livewire\Contractors;
 
 use App\Models\Contractor;
 use App\Models\Profession;
+use App\Rules\EgyptianNationalId;
+use App\Support\ArabicDigits;
+use Illuminate\Validation\Rule;
 use App\Support\ContractorScope;
 use App\Support\WorkingDays;
 use Flux\Flux;
@@ -29,6 +32,7 @@ class Create extends Component
     public string $name = '';
     public string $profession = '';
     public string $phone = '';
+    public string $national_id = '';
     public string $notes = '';
 
     // التسكين الأول — عند الإضافة وحدها
@@ -46,6 +50,7 @@ class Create extends Component
             $this->name       = $contractor->name;
             $this->profession = (string) $contractor->profession_id;
             $this->phone    = (string) $contractor->phone;
+            $this->national_id = (string) $contractor->national_id;
             $this->notes    = (string) $contractor->notes;
 
             return;
@@ -69,7 +74,12 @@ class Create extends Component
 
         abort_unless(Auth::user()?->can($isEditing ? 'contractors.edit' : 'contractors.create'), 403);
 
+        // الأرقام العربية والمسافات تُوحَّد قبل الفحص (كالملف)
+        $this->national_id = preg_replace('/\D+/', '', ArabicDigits::toLatin($this->national_id)) ?? '';
+
         $rules = [
+            // اختياري كما في ملف «تحديث بيانات العاملين»، وفريدٌ بين العاملين
+            'national_id' => ['nullable', new EgyptianNationalId(), Rule::unique('contractors', 'national_id')->ignore($this->contractor?->id)],
             'name'  => ['required', 'string', 'max:255'],
             // ⚠️ الصفة تصل من العميل فتُفحص على الجدول لا على وجود قيمة فقط
             'profession' => ['required', 'integer', 'exists:professions,id'],
@@ -88,6 +98,8 @@ class Create extends Component
             'name'          => $this->name,
             'profession_id' => (int) $this->profession,
             'phone'         => $this->phone ?: null,
+            // ⚠️ الفارغ NULL لا '' — القيد الفريد
+            'national_id'   => $this->national_id !== '' ? $this->national_id : null,
             'notes' => $this->notes ?: null,
         ];
 

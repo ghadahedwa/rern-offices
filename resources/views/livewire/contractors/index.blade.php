@@ -128,6 +128,10 @@
                             {{-- الهاتف والصفة سطرٌ ثانٍ تحت الاسم: بيانا تعريفٍ لشخصٍ واحد، وعمودان مستقلان كانا يضيّقان ما بعدهما --}}
                             <div class="text-xs text-zinc-500 dark:text-zinc-400 truncate">
                                 {{ $contractor->phone ?: '—' }}
+                                @if($contractor->national_id)
+                                    <span class="text-zinc-300 dark:text-zinc-600">·</span>
+                                    <span title="{{ __('home.ct_worker_national_id') }}">{{ $contractor->national_id }}</span>
+                                @endif
                                 @if($contractor->profession)
                                     <span class="text-zinc-300 dark:text-zinc-600">·</span>
                                     <span class="text-[#b8962e] dark:text-[#d4b65e]">{{ $contractor->profession->name }}</span>
