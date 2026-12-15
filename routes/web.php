@@ -309,6 +309,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     //    ولا تفتحان الفرع وحدهما فيبقى دخوله من contractors.index.
     Route::livewire('contractors/create', \App\Livewire\Contractors\Create::class)->name('contractors.create');
     Route::livewire('contractors/import', \App\Livewire\Contractors\Import::class)->name('contractors.import');
+    // تحديث بيانات العاملين — ملف المحافظة يحلّ محلّ عامليها (create + delete في المكوّن)
+    Route::livewire('contractors/roster', \App\Livewire\Contractors\Roster::class)->name('contractors.roster');
     // بيان العاملين المطبوع بفلاتر الشاشة — الحارس (`contractors.export`) داخل الكنترولر
     Route::get('contractors/list/pdf', \App\Http\Controllers\Contractors\ContractorsListPdfController::class)->name('contractors.list.pdf');
     Route::livewire('contractors/{contractor}/edit', \App\Livewire\Contractors\Create::class)->name('contractors.edit');

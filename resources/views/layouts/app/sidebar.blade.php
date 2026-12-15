@@ -310,53 +310,65 @@
 
                     @if($currentBranch === 'contractors')
                     {{-- كل بند بصلاحيته: مَن له التسجيل وحده لا يرى القائمة والتقارير،
-                         ومَن له العرض وحده لا يرى شاشة التسجيل — رابطٌ يؤدي إلى ٤٠٣ أسوأ من غيابه --}}
-                    @can('contractors.index')
-                    {{-- ⚠️ حارس Route::has: route() في الـlayout مع cache راوتات قديم يُسقط كل الصفحات بـ500 --}}
-                    @if(Route::has('contractors.dashboard'))
+                         ومَن له العرض وحده لا يرى شاشة التسجيل — رابطٌ يؤدي إلى ٤٠٣ أسوأ من غيابه.
+                         والمجموعة بلا بندٍ ظاهر لا تُرسم (طلب المستخدمة 2026-12-15: «تقارير الحضور» مجموعةٌ
+                         مستقلة، فنوع تقارير آخر يأخذ مجموعةً باسمه بجوارها).
+                         ⚠️ حارس Route::has على كل بند: route() في الـlayout مع cache راوتات قديم يُسقط كل الصفحات بـ500 --}}
+                    @php
+                        $ctUser     = auth()->user();
+                        $ctIndex    = (bool) $ctUser?->can('contractors.index');
+                        $ctRoster   = Route::has('contractors.roster') && $ctUser?->can('contractors.create') && $ctUser?->can('contractors.delete');
+                        $ctAttend   = (bool) $ctUser?->can('contractors.attendance');
+                        $ctReports  = $ctIndex ? array_filter([
+                            'contractors.reports.governorates' => ['chart-bar', 'ct_rep_governorates_title'],
+                            'contractors.reports.office'       => ['building-office', 'ct_rep_offices_title'],
+                            'contractors.reports.contractor'   => ['user', 'ct_rep_contractor_title'],
+                        ], fn ($item, $route) => Route::has($route), ARRAY_FILTER_USE_BOTH) : [];
+                    @endphp
+
+                    @if($ctIndex && Route::has('contractors.dashboard'))
                     <flux:sidebar.item icon="squares-2x2" :href="route('contractors.dashboard')" :current="request()->routeIs('contractors.dashboard')" wire:navigate>
                         {{ __('home.ct_dash_title') }}
                     </flux:sidebar.item>
                     @endif
 
-                    <flux:sidebar.item icon="user-group" :href="route('contractors.index')" :current="request()->routeIs('contractors.index')" wire:navigate>
-                        {{ __('home.ct_workers') }}
-                    </flux:sidebar.item>
-                    @endcan
-
-                    @can('contractors.attendance')
-                    <flux:sidebar.item icon="calendar-days" :href="route('contractors.attendance')" :current="request()->routeIs('contractors.attendance')" wire:navigate>
-                        {{ __('home.ct_attendance') }}
-                    </flux:sidebar.item>
-                    {{-- ⚠️ حارس Route::has: route() في الـlayout مع cache راوتات قديم يُسقط كل الصفحات بـ500 --}}
-                    @if(Route::has('contractors.attendance-file'))
-                    <flux:sidebar.item icon="table-cells" :href="route('contractors.attendance-file')" :current="request()->routeIs('contractors.attendance-file')" wire:navigate>
-                        {{ __('home.ct_att_file_title') }}
-                    </flux:sidebar.item>
-                    @endif
-                    @endcan
-
-                    @can('contractors.index')
-                    {{-- ⚠️ حارس Route::has على كل تقرير: route() في الـlayout مع cache راوتات قديم
-                         يُسقط كل الصفحات بـ500 — وهي ثلاثة راوتات جديدة في هذه الدفعة --}}
-                    @if(Route::has('contractors.reports.governorates'))
-                    <flux:sidebar.item icon="chart-bar" :href="route('contractors.reports.governorates')" :current="request()->routeIs('contractors.reports.governorates')" wire:navigate>
-                        {{ __('home.ct_rep_governorates_title') }}
-                    </flux:sidebar.item>
+                    @if($ctIndex || $ctRoster)
+                    <x-sidebar-group :open="true" :label="__('home.ct_grp_workers')" icon="user-group">
+                        @if($ctIndex)
+                        <flux:sidebar.item icon="user-group" :href="route('contractors.index')" :current="request()->routeIs('contractors.index')" wire:navigate>
+                            {{ __('home.ct_workers') }}
+                        </flux:sidebar.item>
+                        @endif
+                        @if($ctRoster)
+                        <flux:sidebar.item icon="arrow-path" :href="route('contractors.roster')" :current="request()->routeIs('contractors.roster')" wire:navigate>
+                            {{ __('home.ct_roster_title') }}
+                        </flux:sidebar.item>
+                        @endif
+                    </x-sidebar-group>
                     @endif
 
-                    @if(Route::has('contractors.reports.office'))
-                    <flux:sidebar.item icon="building-office" :href="route('contractors.reports.office')" :current="request()->routeIs('contractors.reports.office')" wire:navigate>
-                        {{ __('home.ct_rep_offices_title') }}
-                    </flux:sidebar.item>
+                    @if($ctAttend)
+                    <x-sidebar-group :open="true" :label="__('home.ct_grp_attendance')" icon="calendar-days">
+                        <flux:sidebar.item icon="calendar-days" :href="route('contractors.attendance')" :current="request()->routeIs('contractors.attendance')" wire:navigate>
+                            {{ __('home.ct_attendance') }}
+                        </flux:sidebar.item>
+                        @if(Route::has('contractors.attendance-file'))
+                        <flux:sidebar.item icon="table-cells" :href="route('contractors.attendance-file')" :current="request()->routeIs('contractors.attendance-file')" wire:navigate>
+                            {{ __('home.ct_att_file_title') }}
+                        </flux:sidebar.item>
+                        @endif
+                    </x-sidebar-group>
                     @endif
 
-                    @if(Route::has('contractors.reports.contractor'))
-                    <flux:sidebar.item icon="user" :href="route('contractors.reports.contractor')" :current="request()->routeIs('contractors.reports.contractor')" wire:navigate>
-                        {{ __('home.ct_rep_contractor_title') }}
-                    </flux:sidebar.item>
+                    @if($ctReports)
+                    <x-sidebar-group :open="true" :label="__('home.ct_grp_attendance_reports')" icon="chart-bar">
+                        @foreach($ctReports as $route => [$icon, $label])
+                        <flux:sidebar.item :icon="$icon" :href="route($route)" :current="request()->routeIs($route)" wire:navigate>
+                            {{ __('home.'.$label) }}
+                        </flux:sidebar.item>
+                        @endforeach
+                    </x-sidebar-group>
                     @endif
-                    @endcan
                     @endif {{-- /branch: contractors --}}
 
                     @if($currentBranch === 'finance')

@@ -24,7 +24,7 @@ class Contractor extends Model
 
     protected $table = 'contractors';
 
-    protected $fillable = ['name', 'profession_id', 'phone', 'notes'];
+    protected $fillable = ['name', 'national_id', 'profession_id', 'phone', 'notes'];
 
     /** صفته: مدخل بيانات · مترجم · عامل · سائق · مساحي. */
     public function profession(): BelongsTo
