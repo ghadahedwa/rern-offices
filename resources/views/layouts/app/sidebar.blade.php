@@ -78,19 +78,30 @@
                     <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>
                         {{ __('home.dashboard') }}
                     </flux:sidebar.item>
+                    @php
+                        $ofU = auth()->user();
+                        $ofSuper = $ofU?->hasRole('super-admin');
+                        $ofGroupOffices = $ofSuper || $ofU?->can('governorates.index') || $ofU?->can('offices.index') || $ofU?->can('offices.phone-directory');
+                        $ofGroupVisits = (Route::has('offices.visit-reports') && count(\App\Support\OfficeVisitReports::viewable(auth()->user())) > 0)
+                            || (Route::has('offices.field-visits') && \App\Models\FieldVisit::canView($ofU))
+                            || (Route::has('offices.needs') && \App\Models\OfficeNeed::canView($ofU));
+                    @endphp
+
+                    @if($ofGroupOffices)
+                    <x-sidebar-group :open="true" :label="__('home.offices_grp_offices')" icon="building-office-2">
+                    @if(auth()->user()?->hasRole('super-admin') || auth()->user()?->can('offices.index'))
+                    <flux:sidebar.item icon="building-office-2" :href="route('offices.index')" :current="request()->routeIs('offices.index') || request()->routeIs('offices.create') || request()->routeIs('offices.show') || request()->routeIs('offices.edit') || request()->routeIs('offices.statistics')" wire:navigate>
+                        {{ __('home.offices') }}
+                    </flux:sidebar.item>
+                    @endif
                     @if(auth()->user()?->hasRole('super-admin') || auth()->user()?->can('governorates.index'))
                     <flux:sidebar.item icon="map-pin" :href="route('governorates.index')" :current="request()->routeIs('governorates.*')" wire:navigate>
                         {{ __('home.governorates') }}
                     </flux:sidebar.item>
                     @endif
-                    @if(auth()->user()?->hasRole('super-admin') || auth()->user()?->can('claims.index'))
-                    <flux:sidebar.item icon="banknotes" :href="route('claims.index')" :current="request()->routeIs('claims.*')" wire:navigate>
-                        {{ __('home.claims_title') }}
-                    </flux:sidebar.item>
-                    @endif
-                    @if(auth()->user()?->hasRole('super-admin') || auth()->user()?->can('offices.index'))
-                    <flux:sidebar.item icon="building-office-2" :href="route('offices.index')" :current="request()->routeIs('offices.index') || request()->routeIs('offices.create') || request()->routeIs('offices.show') || request()->routeIs('offices.edit') || request()->routeIs('offices.statistics')" wire:navigate>
-                        {{ __('home.offices') }}
+                    @if(auth()->user()?->hasRole('super-admin') || auth()->user()?->can('offices.phone-directory'))
+                    <flux:sidebar.item icon="phone" :href="route('offices.phone-directory')" :current="request()->routeIs('offices.phone-directory')" wire:navigate>
+                        {{ __('home.phone_directory_title') }}
                     </flux:sidebar.item>
                     @endif
                     {{-- المقرات المحذوفة — للسوبر أدمن وحده؛ الحارس Route::has لأن الشريط يُرسم في كل صفحة --}}
@@ -99,6 +110,11 @@
                         {{ __('home.office_trash_title') }}
                     </flux:sidebar.item>
                     @endif
+                    </x-sidebar-group>
+                    @endif
+
+                    @if($ofGroupVisits)
+                    <x-sidebar-group :open="true" :label="__('home.offices_grp_visits')" icon="clipboard-document-check">
                     {{-- تقريرا الزيارة — بابهما هنا لا من قائمة المقرات: صلاحيتهما مستقلة عنها --}}
                     @if(Route::has('offices.visit-reports'))
                     @foreach(\App\Support\OfficeVisitReports::viewable(auth()->user()) as $vrType)
@@ -118,14 +134,17 @@
                         {{ __('home.nd_title') }}
                     </flux:sidebar.item>
                     @endif
+                    </x-sidebar-group>
+                    @endif
+
                     @if(auth()->user()?->hasRole('super-admin') || auth()->user()?->can('vehicles.index'))
                     <flux:sidebar.item icon="truck" :href="route('vehicles.index')" :current="request()->routeIs('vehicles.*')" wire:navigate>
                         {{ __('home.vehicles_title') }}
                     </flux:sidebar.item>
                     @endif
-                    @if(auth()->user()?->hasRole('super-admin') || auth()->user()?->can('offices.phone-directory'))
-                    <flux:sidebar.item icon="phone" :href="route('offices.phone-directory')" :current="request()->routeIs('offices.phone-directory')" wire:navigate>
-                        {{ __('home.phone_directory_title') }}
+                    @if(auth()->user()?->hasRole('super-admin') || auth()->user()?->can('claims.index'))
+                    <flux:sidebar.item icon="banknotes" :href="route('claims.index')" :current="request()->routeIs('claims.*')" wire:navigate>
+                        {{ __('home.claims_title') }}
                     </flux:sidebar.item>
                     @endif
                     @php

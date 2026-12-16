@@ -282,6 +282,8 @@ return [
     'program_settings' => 'إعدادات المقرات',
     'vehicle_settings' => 'إعدادات السيارات',
     'citizen_settings' => 'إعدادات رأي المواطن',
+    'offices_grp_offices' => 'المقرات',
+    'offices_grp_visits' => 'الزيارات',
     'system_group_settings' => 'إعدادات النظام',
     'offices_type'        => 'أنواع المقرات',
     'add_office_type'     => 'إضافة نوع مقر',
