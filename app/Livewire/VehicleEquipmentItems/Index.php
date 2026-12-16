@@ -160,6 +160,21 @@ class Index extends Component
 
         $item = VehicleEquipmentItem::findOrFail($id);
 
+        // بطاقةٌ مفتوحة: خياراتها وتسميتها في المسوّدة لا في الجدول — تُحفظ أولاً (كزرّ «تم») ثم يُفحص التفعيل
+        // ⚠️ بدونه قرأ الفحص خيارات الجدول الفارغة فرفض قائمةً كُتبت لها ثلاثة خيارات
+        if (! $item->is_active && $this->editing === $item->id) {
+            $this->doneEditing();
+
+            if ($this->editing !== null) {
+                return; // رفضها التحقق (اسمٌ ناقص أو خيارٌ مكرَّر) والكارت يبقى مفتوحاً بأخطائه
+            }
+
+            $item = VehicleEquipmentItem::findOrFail($id);
+            if ($item->is_active) {
+                return; // عنصرٌ جديد يُفعَّل بحفظه
+            }
+        }
+
         // ⚠️ قائمةٌ بلا خيارين على الأقل لا تُفعَّل — يظهر عنصرٌ لا يُختار منه شيء في فورم كل سيارة
         if (! $item->is_active && $item->kind === VehicleEquipmentItem::KIND_LIST && count($item->optionList()) < 2) {
             Flux::toast(variant: 'danger', text: __('home.ve_options_min'));

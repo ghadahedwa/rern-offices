@@ -195,3 +195,31 @@ it('زرّ المعاينة يرسم عناصر التاب المفعَّلة ق
     $c->call('closePreview');
     $c->assertDontSee(__('home.ve_preview_title'));
 });
+
+it('التفعيل على بطاقةٍ مفتوحة يحفظ مسوّدتها أولاً — ثلاثة خيارات في المسوّدة لا تُرفض بخيارات الجدول الفارغة', function () {
+    $this->actingAs(listAdmin());
+
+    $c = Livewire::test(\App\Livewire\VehicleEquipmentItems\Index::class)->call('addItem', 'list');
+    $id = $c->get('editing');
+
+    // بلا اسم: يُرفض بخطأ الاسم والبطاقة مفتوحة والعنصر غير مفعَّل
+    $c->set('draftOptions.0.label', 'أ')->set('draftOptions.1.label', 'ب')->call('addOption')->set('draftOptions.2.label', 'ج')
+        ->set('draftName', '')->call('toggleActive', $id)
+        ->assertHasErrors(['draftName'])->assertSet('editing', $id);
+    expect(\App\Models\VehicleEquipmentItem::find($id)->is_active)->toBeFalse();
+
+    // بالاسم: تُحفظ المسوّدة والعنصر مفعَّل بخياراته الثلاثة
+    $c->set('draftName', 'نوع الشبكة')->call('toggleActive', $id)->assertHasNoErrors()->assertSet('editing', null);
+    $item = \App\Models\VehicleEquipmentItem::find($id);
+    expect($item->is_active)->toBeTrue()->and($item->name)->toBe('نوع الشبكة')->and($item->optionList())->toHaveCount(3);
+});
+
+it('خيارٌ واحد في مسوّدة بطاقةٍ مفتوحة لا يُفعَّل ولا يُحفظ', function () {
+    $this->actingAs(listAdmin());
+
+    $c = Livewire::test(\App\Livewire\VehicleEquipmentItems\Index::class)->call('addItem', 'list');
+    $id = $c->get('editing');
+    $c->set('draftName', 'قصير')->set('draftOptions.0.label', 'أ')->call('toggleActive', $id)->assertSet('editing', $id);
+
+    expect(\App\Models\VehicleEquipmentItem::find($id)->is_active)->toBeFalse();
+});
