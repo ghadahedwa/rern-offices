@@ -230,6 +230,7 @@ return [
             'working-hours.*',
             'connection-types.*',
             'device-types.*',
+            'office-equipment-items.*',
             'contractual-statuses.*',
             'structural-conditions.*',
             'disabilities-access.*',

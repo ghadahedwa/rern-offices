@@ -32,10 +32,11 @@ beforeEach(function () {
     $this->karima = LocationDescription::create(['name' => 'حياة كريمة']);
     $this->normal = LocationDescription::create(['name' => 'مبنى حكومي']);
 
-    $make = fn ($type, $desc, $name, $computers) => Office::factory()->create([
+    $this->computersItem = \App\Models\OfficeEquipmentItem::where('legacy_column', 'computers_count')->value('id');
+    $make = fn ($type, $desc, $name, $computers) => tap(Office::factory()->create([
         'governorate_id' => $this->gov->id, 'type_id' => $type->id, 'location_description_id' => $desc->id,
-        'name' => $name, 'computers_count' => $computers, 'head_name' => 'رئيس '.$name,
-    ]);
+        'name' => $name, 'head_name' => 'رئيس '.$name,
+    ]), fn ($o) => \App\Models\OfficeEquipmentValue::create(['office_id' => $o->id, 'office_equipment_item_id' => $this->computersItem, 'count' => $computers]));
     $this->karimaA = $make($this->typeA, $this->karima, 'مقر كريمة توثيق', 3);
     $this->karimaB = $make($this->typeB, $this->karima, 'مقر كريمة شهر', 4);
     $this->normalA = $make($this->typeA, $this->normal, 'مقر عادي', 100);
@@ -102,14 +103,14 @@ it('sums only allowed offices in the device count, screen and PDF', function () 
 
     Livewire::actingAs($this->user)->test(DeviceCount::class)
         ->call('search')
-        ->assertViewHas('matrix', fn ($m) => $m['sums'][$this->gov->id]['computers_count'] === 7
+        ->assertViewHas('matrix', fn ($m) => $m['sums'][$this->gov->id][$this->computersItem] === 7
             && $m['brokenSums'][$this->gov->id][$type->id] === 2);
 
     $sums = rosrCapture('print.device-count-pdf', 'sums');
     $this->actingAs($this->user)->withSession(['device_count_filters' => []])
         ->get(route('reports.device-count.pdf'))->assertOk();
 
-    expect($sums()[$this->gov->id]['computers_count'])->toBe(7);
+    expect($sums()[$this->gov->id][$this->computersItem])->toBe(7);
 });
 
 it('sums only allowed offices in the statistics comparison', function () {

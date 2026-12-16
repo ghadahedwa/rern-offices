@@ -487,6 +487,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::livewire('device-types/create', \App\Livewire\DeviceTypes\Create::class)->name('device-types.create');
         Route::livewire('device-types/{deviceType}/edit', \App\Livewire\DeviceTypes\Create::class)->name('device-types.edit');
 
+        Route::livewire('office-equipment-items', \App\Livewire\OfficeEquipmentItems\Index::class)->name('office-equipment-items.index');
+
         Route::livewire('contractual-statuses', \App\Livewire\ContractualStatuses\Index::class)->name('contractual-statuses.index');
         Route::livewire('contractual-statuses/create', \App\Livewire\ContractualStatuses\Create::class)->name('contractual-statuses.create');
         Route::livewire('contractual-statuses/{contractualStatus}/edit', \App\Livewire\ContractualStatuses\Create::class)->name('contractual-statuses.edit');

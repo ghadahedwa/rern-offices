@@ -22,11 +22,6 @@ class OfficeColumns
         'full_week' => 'أسبوع كامل', 'one_day' => 'يوم واحد', 'two_days' => 'يومان',
         'three_days' => 'ثلاثة أيام', 'four_days' => 'أربعة أيام', 'five_days' => 'خمسة أيام',
     ];
-    private const BRAILLE    = ['available' => 'متوفر', 'not_available' => 'غير متوفر'];
-    private const QUEUE      = ['working' => 'يعمل', 'not_working' => 'لا يعمل', 'not_available' => 'غير متوفر'];
-    private const CAMERA     = ['available' => 'تعمل', 'not_available' => 'غير متوفرة', 'broken' => 'معطلة'];
-    private const METER_TYPE = ['prepaid' => 'مسبق الدفع', 'invoice' => 'فاتورة', 'entity_meter' => 'عداد خاص بالجهة التابع لها المقر'];
-    private const METER_DEBT = ['yes' => 'يوجد', 'no' => 'لا يوجد'];
 
     /**
      * تعريف كل الأعمدة بالترتيب.
@@ -163,149 +158,8 @@ class OfficeColumns
                 'value' => fn (Office $o) => $o->windows_count ?? $dash,
             ],
 
-            // ── الخدمات والتجهيزات ──
-            'microfilm' => [
-                'label' => 'الميكروفيلم', 'group' => 'الخدمات والتجهيزات',
-                'filter' => 'microfilmIds', 'fixed' => false, 'excelOnly' => false,
-                'value' => fn (Office $o) => $o->MicrofilmOption->name ?? $dash,
-            ],
-            'disabilities_access' => [
-                'label' => 'تجهيزات ذوي الهمم', 'group' => 'الخدمات والتجهيزات',
-                'filter' => 'disabilitiesAccessIds', 'fixed' => false, 'excelOnly' => false,
-                'value' => fn (Office $o) => $o->DisabilitieAccess->name ?? $dash,
-            ],
-            'fire_safety' => [
-                'label' => 'الحماية المدنية', 'group' => 'الخدمات والتجهيزات',
-                'filter' => 'fireSafetyIds', 'fixed' => false, 'excelOnly' => false,
-                'value' => fn (Office $o) => $o->FireSafety->name ?? $dash,
-            ],
-            'photocopying' => [
-                'label' => 'تصوير المستندات', 'group' => 'الخدمات والتجهيزات',
-                'filter' => 'photocopyingIds', 'fixed' => false, 'excelOnly' => false,
-                'value' => fn (Office $o) => $o->DocumentPhotocopyingService->name ?? $dash,
-            ],
-            'buffet' => [
-                'label' => 'البوفيه', 'group' => 'الخدمات والتجهيزات',
-                'filter' => 'buffetIds', 'fixed' => false, 'excelOnly' => false,
-                'value' => fn (Office $o) => $o->BuffetService->name ?? $dash,
-            ],
-            'cleanliness_contract' => [
-                'label' => 'عقد النظافة', 'group' => 'الخدمات والتجهيزات',
-                'filter' => 'cleanlinessContractIds', 'fixed' => false, 'excelOnly' => false,
-                'value' => fn (Office $o) => $o->CleanlinessContract->name ?? $dash,
-            ],
-
-            // ── الأنظمة التقنية ──
-            'braille' => [
-                'label' => 'لوحة برايل', 'group' => 'الأنظمة التقنية',
-                'filter' => 'braille', 'fixed' => false, 'excelOnly' => false,
-                'value' => fn (Office $o) => self::BRAILLE[$o->Braille_sign_device] ?? $dash,
-            ],
-            'queue_management' => [
-                'label' => 'إدارة الطوابير', 'group' => 'الأنظمة التقنية',
-                'filter' => 'queueSystem', 'fixed' => false, 'excelOnly' => false,
-                'value' => fn (Office $o) => self::QUEUE[$o->queue_management_system] ?? $dash,
-            ],
-            'cameras' => [
-                'label' => 'كاميرات المراقبة', 'group' => 'الأنظمة التقنية',
-                'filter' => 'cameras', 'fixed' => false, 'excelOnly' => false,
-                'value' => fn (Office $o) => self::CAMERA[$o->surveillance_cameras] ?? $dash,
-            ],
-
-            // ── عدد الأجهزة ──
-            'computers_count' => [
-                'label' => 'كمبيوتر', 'group' => 'عدد الأجهزة',
-                'filter' => null, 'fixed' => false, 'excelOnly' => false,
-                'value' => fn (Office $o) => $o->computers_count ?? 0,
-            ],
-            'monitors_count' => [
-                'label' => 'شاشات العرض', 'group' => 'عدد الأجهزة',
-                'filter' => null, 'fixed' => false, 'excelOnly' => false,
-                'value' => fn (Office $o) => $o->monitors_count ?? 0,
-            ],
-            'printers_count' => [
-                'label' => 'طابعات', 'group' => 'عدد الأجهزة',
-                'filter' => null, 'fixed' => false, 'excelOnly' => false,
-                'value' => fn (Office $o) => $o->printers_count ?? 0,
-            ],
-            'scanners_count' => [
-                'label' => 'ماسحات', 'group' => 'عدد الأجهزة',
-                'filter' => null, 'fixed' => false, 'excelOnly' => false,
-                'value' => fn (Office $o) => $o->scanners_count ?? 0,
-            ],
-            'fingerprints_count' => [
-                'label' => 'بصمة', 'group' => 'عدد الأجهزة',
-                'filter' => null, 'fixed' => false, 'excelOnly' => false,
-                'value' => fn (Office $o) => $o->fingerprints_count ?? 0,
-            ],
-            'payment_machine_count' => [
-                'label' => 'ماكينات دفع', 'group' => 'عدد الأجهزة',
-                'filter' => null, 'fixed' => false, 'excelOnly' => false,
-                'value' => fn (Office $o) => $o->payment_machine_count ?? 0,
-            ],
-            'air_conditioners_count' => [
-                'label' => 'مكيفات', 'group' => 'عدد الأجهزة',
-                'filter' => null, 'fixed' => false, 'excelOnly' => false,
-                'value' => fn (Office $o) => $o->air_conditioners_count ?? 0,
-            ],
-            'ups_count' => [
-                'label' => 'UPS', 'group' => 'عدد الأجهزة',
-                'filter' => null, 'fixed' => false, 'excelOnly' => false,
-                'value' => fn (Office $o) => $o->ups_count ?? 0,
-            ],
-            'fire_extinguishers_count' => [
-                'label' => 'طفايات حريق', 'group' => 'عدد الأجهزة',
-                'filter' => null, 'fixed' => false, 'excelOnly' => false,
-                'value' => fn (Office $o) => $o->fire_extinguishers_count ?? 0,
-            ],
-            // عمود مجمّع للتقرير المخصّص فقط (customOnly) — كل الأجهزة الشغالة في خلية واحدة
-            'working_devices' => [
-                'label' => 'الأجهزة التي تعمل', 'group' => 'عدد الأجهزة',
-                'filter' => null, 'fixed' => false, 'excelOnly' => false, 'customOnly' => true,
-                'value' => function (Office $o) use ($dash) {
-                    $devices = [
-                        'كمبيوتر'      => $o->computers_count,
-                        'شاشات العرض'  => $o->monitors_count,
-                        'طابعات'       => $o->printers_count,
-                        'ماسحات'       => $o->scanners_count,
-                        'بصمة'         => $o->fingerprints_count,
-                        'ماكينات دفع'  => $o->payment_machine_count,
-                        'مكيفات'       => $o->air_conditioners_count,
-                        'UPS'          => $o->ups_count,
-                        'طفايات حريق'  => $o->fire_extinguishers_count,
-                    ];
-                    $parts = [];
-                    foreach ($devices as $label => $cnt) {
-                        if ((int) $cnt > 0) {
-                            $parts[] = $label . ': ' . (int) $cnt;
-                        }
-                    }
-
-                    return $parts ? implode('، ', $parts) : $dash;
-                },
-            ],
-
-            // ── العدادات ──
-            'electricity_meter_type' => [
-                'label' => 'عداد الكهرباء', 'group' => 'العدادات',
-                'filter' => 'electricityMeterType', 'fixed' => false, 'excelOnly' => false,
-                'value' => fn (Office $o) => self::METER_TYPE[$o->electricity_meter_type] ?? $dash,
-            ],
-            'electricity_meter_debt' => [
-                'label' => 'مديونية الكهرباء', 'group' => 'العدادات',
-                'filter' => 'electricityMeterDebt', 'fixed' => false, 'excelOnly' => false,
-                'value' => fn (Office $o) => self::METER_DEBT[$o->electricity_meter_debt] ?? $dash,
-            ],
-            'water_meter_type' => [
-                'label' => 'عداد المياه', 'group' => 'العدادات',
-                'filter' => 'waterMeterType', 'fixed' => false, 'excelOnly' => false,
-                'value' => fn (Office $o) => self::METER_TYPE[$o->water_meter_type] ?? $dash,
-            ],
-            'water_meter_debt' => [
-                'label' => 'مديونية المياه', 'group' => 'العدادات',
-                'filter' => 'waterMeterDebt', 'fixed' => false, 'excelOnly' => false,
-                'value' => fn (Office $o) => self::METER_DEBT[$o->water_meter_debt] ?? $dash,
-            ],
+            // ── الخدمات والتجهيزات والأجهزة والعدادات: تتولّد من «عناصر تجهيزات المقرات» (إدارة النظام) ──
+            ...self::equipmentColumns(),
 
             // ── التقييم والجودة ──
             'cleanliness_rating' => [
@@ -359,6 +213,77 @@ class OfficeColumns
                 'value' => fn (Office $o) => $o->development_proposals ?: $dash,
             ],
         ];
+    }
+
+    /**
+     * أعمدة التجهيزات من العناصر: عمودٌ لكل عنصر عدد/حالة/قائمة (المفعَّل أو الذي سُجِّلت له قيم)، وتحت عنوان قسمه.
+     * - الحالة والقائمة: مفتاح `eq_{id}` وفلتره `eqs_{id}` (متعدد: يقرؤه `MultiOffice` و`defaultKeysForFilters`).
+     * - العدد: بلا فلتر، ومفتاحه عمود المقر القديم إن وُجد (`computers_count`) وإلا `eq_{id}` — فمفاتيح الأعمدة المحفوظة لا تتغيّر.
+     * - عمودٌ مجمَّع «الأجهزة التي تعمل» (التقرير المخصّص فقط) من عناصر العدد.
+     * ⚠️ تقرأ القيم من `equipmentValues` — حمِّلها بـ`with()` حين تُعرض مقرات كثيرة.
+     */
+    private static function equipmentColumns(): array
+    {
+        $dash   = self::DASH;
+        $cols   = [];
+        $group  = 'الخدمات والتجهيزات';
+        $counts = [];
+
+        $items = \App\Models\OfficeEquipmentItem::query()
+            ->where(fn ($q) => $q->where('is_active', true)->orWhereHas('values'))
+            ->ordered()
+            ->get();
+
+        foreach ($items as $item) {
+            if ($item->kind === \App\Models\OfficeEquipmentItem::KIND_HEADING) {
+                $group = $item->name;
+
+                continue;
+            }
+
+            $id = $item->id;
+
+            if ($item->kind === \App\Models\OfficeEquipmentItem::KIND_COUNT) {
+                $key = $item->legacy_column ?: 'eq_'.$id;
+                $counts[$id] = $item->name;
+                $cols[$key] = [
+                    'label' => $item->name, 'group' => $group,
+                    'filter' => null, 'fixed' => false, 'excelOnly' => false,
+                    'value' => fn (Office $o) => $o->equipmentValues->firstWhere('office_equipment_item_id', $id)?->count ?? 0,
+                ];
+
+                continue;
+            }
+
+            $cols['eq_'.$id] = [
+                'label' => $item->name, 'group' => $group,
+                'filter' => 'eqs_'.$id, 'fixed' => false, 'excelOnly' => false,
+                'value' => fn (Office $o) => \App\Support\OfficeEquipment::labelOf(
+                    $item,
+                    $o->equipmentValues->firstWhere('office_equipment_item_id', $id)?->status,
+                ) ?? $dash,
+            ];
+        }
+
+        // عمود مجمّع للتقرير المخصّص فقط (customOnly) — كل الأجهزة الشغالة في خلية واحدة
+        $cols['working_devices'] = [
+            'label' => 'الأجهزة التي تعمل', 'group' => 'عدد الأجهزة',
+            'filter' => null, 'fixed' => false, 'excelOnly' => false, 'customOnly' => true,
+            'value' => function (Office $o) use ($counts, $dash) {
+                $parts = [];
+                foreach ($o->equipmentValues as $row) {
+                    if (isset($counts[$row->office_equipment_item_id]) && (int) $row->count > 0) {
+                        $parts[$row->office_equipment_item_id] = $counts[$row->office_equipment_item_id].': '.(int) $row->count;
+                    }
+                }
+                // بترتيب العناصر لا ترتيب الإدخال
+                $ordered = array_filter(array_map(fn ($id) => $parts[$id] ?? null, array_keys($counts)));
+
+                return $ordered ? implode('، ', $ordered) : $dash;
+            },
+        ];
+
+        return $cols;
     }
 
     /** مفاتيح الأعمدة الثابتة (لا يمكن إلغاؤها في التقرير المخصّص) */

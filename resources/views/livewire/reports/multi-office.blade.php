@@ -11,11 +11,6 @@
         $selText = fn ($v) => 'text-zinc-900 dark:text-zinc-100';
 
         // خيارات enum للأنظمة التقنية والتقييم
-        $availabilityOpts = ['available' => __('home.option_available'), 'not_available' => __('home.option_not_available')];
-        $queueOpts        = ['working' => __('home.option_working'), 'not_working' => __('home.option_not_working'), 'not_available' => __('home.option_not_available')];
-        $camerasOpts      = ['available' => __('home.option_available'), 'not_available' => __('home.option_not_available'), 'broken' => __('home.option_broken')];
-        $meterTypeOpts    = ['prepaid' => __('home.meter_type_prepaid'), 'invoice' => __('home.meter_type_invoice'), 'entity_meter' => __('home.meter_type_entity')];
-        $debtOpts         = ['yes' => __('home.option_yes'), 'no' => __('home.option_no')];
         $workingDaysOpts  = [
             'full_week'  => __('home.working_days_full_week'),
             'one_day'    => __('home.working_days_one_day'),
@@ -148,40 +143,12 @@
                 <h3 class="text-sm font-semibold text-zinc-600 dark:text-zinc-400 uppercase tracking-wide">{{ __('home.report_group_services_tech') }}</h3>
             </div>
             <div class="grid grid-cols-2 max-sm:grid-cols-1 md:grid-cols-4 gap-5">
-                @include('livewire.reports.includes.checkbox-group', ['field' => 'microfilmIds', 'options' => $microfilmOptions->pluck('name', 'id')->all(), 'label' => __('home.microfilm_option')])
-                @include('livewire.reports.includes.checkbox-group', ['field' => 'disabilitiesAccessIds', 'options' => $disabilitiesAccess->pluck('name', 'id')->all(), 'label' => __('home.disabilities_access_label')])
-                @include('livewire.reports.includes.checkbox-group', ['field' => 'fireSafetyIds', 'options' => $fireSafetyOptions->pluck('name', 'id')->all(), 'label' => __('home.fire_safety_label')])
-                @include('livewire.reports.includes.checkbox-group', ['field' => 'photocopyingIds', 'options' => $photocopyingOptions->pluck('name', 'id')->all(), 'label' => __('home.document_photocopying_service')])
-                @include('livewire.reports.includes.checkbox-group', ['field' => 'buffetIds', 'options' => $buffetOptions->pluck('name', 'id')->all(), 'label' => __('home.buffet_service')])
-                @include('livewire.reports.includes.checkbox-group', ['field' => 'cleanlinessContractIds', 'options' => $cleanlinessContracts->pluck('name', 'id')->all(), 'label' => __('home.cleanliness_contract')])
-                @include('livewire.reports.includes.checkbox-group', ['field' => 'queueSystem', 'options' => $queueOpts, 'label' => __('home.queue_management_system')])
-                @include('livewire.reports.includes.checkbox-group', ['field' => 'cameras', 'options' => $camerasOpts, 'label' => __('home.surveillance_cameras')])
-                {{-- صف العدادات: كهرباء (نوع + مديونية) ثم مياه (نوع + مديونية) --}}
-                @include('livewire.reports.includes.checkbox-group', ['field' => 'electricityMeterType', 'options' => $meterTypeOpts, 'label' => __('home.electricity_meter_type')])
-                <div>
-                    <label class="{{ $lbl }}">{{ __('home.electricity_meter_debt') }}</label>
-                    <select wire:model="electricityMeterDebt" class="{{ $selBase }} {{ $selText($electricityMeterDebt) }}">
-                        <option value="">{{ __('home.report_select_hint') }}</option>
-                        @foreach ($debtOpts as $val => $text)<option value="{{ $val }}">{{ $text }}</option>@endforeach
-                    </select>
-                </div>
-                @include('livewire.reports.includes.checkbox-group', ['field' => 'waterMeterType', 'options' => $meterTypeOpts, 'label' => __('home.water_meter_type')])
-                <div>
-                    <label class="{{ $lbl }}">{{ __('home.water_meter_debt') }}</label>
-                    <select wire:model="waterMeterDebt" class="{{ $selBase }} {{ $selText($waterMeterDebt) }}">
-                        <option value="">{{ __('home.report_select_hint') }}</option>
-                        @foreach ($debtOpts as $val => $text)<option value="{{ $val }}">{{ $text }}</option>@endforeach
-                    </select>
-                </div>
-
-                {{-- جهاز برايل في الصف التالي --}}
-                <div>
-                    <label class="{{ $lbl }}">{{ __('home.braille_sign_device') }}</label>
-                    <select wire:model="braille" class="{{ $selBase }} {{ $selText($braille) }}">
-                        <option value="">{{ __('home.report_select_hint') }}</option>
-                        @foreach ($availabilityOpts as $val => $text)<option value="{{ $val }}">{{ $text }}</option>@endforeach
-                    </select>
-                </div>
+                {{-- فلترٌ لكل عنصر حالة/قائمة من «عناصر تجهيزات المقرات» (إدارة النظام) بخياراته وتحت عنوان قسمه --}}
+                @foreach ($equipmentSections as $section)
+                    @foreach ($section['items'] as $itemId => $itemName)
+                        @include('livewire.reports.includes.checkbox-group', ['field' => 'equipmentStatus.'.$itemId, 'options' => $equipmentChoices[$itemId] ?? [], 'label' => $itemName, 'wireKey' => 'eqs-'.$itemId])
+                    @endforeach
+                @endforeach
             </div>
         </div>
 

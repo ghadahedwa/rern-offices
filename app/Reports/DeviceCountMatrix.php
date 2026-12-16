@@ -34,8 +34,8 @@ class DeviceCountMatrix
         $workingCols = ! $showWorking
             ? []
             : ($workingSel
-                ? array_filter(DeviceCount::DEVICES, fn ($k) => in_array($k, $workingSel, true), ARRAY_FILTER_USE_KEY)
-                : DeviceCount::DEVICES);
+                ? array_filter(DeviceCount::devices(), fn ($k) => in_array((string) $k, array_map('strval', $workingSel), true), ARRAY_FILTER_USE_KEY)
+                : DeviceCount::devices());
 
         // أنواع المعطلة المعروضة (المختارة أو الكل) — فقط لو مفعّل عرضها
         $brokenTypes = $showBroken
@@ -51,29 +51,27 @@ class DeviceCountMatrix
             ->orderBy('order')->orderBy('id')
             ->get(['id', 'name']);
 
-        // مجاميع الأجهزة الشغالة (الأعمدة المختارة فقط)
+        // مجاميع الأجهزة الشغالة (العناصر المختارة فقط) من جدول القيم — لمقرات النطاق (والقيد) غير المحذوفة
         $sums = [];
         if (! empty($workingCols)) {
-            $selects = ['governorate_id'];
-            foreach (array_keys($workingCols) as $col) {
-                $selects[] = "COALESCE(SUM({$col}),0) as {$col}";
-            }
-
-            $deviceRows = Office::query()
+            $officeIds = Office::query()
                 ->when($allowedGovIds !== null, fn ($q) => $q->whereIn('governorate_id', $allowedGovIds))
                 ->tap(fn ($q) => OfficeScope::applyRestrictions($q, $officeRules))
                 ->when($govIds, fn ($q) => $q->whereIn('governorate_id', $govIds))
-                ->selectRaw(implode(', ', $selects))
-                ->groupBy('governorate_id')
+                ->select('offices.id');
+
+            $deviceRows = \App\Models\OfficeEquipmentValue::query()
+                ->join('offices', 'offices.id', '=', 'office_equipment_values.office_id')
+                ->whereIn('office_equipment_values.office_id', $officeIds)
+                ->whereIn('office_equipment_values.office_equipment_item_id', array_keys($workingCols))
+                ->selectRaw('offices.governorate_id as gid, office_equipment_values.office_equipment_item_id as iid, COALESCE(SUM(office_equipment_values.count),0) as cnt')
+                ->groupBy('offices.governorate_id', 'office_equipment_values.office_equipment_item_id')
                 ->get();
 
             foreach ($deviceRows as $row) {
-                foreach (array_keys($workingCols) as $col) {
-                    $sums[$row->governorate_id][$col] = (int) $row->$col;
-                }
+                $sums[$row->gid][$row->iid] = (int) $row->cnt;
             }
         }
-
         // مجاميع المعطلة لكل (محافظة، نوع)
         $brokenSums = [];
         if ($brokenTypes->isNotEmpty()) {

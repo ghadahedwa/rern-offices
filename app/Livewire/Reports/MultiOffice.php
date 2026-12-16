@@ -2,16 +2,10 @@
 
 namespace App\Livewire\Reports;
 
-use App\Models\BuffetService;
-use App\Models\CleanlinessContract;
 use App\Models\ConnectionType;
 use App\Models\ContractualStatus;
-use App\Models\DisabilitieAccess;
-use App\Models\DocumentPhotocopyingService;
-use App\Models\FireSafety;
 use App\Models\Governorate;
 use App\Models\LocationDescription;
-use App\Models\MicrofilmOption;
 use App\Models\Office;
 use App\Models\OfficeType;
 use App\Models\StructuralCondition;
@@ -74,22 +68,9 @@ class MultiOffice extends Component
     public array $connectionTypeIds = [];
 
     // ── الفلاتر المتقدمة — نظام المتابعة (Steps 2 و 3) ──
-    // المجموعة 3: الخدمات والتجهيزات
-    public array $microfilmIds = [];
-    public array $disabilitiesAccessIds = [];
-    public array $fireSafetyIds = [];
-    public array $photocopyingIds = [];
-    public array $buffetIds = [];
-    public array $cleanlinessContractIds = [];
-
-    // المجموعة 4: الأنظمة التقنية
-    public string $braille = '';            // ثنائي (متاح/غير متاح) → single
-    public array $queueSystem = [];
-    public array $cameras = [];
-    public array $electricityMeterType = [];
-    public string $electricityMeterDebt = '';   // نعم/لا → single
-    public array $waterMeterType = [];
-    public string $waterMeterDebt = '';         // نعم/لا → single
+    // المجموعة 3 و4: الخدمات والتجهيزات والأنظمة والعدادات — فلترٌ لكل عنصر حالة/قائمة من «عناصر تجهيزات المقرات»
+    // [معرّف العنصر ← مفاتيح خياراته المختارة]، ويدخل الـsnapshot مسطَّحاً `eqs_{id}` فيمرّ بآلية الفلاتر المتعددة نفسها
+    public array $equipmentStatus = [];
 
     // المجموعة 5: التقييم والجودة
     public array $cleanlinessRating = [];
@@ -111,11 +92,7 @@ class MultiOffice extends Component
         'workSystemIds', 'workingHoursIds', 'workingDays',
         'mechanizationFrom', 'mechanizationTo',
         'contractualStatusIds', 'districtCourt', 'connectionTypeIds',
-        'microfilmIds', 'disabilitiesAccessIds', 'fireSafetyIds',
-        'photocopyingIds', 'buffetIds', 'cleanlinessContractIds',
-        'braille', 'queueSystem', 'cameras',
-        'electricityMeterType', 'electricityMeterDebt',
-        'waterMeterType', 'waterMeterDebt',
+        'equipmentStatus',
         'cleanlinessRating', 'archiveRating',
         'scheduleCommitment', 'citizenCommitment', 'structuralConditionIds',
         'neverVisited', 'notVisitedMonths', 'isVip',
@@ -136,6 +113,10 @@ class MultiOffice extends Component
         $snapshot = [];
         foreach ($this->filterKeys as $key) {
             $snapshot[$key] = $this->$key;
+        }
+        // كل عنصر حالة/قائمة فلترٌ مسطَّح `eqs_{id}` (المختار من خياراته وحدها)
+        foreach (\App\Support\OfficeEquipment::reportChoices() as $id => $choices) {
+            $snapshot['eqs_'.$id] = array_values(array_intersect((array) ($this->equipmentStatus[$id] ?? []), array_keys($choices)));
         }
         $this->applied     = $snapshot;
         $this->hasSearched = true;
@@ -185,8 +166,7 @@ class MultiOffice extends Component
             ->with([
                 'locationDescription', 'workSystem', 'workingHour',
                 'contractualStatus',
-                'MicrofilmOption', 'DisabilitieAccess', 'FireSafety',
-                'DocumentPhotocopyingService', 'BuffetService', 'CleanlinessContract',
+                'equipmentValues',
                 'brokenDevices.deviceType',
             ])
             ->get();
@@ -309,7 +289,12 @@ class MultiOffice extends Component
 
         $allowed = $this->allowedGovIds();
 
-        return $this->optionTotalsCache = [
+        $statusTotals = [];
+        foreach (\App\Support\OfficeEquipment::reportChoices() as $id => $choices) {
+            $statusTotals['eqs_'.$id] = count($choices);
+        }
+
+        return $this->optionTotalsCache = $statusTotals + [
             'governorateIds'         => $allowed === null ? Governorate::count() : count($allowed),
             'officeIds'              => $this->scopedOffices($allowed)->count(),
             // بعدد المعروض في المنسدلة (المقيَّد بالدور) — وإلا لا يُعرف «تحديد الكل» عنده
@@ -320,17 +305,7 @@ class MultiOffice extends Component
             'contractualStatusIds'   => ContractualStatus::count(),
             'connectionTypeIds'      => ConnectionType::count(),
             'structuralConditionIds' => StructuralCondition::count(),
-            'microfilmIds'           => MicrofilmOption::count(),
-            'disabilitiesAccessIds'  => DisabilitieAccess::count(),
-            'fireSafetyIds'          => FireSafety::count(),
-            'photocopyingIds'        => DocumentPhotocopyingService::count(),
-            'buffetIds'              => BuffetService::count(),
-            'cleanlinessContractIds' => CleanlinessContract::count(),
             'workingDays'            => 6,
-            'queueSystem'            => 3,
-            'cameras'                => 3,
-            'electricityMeterType'   => 3,
-            'waterMeterType'         => 3,
             'cleanlinessRating'      => count(Office::CLEANLINESS_RATINGS),
             'archiveRating'          => count(Office::ARCHIVE_RATINGS),
             'scheduleCommitment'     => count(Office::COMMITMENT_RATINGS),
@@ -361,7 +336,7 @@ class MultiOffice extends Component
         $f = $this->applied;
 
         return Office::query()
-            ->with(['governorate', 'officeType', 'connectionType', 'structuralCondition', 'fieldVisit:id,office_id,visited_on'])
+            ->with(['governorate', 'officeType', 'connectionType', 'structuralCondition', 'fieldVisit:id,office_id,visited_on', 'equipmentValues'])
             ->when($allowedGovIds !== null, fn ($q) => $q->whereIn('governorate_id', $allowedGovIds))
             // قيد النوع/الوصف على أدوار المستخدم — الشاشة والـExcel والـPDF كلها تخرج من هذا الاستعلام
             ->tap(fn ($q) => OfficeScope::applyRestrictions($q, OfficeScope::restrictionsFor(auth()->user())))
@@ -383,20 +358,14 @@ class MultiOffice extends Component
             ->when($f['districtCourt'] ?? '', fn ($q) => $q->where('district_court', 'like', "%{$f['districtCourt']}%"))
             ->when($this->multiActive('connectionTypeIds'), fn ($q) => $q->whereIn('connection_type_id', $f['connectionTypeIds']))
             // ── متقدمة: المجموعة 3 ──
-            ->when($this->multiActive('microfilmIds'), fn ($q) => $q->whereIn('microfilm_option_id', $f['microfilmIds']))
-            ->when($this->multiActive('disabilitiesAccessIds'), fn ($q) => $q->whereIn('disabilities_access_id', $f['disabilitiesAccessIds']))
-            ->when($this->multiActive('fireSafetyIds'), fn ($q) => $q->whereIn('fire_safety_id', $f['fireSafetyIds']))
-            ->when($this->multiActive('photocopyingIds'), fn ($q) => $q->whereIn('document_photocopying_service_id', $f['photocopyingIds']))
-            ->when($this->multiActive('buffetIds'), fn ($q) => $q->whereIn('buffet_service_id', $f['buffetIds']))
-            ->when($this->multiActive('cleanlinessContractIds'), fn ($q) => $q->whereIn('cleanliness_contract_id', $f['cleanlinessContractIds']))
-            // ── متقدمة: المجموعة 4 ──
-            ->when($f['braille'] ?? '', fn ($q) => $q->where('Braille_sign_device', $f['braille']))
-            ->when($this->multiActive('queueSystem'), fn ($q) => $q->whereIn('queue_management_system', $f['queueSystem']))
-            ->when($this->multiActive('cameras'), fn ($q) => $q->whereIn('surveillance_cameras', $f['cameras']))
-            ->when($this->multiActive('electricityMeterType'), fn ($q) => $q->whereIn('electricity_meter_type', $f['electricityMeterType']))
-            ->when($f['electricityMeterDebt'] ?? '', fn ($q) => $q->where('electricity_meter_debt', $f['electricityMeterDebt']))
-            ->when($this->multiActive('waterMeterType'), fn ($q) => $q->whereIn('water_meter_type', $f['waterMeterType']))
-            ->when($f['waterMeterDebt'] ?? '', fn ($q) => $q->where('water_meter_debt', $f['waterMeterDebt']))
+            // ── متقدمة: المجموعتان 3 و4 — عناصر التجهيزات (الخدمات والأنظمة والعدادات) ──
+            ->tap(function ($q) use ($f) {
+                foreach (\App\Support\OfficeEquipment::reportChoices() as $id => $_) {
+                    if ($this->multiActive('eqs_'.$id)) {
+                        \App\Support\OfficeEquipment::whereItemStatus($q, (int) $id, $f['eqs_'.$id]);
+                    }
+                }
+            })
             // ── متقدمة: المجموعة 5 ──
             ->when($this->multiActive('cleanlinessRating'), fn ($q) => $q->whereIn('cleanliness_rating', $f['cleanlinessRating']))
             ->when($this->multiActive('archiveRating'), fn ($q) => $q->whereIn('archive_rating', $f['archiveRating']))
@@ -506,12 +475,8 @@ class MultiOffice extends Component
             'workingHoursOptions'  => WorkingHour::orderBy('name')->get(),
             'contractualStatuses'  => ContractualStatus::orderBy('name')->get(),
             'connections'          => ConnectionType::orderBy('name')->get(),
-            'microfilmOptions'     => MicrofilmOption::orderBy('name')->get(),
-            'disabilitiesAccess'   => DisabilitieAccess::orderBy('name')->get(),
-            'fireSafetyOptions'    => FireSafety::orderBy('name')->get(),
-            'photocopyingOptions'  => DocumentPhotocopyingService::orderBy('name')->get(),
-            'buffetOptions'        => BuffetService::orderBy('name')->get(),
-            'cleanlinessContracts' => CleanlinessContract::orderBy('name')->get(),
+            'equipmentSections'    => \App\Support\OfficeEquipment::filterSections(),
+            'equipmentChoices'     => \App\Support\OfficeEquipment::reportChoices(),
             'structuralConditions' => StructuralCondition::orderBy('name')->get(),
         ]);
     }

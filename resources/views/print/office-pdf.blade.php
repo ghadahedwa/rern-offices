@@ -183,74 +183,29 @@
         </table>
     </div>
 
-    {{-- ── الخدمات والتجهيزات ── --}}
+    {{-- ── الخدمات والتجهيزات والأجهزة والمعدات: من «عناصر تجهيزات المقرات» بترتيب الفورم ── --}}
+    @foreach (\App\Support\OfficeEquipment::sections($office, \App\Support\OfficeEquipment::items($office)) as $section)
     <div class="section">
+        @if ($section['title'])
         <table class="section-hdr"><tr>
             <td class="bar-cell">&nbsp;</td>
-            <td><span class="section-title">الخدمات والتجهيزات</span></td>
+            <td><span class="section-title">{{ $section['title'] }}</span></td>
         </tr></table>
+        @endif
         <table class="grid-table cols3">
+            @foreach (array_chunk($section['rows'], 3) as $chunk)
             <tr>
-                <td><div class="lbl">خدمة الميكروفيلم</div><div class="val">{{ $office->MicrofilmOption->name ?? $dash }}</div></td>
-                <td><div class="lbl">ذوو الاحتياجات الخاصة</div><div class="val">{{ $office->DisabilitieAccess->name ?? $dash }}</div></td>
-                <td><div class="lbl">السلامة من الحرائق</div><div class="val">{{ $office->FireSafety->name ?? $dash }}</div></td>
+                @foreach ($chunk as $row)
+                <td><div class="lbl">{{ $row['label'] }}</div><div class="val">{{ $row['value'] ?? $dash }}</div></td>
+                @endforeach
+                @for ($pad = count($chunk); $pad < 3; $pad++)
+                <td>&nbsp;</td>
+                @endfor
             </tr>
-            <tr>
-                <td><div class="lbl">تصوير المستندات</div><div class="val">{{ $office->DocumentPhotocopyingService->name ?? $dash }}</div></td>
-                <td><div class="lbl">خدمة البوفيه</div><div class="val">{{ $office->BuffetService->name ?? $dash }}</div></td>
-                <td><div class="lbl">عقد النظافة</div><div class="val">{{ $office->CleanlinessContract->name ?? $dash }}</div></td>
-            </tr>
+            @endforeach
         </table>
     </div>
-
-    {{-- ── الأجهزة والمعدات ── --}}
-    <div class="section">
-        <table class="section-hdr"><tr>
-            <td class="bar-cell">&nbsp;</td>
-            <td><span class="section-title">الأجهزة والمعدات</span></td>
-        </tr></table>
-        <table class="grid-table cols3">
-            <tr>
-                <td><div class="lbl">لوحة برايل</div><div class="val">{{ $brailleLabels[$office->Braille_sign_device] ?? $dash }}</div></td>
-                <td><div class="lbl">إدارة الطوابير</div><div class="val">{{ $queueLabels[$office->queue_management_system] ?? $dash }}</div></td>
-                <td><div class="lbl">كاميرات المراقبة</div><div class="val">{{ $cameraLabels[$office->surveillance_cameras] ?? $dash }}</div></td>
-            </tr>
-            <tr>
-                <td><div class="lbl">ماكينات الدفع</div><div class="val">{{ $office->payment_machine_count ?? $dash }}</div></td>
-                <td><div class="lbl">أجهزة كمبيوتر</div><div class="val">{{ $office->computers_count ?? $dash }}</div></td>
-                <td><div class="lbl">شاشات العرض</div><div class="val">{{ $office->monitors_count ?? $dash }}</div></td>
-            </tr>
-            <tr>
-                <td><div class="lbl">ماسحات ضوئية</div><div class="val">{{ $office->scanners_count ?? $dash }}</div></td>
-                <td><div class="lbl">طابعات</div><div class="val">{{ $office->printers_count ?? $dash }}</div></td>
-                <td><div class="lbl">أجهزة بصمة</div><div class="val">{{ $office->fingerprints_count ?? $dash }}</div></td>
-            </tr>
-            <tr>
-                <td><div class="lbl">مكيفات</div><div class="val">{{ $office->air_conditioners_count ?? $dash }}</div></td>
-                <td><div class="lbl">UPS</div><div class="val">{{ $office->ups_count ?? $dash }}</div></td>
-                <td><div class="lbl">طفايات حريق</div><div class="val">{{ $office->fire_extinguishers_count ?? $dash }}</div></td>
-            </tr>
-        </table>
-    </div>
-
-    {{-- ── العدادات ── --}}
-    <div class="section">
-        <table class="section-hdr"><tr>
-            <td class="bar-cell">&nbsp;</td>
-            <td><span class="section-title">العدادات</span></td>
-        </tr></table>
-        <table class="grid-table">
-            <tr>
-                <td><div class="lbl">نوع عداد الكهرباء</div><div class="val">{{ $meterTypeLabels[$office->electricity_meter_type] ?? $dash }}</div></td>
-                <td><div class="lbl">مديونية الكهرباء</div><div class="val">{{ $meterDebtLabels[$office->electricity_meter_debt] ?? $dash }}</div></td>
-            </tr>
-            <tr>
-                <td><div class="lbl">نوع عداد المياه</div><div class="val">{{ $meterTypeLabels[$office->water_meter_type] ?? $dash }}</div></td>
-                <td><div class="lbl">مديونية المياه</div><div class="val">{{ $meterDebtLabels[$office->water_meter_debt] ?? $dash }}</div></td>
-            </tr>
-        </table>
-    </div>
-
+    @endforeach
     {{-- ── الأجهزة المعطلة ── --}}
     @if($office->brokenDevices->isNotEmpty())
     <div class="section">
