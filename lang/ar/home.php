@@ -280,6 +280,9 @@ return [
     'leave_blank_password'   => 'اتركه فارغاً إذا لم تريد تغيير كلمة المرور',
     'users_settings'=>'إعدادات المستخدمين',
     'program_settings' => 'إعدادات المقرات',
+    'vehicle_settings' => 'إعدادات السيارات',
+    'citizen_settings' => 'إعدادات رأي المواطن',
+    'system_group_settings' => 'إعدادات النظام',
     'offices_type'        => 'أنواع المقرات',
     'add_office_type'     => 'إضافة نوع مقر',
     'edit_office_type'    => 'تعديل نوع المقر',
@@ -975,7 +978,7 @@ return [
     'vstat_period_not_allowed'      => 'هذه الفترة لا تُسجَّل لهذه السنة.',
 
     // Vehicle lookup tables — أنواع أجهزة السيارات
-    'vehicle_device_types_title'    => 'أنواع الأجهزة المعطلة (السيارات)',
+    'vehicle_device_types_title'    => 'أنواع الأجهزة المعطلة',
     'add_vehicle_device_type'       => 'إضافة نوع جهاز معطل',
     'edit_vehicle_device_type'      => 'تعديل نوع الجهاز المعطل',
     'vehicle_device_type_created'   => 'تم إضافة نوع الجهاز بنجاح',
