@@ -36,6 +36,12 @@ class VehicleEquipment
         return self::statusOptions()[$status] ?? null;
     }
 
+    /** نصّ قيمة عنصرٍ (حالة أو قائمة) — null = لم تُسجَّل أو خيارٌ غاب. */
+    public static function labelOf(VehicleEquipmentItem $item, ?string $value): ?string
+    {
+        return $value === null || $value === '' ? null : ($item->choiceMap()[$value] ?? null);
+    }
+
     /** العناصر المعروضة لسيارة (أو لسيارة جديدة بلا قيم). */
     public static function items(?Vehicle $vehicle = null): Collection
     {
@@ -79,12 +85,19 @@ class VehicleEquipment
     public static function reportStatusItems(): array
     {
         return VehicleEquipmentItem::query()
-            ->where('kind', VehicleEquipmentItem::KIND_STATUS)
+            ->whereIn('kind', [VehicleEquipmentItem::KIND_STATUS, VehicleEquipmentItem::KIND_LIST])
             ->where(fn ($q) => $q->whereNull('legacy_column')->orWhereNotIn('legacy_column', self::LEGACY_STATUS_KEYS))
             ->where(fn ($q) => $q->where('is_active', true)->orWhereHas('values'))
             ->ordered()
             ->pluck('name', 'id')
             ->all();
+    }
+
+    /** خيارات فلتر كل عنصر في التقارير [معرّف ← [مفتاح ← اسم]] — القائمة بخياراتها والحالة بالثلاث. */
+    public static function reportChoices(): array
+    {
+        return VehicleEquipmentItem::query()->whereKey(array_keys(self::reportStatusItems()))->get()
+            ->mapWithKeys(fn ($i) => [$i->id => $i->choiceMap()])->all();
     }
 
     /** حالة عنصرٍ بمعرّفه على سيارة — null = لم تُسجَّل. */
@@ -111,14 +124,20 @@ class VehicleEquipment
             ->whereHas('item', fn ($i) => $i->where('legacy_column', $key)));
     }
 
+    /** العناصر التي لها قيمة — بلا عناوين الأقسام. */
+    public static function valued(Collection $items): Collection
+    {
+        return $items->reject(fn ($i) => $i->kind === VehicleEquipmentItem::KIND_HEADING)->values();
+    }
+
     /** قواعد التحقق لقيم الفورم (مفتاحها `equipment.{id}`). */
     public static function rules(Collection $items): array
     {
         $rules = [];
-        foreach ($items as $item) {
+        foreach (self::valued($items) as $item) {
             $rules['equipment.'.$item->id] = $item->kind === VehicleEquipmentItem::KIND_COUNT
                 ? ['nullable', 'integer', 'min:0', 'max:'.self::MAX_COUNT]
-                : ['nullable', Rule::in(array_keys(self::statusOptions()))];
+                : ['nullable', Rule::in(array_keys($item->choiceMap()))];
         }
 
         return $rules;
@@ -129,7 +148,7 @@ class VehicleEquipment
     {
         $values = $vehicle->equipmentValues()->get()->keyBy('vehicle_equipment_item_id');
 
-        return $items->mapWithKeys(function ($item) use ($values) {
+        return self::valued($items)->mapWithKeys(function ($item) use ($values) {
             $row = $values->get($item->id);
 
             return [$item->id => $item->kind === VehicleEquipmentItem::KIND_COUNT
@@ -143,7 +162,7 @@ class VehicleEquipment
     {
         $legacy = [];
 
-        foreach ($items as $item) {
+        foreach (self::valued($items) as $item) {
             $raw     = trim((string) ($input[$item->id] ?? ''));
             $isCount = $item->kind === VehicleEquipmentItem::KIND_COUNT;
             $value   = $raw === '' ? null : ($isCount ? (int) $raw : $raw);

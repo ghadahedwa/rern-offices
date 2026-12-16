@@ -17,14 +17,36 @@ class VehicleEquipmentItem extends Model
 {
     public const KIND_COUNT  = 'count';
     public const KIND_STATUS = 'status';
-    public const KINDS       = [self::KIND_COUNT, self::KIND_STATUS];
+    public const KIND_LIST   = 'list';
+    public const KIND_HEADING = 'heading'; // عنوان قسم يفصل العناصر في مجموعات — بلا قيمة
+    public const KINDS       = [self::KIND_COUNT, self::KIND_STATUS, self::KIND_LIST, self::KIND_HEADING];
 
-    protected $fillable = ['name', 'kind', 'legacy_column', 'order', 'is_active'];
+    protected $fillable = ['name', 'kind', 'options', 'legacy_column', 'order', 'is_active'];
 
     protected $casts = [
         'is_active' => 'boolean',
+        'options'   => 'array',
         'order'     => 'integer',
     ];
+
+    public function isHeading(): bool
+    {
+        return $this->kind === self::KIND_HEADING;
+    }
+
+    /** خيارات عنصر «قائمة» [{key,label}] — فارغة لغيره. */
+    public function optionList(): array
+    {
+        return $this->kind === self::KIND_LIST ? array_values((array) ($this->options ?? [])) : [];
+    }
+
+    /** خيارات الاختيار لقيمة العنصر: القائمة خياراتها، والحالة الثلاث الثابتة. [مفتاح ← اسم] */
+    public function choiceMap(): array
+    {
+        return $this->kind === self::KIND_LIST
+            ? collect($this->optionList())->pluck('label', 'key')->all()
+            : \App\Support\VehicleEquipment::statusOptions();
+    }
 
     public function values(): HasMany
     {

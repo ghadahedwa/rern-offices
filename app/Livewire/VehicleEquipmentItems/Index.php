@@ -33,6 +33,9 @@ class Index extends Component
 
     public string $draftName = '';
 
+    /** خيارات عنصر «قائمة» المفتوح: [{key,label}] — المفتاح من الجدول ويُفحص عند الحفظ (يصل من المتصفح). */
+    public array $draftOptions = [];
+
     public bool $showDelete = false;
     public ?int $deletingId = null;
     public string $deletingLabel = '';
@@ -64,6 +67,7 @@ class Index extends Component
         $this->editing      = $item->id;
         $this->editingIsNew = false;
         $this->draftName    = $item->name;
+        $this->draftOptions = $this->optionsForEditor($item);
         $this->resetValidation();
     }
 
@@ -91,8 +95,14 @@ class Index extends Component
             ['draftName' => __('home.name')],
         );
 
+        $options = $item->kind === VehicleEquipmentItem::KIND_LIST ? $this->validatedOptions($item) : null;
+
+        if ($item->kind === VehicleEquipmentItem::KIND_LIST && $options === null) {
+            return; // الخطأ على draftOptions والكارت يبقى مفتوحاً
+        }
+
         $wasNew = $this->editingIsNew;
-        $item->update(['name' => $name] + ($wasNew ? ['is_active' => true] : []));
+        $item->update(['name' => $name] + ($options !== null ? ['options' => $options] : []) + ($wasNew ? ['is_active' => true] : []));
 
         $this->closeEditing();
         Flux::toast(variant: 'success', text: __($wasNew ? 'home.ve_created' : 'home.ve_updated'));
@@ -111,7 +121,7 @@ class Index extends Component
 
     private function closeEditing(): void
     {
-        $this->reset('editing', 'editingIsNew', 'draftName');
+        $this->reset('editing', 'editingIsNew', 'draftName', 'draftOptions');
         $this->resetValidation();
     }
 
@@ -135,6 +145,10 @@ class Index extends Component
         }
 
         $item->update(['kind' => $kind]);
+
+        if ($kind === VehicleEquipmentItem::KIND_LIST && $this->editing === $item->id) {
+            $this->draftOptions = $this->optionsForEditor($item->fresh());
+        }
     }
 
     public function toggleActive(int $id): void
@@ -142,7 +156,132 @@ class Index extends Component
         $this->guard();
 
         $item = VehicleEquipmentItem::findOrFail($id);
+
+        // ⚠️ قائمةٌ بلا خيارين على الأقل لا تُفعَّل — يظهر عنصرٌ لا يُختار منه شيء في فورم كل سيارة
+        if (! $item->is_active && $item->kind === VehicleEquipmentItem::KIND_LIST && count($item->optionList()) < 2) {
+            Flux::toast(variant: 'danger', text: __('home.ve_options_min'));
+
+            return;
+        }
+
         $item->update(['is_active' => ! $item->is_active]);
+    }
+
+    // ── خيارات القائمة ──
+
+    private function optionsForEditor(VehicleEquipmentItem $item): array
+    {
+        $rows = array_map(fn ($o) => ['key' => $o['key'], 'label' => $o['label']], $item->optionList());
+
+        while ($item->kind === VehicleEquipmentItem::KIND_LIST && count($rows) < 2) {
+            $rows[] = ['key' => null, 'label' => ''];
+        }
+
+        return $rows;
+    }
+
+    public function addOption(): void
+    {
+        $this->guard();
+
+        $this->draftOptions[] = ['key' => null, 'label' => ''];
+    }
+
+    public function removeOption(int $index): void
+    {
+        $this->guard();
+
+        $row = $this->draftOptions[$index] ?? null;
+        if (! $row) {
+            return;
+        }
+
+        // ⚠️ خيارٌ سُجِّل على سيارة لا يُحذف — الحارس هنا لا في القالب (المفتاح يصل من المتصفح فيُقرأ من الجدول)
+        if ($this->editing !== null && in_array($row['key'] ?? null, $this->usedOptionKeys($this->editing), true)) {
+            Flux::toast(variant: 'danger', text: __('home.ve_option_in_use'));
+
+            return;
+        }
+
+        unset($this->draftOptions[$index]);
+        $this->draftOptions = array_values($this->draftOptions);
+    }
+
+    public function moveOption(int $index, int $direction): void
+    {
+        $this->guard();
+
+        $target = $index + ($direction < 0 ? -1 : 1);
+        if (! isset($this->draftOptions[$index], $this->draftOptions[$target])) {
+            return;
+        }
+
+        [$this->draftOptions[$index], $this->draftOptions[$target]] = [$this->draftOptions[$target], $this->draftOptions[$index]];
+    }
+
+    /** مفاتيح الخيارات المسجَّلة قيمٌ لها على سيارات. */
+    private function usedOptionKeys(int $itemId): array
+    {
+        return \App\Models\VehicleEquipmentValue::where('vehicle_equipment_item_id', $itemId)
+            ->whereNotNull('status')->distinct()->pluck('status')->all();
+    }
+
+    /**
+     * يفحص خيارات الكارت المفتوح ويرجع [{key,label}] للحفظ، أو null بخطأ على `draftOptions`.
+     * ⚠️ المفتاح القادم من المتصفح لا يُصدَّق: يُقبل إن كان من مفاتيح العنصر المحفوظة وحدها، وإلا يُولَّد جديدٌ لا يُعاد استعماله.
+     */
+    private function validatedOptions(VehicleEquipmentItem $item): ?array
+    {
+        $saved   = collect($item->optionList())->pluck('key')->all();
+        $used    = $this->usedOptionKeys($item->id);
+        $labels  = [];
+        $rows    = [];
+        $taken   = [];
+
+        foreach ($this->draftOptions as $row) {
+            $label = trim((string) ($row['label'] ?? ''));
+            if ($label === '') {
+                continue;
+            }
+            if (mb_strlen($label) > 100 || in_array(mb_strtolower($label), $labels, true)) {
+                $this->addError('draftOptions', __('home.ve_option_invalid'));
+
+                return null;
+            }
+            $labels[] = mb_strtolower($label);
+
+            $key = $row['key'] ?? null;
+            $key = is_string($key) && in_array($key, $saved, true) && ! in_array($key, $taken, true) ? $key : null;
+            if ($key !== null) {
+                $taken[] = $key;
+            }
+            $rows[] = ['key' => $key, 'label' => $label];
+        }
+
+        if (count($rows) < 2) {
+            $this->addError('draftOptions', __('home.ve_options_min'));
+
+            return null;
+        }
+
+        // خيارٌ مستعمَل غاب من القائمة (حذفٌ مدسوس) — يُرفض الحفظ كله
+        if (array_diff(array_intersect($used, $saved), $taken)) {
+            $this->addError('draftOptions', __('home.ve_option_in_use'));
+
+            return null;
+        }
+
+        // مفتاحٌ جديد = أكبر رقمٍ عرفه العنصر (محفوظاً أو مستعملاً) + ١ — فلا يُعاد مفتاحٌ استُعمل يوماً
+        $max = 0;
+        foreach (array_merge($saved, $used, $taken) as $k) {
+            $max = max($max, (int) substr((string) $k, 1));
+        }
+        foreach ($rows as &$r) {
+            $r['key'] ??= 'o'.(++$max);
+        }
+        unset($r);
+
+        return $rows;
     }
 
     // ── الترتيب ──
@@ -207,6 +346,7 @@ class Index extends Component
         $this->editing      = $item->id;
         $this->editingIsNew = true;
         $this->draftName    = '';
+        $this->draftOptions = $this->optionsForEditor($item);
         $this->resetValidation();
     }
 

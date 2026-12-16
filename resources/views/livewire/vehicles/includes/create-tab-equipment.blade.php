@@ -14,6 +14,14 @@
         {{-- العناصر من «إدارة النظام»: صفٌّ ثابت لكل عنصر بخانةٍ بحسب نوعه — فلا يُنسى عنصر --}}
         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
             @foreach($equipmentItems as $item)
+            @if($item->kind === \App\Models\VehicleEquipmentItem::KIND_HEADING)
+            <div wire:key="equipment-{{ $item->id }}" class="md:col-span-2 flex items-center gap-3 {{ $loop->first ? '' : 'mt-3' }}">
+                <div class="w-1 h-4 bg-[#c9a847] rounded-full"></div>
+                <h4 class="text-sm font-semibold text-zinc-700 dark:text-zinc-200">{{ $item->name }}</h4>
+                <div class="flex-1 border-t border-zinc-200 dark:border-zinc-700"></div>
+            </div>
+            @continue
+            @endif
             <div wire:key="equipment-{{ $item->id }}">
                 <label class="{{ $lbl }}">
                     {{ $item->name }}
@@ -26,7 +34,7 @@
                 @else
                     <select wire:model="equipment.{{ $item->id }}" class="{{ $inp }}">
                         <option value="">{{ __('home.select_option') }}</option>
-                        @foreach(\App\Support\VehicleEquipment::statusOptions() as $val => $label)
+                        @foreach($item->choiceMap() as $val => $label)
                             <option value="{{ $val }}">{{ $label }}</option>
                         @endforeach
                     </select>

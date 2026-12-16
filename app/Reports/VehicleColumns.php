@@ -36,7 +36,7 @@ class VehicleColumns
             $extra['eq_status_'.$id] = [
                 'label' => $name, 'group' => 'التجهيزات',
                 'filter' => 'eqs_'.$id, 'fixed' => false, 'excelOnly' => false,
-                'value' => fn (Vehicle $v) => \App\Support\VehicleEquipment::statusLabel(\App\Support\VehicleEquipment::statusOfItem($v, (int) $id)) ?? $dash,
+                'value' => fn (Vehicle $v) => \App\Support\VehicleEquipment::labelOf(\App\Models\VehicleEquipmentItem::find((int) $id), \App\Support\VehicleEquipment::statusOfItem($v, (int) $id)) ?? $dash,
             ];
         }
 

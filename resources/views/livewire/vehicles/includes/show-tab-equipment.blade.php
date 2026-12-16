@@ -10,11 +10,19 @@
     </div>
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         @foreach(\App\Support\VehicleEquipment::items($vehicle) as $item)
+        @if($item->kind === \App\Models\VehicleEquipmentItem::KIND_HEADING)
+        <div class="md:col-span-2 flex items-center gap-3 {{ $loop->first ? '' : 'mt-2' }}">
+            <div class="w-1 h-4 bg-[#c9a847] rounded-full"></div>
+            <h4 class="text-sm font-semibold text-zinc-700 dark:text-zinc-200">{{ $item->name }}</h4>
+            <div class="flex-1 border-t border-zinc-200 dark:border-zinc-700"></div>
+        </div>
+        @continue
+        @endif
         @php
             $row   = $equipmentValues->get($item->id);
             $shown = $item->kind === \App\Models\VehicleEquipmentItem::KIND_COUNT
                 ? $row?->count
-                : \App\Support\VehicleEquipment::statusLabel($row?->status);
+                : \App\Support\VehicleEquipment::labelOf($item, $row?->status);
         @endphp
         <div>
             <p class="text-xs text-zinc-400 dark:text-zinc-500 mb-0.5">{{ $item->name }}</p>

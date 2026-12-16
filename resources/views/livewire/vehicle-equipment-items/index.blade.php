@@ -7,7 +7,7 @@
     $seg = fn (bool $on) => 'rounded-lg px-2 py-2 text-sm text-center transition border '.($on
         ? 'border-2 border-[#c9a847] bg-[#c9a847]/10 text-zinc-800 dark:text-zinc-100 font-semibold'
         : 'border-zinc-300 dark:border-zinc-600 text-zinc-600 dark:text-zinc-300 hover:border-[#c9a847]');
-    $kindIcon = ['count' => '#', 'status' => '◐'];
+    $kindIcon = ['count' => '#', 'status' => '◐', 'list' => '☰', 'heading' => '§'];
 @endphp
 
 <div class="max-w-4xl mx-auto p-6 space-y-6">
@@ -48,7 +48,7 @@
                         @if($inUse)
                             <p class="text-xs rounded-md bg-amber-50 dark:bg-amber-900/20 text-amber-800 dark:text-amber-300 px-3 py-2 mb-2">🔒 {{ __('home.ve_kind_locked') }}</p>
                         @endif
-                        <div class="grid grid-cols-2 gap-2">
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                             @foreach(VehicleEquipmentItem::KINDS as $option)
                                 <button type="button" wire:click="setKind({{ $item->id }}, '{{ $option }}')" @disabled($inUse)
                                         class="{{ $seg($item->kind === $option) }} {{ $inUse && $item->kind !== $option ? 'opacity-40 cursor-not-allowed' : '' }}">
@@ -57,7 +57,32 @@
                             @endforeach
                         </div>
                         <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1.5">{{ __('home.ve_kind_hint') }}</p>
+                        @if($item->kind === VehicleEquipmentItem::KIND_HEADING)
+                            <p class="text-xs rounded-md bg-zinc-50 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 px-3 py-2 mt-2">§ {{ __('home.ve_heading_hint') }}</p>
+                        @endif
                     </div>
+
+                    {{-- خيارات القائمة: يكتبها المدير كخيارات سؤال الاختيار في الاستبيان --}}
+                    @if($item->kind === VehicleEquipmentItem::KIND_LIST)
+                        <div>
+                            <label class="{{ $lbl }}">{{ __('home.ve_options') }}</label>
+                            <div class="space-y-2">
+                                @foreach($draftOptions as $i => $opt)
+                                    <div class="flex items-center gap-2" wire:key="ve-opt-{{ $item->id }}-{{ $i }}">
+                                        <span class="text-zinc-400 text-sm w-5 text-center">{{ $loop->iteration }}</span>
+                                        <input type="text" wire:model="draftOptions.{{ $i }}.label" autocomplete="off" maxlength="100"
+                                               placeholder="{{ __('home.ve_option_placeholder') }}" class="{{ $inp }}" />
+                                        <button type="button" wire:click="moveOption({{ $i }}, -1)" @disabled($loop->first) class="px-1.5 py-1 text-zinc-400 hover:text-zinc-700 disabled:opacity-30">↑</button>
+                                        <button type="button" wire:click="moveOption({{ $i }}, 1)" @disabled($loop->last) class="px-1.5 py-1 text-zinc-400 hover:text-zinc-700 disabled:opacity-30">↓</button>
+                                        <button type="button" wire:click="removeOption({{ $i }})" class="px-1.5 py-1 text-red-500 hover:text-red-700">✕</button>
+                                    </div>
+                                @endforeach
+                            </div>
+                            @error('draftOptions')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
+                            <button type="button" wire:click="addOption" class="mt-2 text-xs px-3 py-1.5 rounded-lg border border-dashed border-zinc-300 dark:border-zinc-600 text-zinc-600 dark:text-zinc-300 hover:border-[#c9a847]">+ {{ __('home.ve_option_add') }}</button>
+                            <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1.5">{{ __('home.ve_options_hint') }}</p>
+                        </div>
+                    @endif
 
                     {{-- التفعيل: مفتاح كمفتاح «بوابة المقرات» في الاستبيان --}}
                     <div class="rounded-lg border border-zinc-200 dark:border-zinc-700 px-3 py-2.5 flex items-center gap-3">
@@ -82,6 +107,7 @@
                             </div>
                             <div class="text-xs text-zinc-500 mt-1 truncate">
                                 {{ $kindIcon[$item->kind] }} {{ __('home.ve_kind_'.$item->kind) }}
+                                @if($item->kind === VehicleEquipmentItem::KIND_LIST) · {{ collect($item->optionList())->pluck('label')->implode('، ') }} @endif
                                 @if($inUse) · {{ trans_choice('home.ve_used_on', $item->values_count, ['count' => $item->values_count]) }} @endif
                             </div>
                         </button>
@@ -103,7 +129,7 @@
         {{-- + إضافة: كل زرّ نوعٌ، والضغط يُنشئ العنصر ويفتحه للكتابة --}}
         <div class="rounded-xl border-2 border-dashed border-zinc-300 dark:border-zinc-600 p-4">
             <div class="text-sm font-semibold text-zinc-600 dark:text-zinc-300 mb-3">+ {{ __('home.ve_add') }}</div>
-            <div class="grid grid-cols-2 gap-2 text-sm">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-sm">
                 @foreach(VehicleEquipmentItem::KINDS as $option)
                     <button type="button" wire:click="addItem('{{ $option }}')"
                             class="rounded-lg border border-zinc-200 dark:border-zinc-700 px-3 py-2 text-start text-zinc-700 dark:text-zinc-200 hover:border-[#c9a847] hover:bg-[#c9a847]/5 transition">

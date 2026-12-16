@@ -83,10 +83,10 @@ class MultiVehicle extends Component
             $snapshot[$key] = $this->$key;
         }
         // كل عنصر حالة فلترٌ مسطَّح `eqs_{id}` — فيمرّ بآلية الفلاتر المتعددة نفسها
-        foreach (\App\Support\VehicleEquipment::reportStatusItems() as $id => $_) {
+        foreach (\App\Support\VehicleEquipment::reportChoices() as $id => $choices) {
             $snapshot['eqs_'.$id] = array_values(array_intersect(
                 (array) ($this->equipmentStatus[$id] ?? []),
-                array_keys(\App\Support\VehicleEquipment::statusOptions()),
+                array_keys($choices),
             ));
         }
 
@@ -211,8 +211,8 @@ class MultiVehicle extends Component
         $allowed = $this->allowedGovIds();
 
         $statusTotals = [];
-        foreach (\App\Support\VehicleEquipment::reportStatusItems() as $id => $_) {
-            $statusTotals['eqs_'.$id] = count(\App\Support\VehicleEquipment::statusOptions());
+        foreach (\App\Support\VehicleEquipment::reportChoices() as $id => $choices) {
+            $statusTotals['eqs_'.$id] = count($choices);
         }
 
         return $this->optionTotalsCache = $statusTotals + [
@@ -368,6 +368,7 @@ class MultiVehicle extends Component
             'workingHoursOptions' => VehicleWorkingHour::orderBy('name')->get(),
             'brands'              => VehicleBrand::orderBy('name')->get(),
             'equipmentStatusItems' => \App\Support\VehicleEquipment::reportStatusItems(),
+            'equipmentChoices'     => \App\Support\VehicleEquipment::reportChoices(),
         ]);
     }
 }
