@@ -16,19 +16,42 @@
     <div class="space-y-2">
         <h1 class="text-2xl font-semibold text-zinc-800 dark:text-zinc-100">{{ __('home.ve_title') }}</h1>
         <p class="text-sm text-zinc-500 dark:text-zinc-400 leading-relaxed">{{ __('home.ve_hint') }}</p>
+        <button type="button" wire:click="openPreview"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg border border-[#c9a847] text-[#b8962e] hover:bg-[#c9a847]/10 transition">
+            👁 {{ __('home.ve_preview') }}
+        </button>
     </div>
+
+    {{-- معاينة التاب: القطعة نفسها التي يُرسم بها تاب «التجهيزات» بلا حفظ --}}
+    @if($showPreview)
+        <div class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-4" wire:click.self="closePreview">
+            <div class="w-full max-w-3xl my-8 rounded-xl bg-white dark:bg-zinc-900 shadow-xl border border-zinc-200 dark:border-zinc-700 p-5 space-y-4">
+                <div class="flex items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-lg font-semibold text-zinc-800 dark:text-zinc-100">{{ __('home.ve_preview_title') }}</h2>
+                        <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">{{ __('home.ve_preview_note') }}</p>
+                    </div>
+                    <button type="button" wire:click="closePreview" class="text-xs px-3 py-1 rounded-full border border-zinc-300 text-zinc-600 hover:bg-zinc-100 dark:border-zinc-600 dark:text-zinc-300 dark:hover:bg-zinc-800">{{ __('home.close') }}</button>
+                </div>
+                @include('livewire.vehicles.includes.equipment-fields', ['equipmentItems' => $previewItems, 'preview' => true])
+            </div>
+        </div>
+    @endif
 
     {{-- العناصر بترتيب ظهورها في تاب التجهيزات --}}
     <div class="space-y-3">
+        @php($num = 0)
         @forelse($items as $item)
+            @php($isHeading = $item->kind === VehicleEquipmentItem::KIND_HEADING)
+            @php($num += $isHeading ? 0 : 1)
             @php($isOpen = $editing === $item->id)
             @php($inUse = $item->values_count > 0)
             <div wire:key="ve-{{ $item->id }}"
-                 class="rounded-xl border bg-white dark:bg-zinc-900 shadow-sm {{ $isOpen ? 'border-2 border-[#c9a847] p-4 space-y-3' : 'border-zinc-200 dark:border-zinc-700 p-4' }} {{ ! $item->is_active && ! $isOpen ? 'opacity-70' : '' }}">
+                 class="rounded-xl border shadow-sm {{ $isHeading && ! $isOpen ? 'bg-[#c9a847]/10 dark:bg-[#c9a847]/10 border-[#c9a847]/40 border-s-4 border-s-[#c9a847] p-3' : 'bg-white dark:bg-zinc-900' }} {{ $isOpen ? 'border-2 border-[#c9a847] p-4 space-y-3' : ($isHeading ? '' : 'border-zinc-200 dark:border-zinc-700 p-4') }} {{ ! $item->is_active && ! $isOpen ? 'opacity-70' : '' }}">
 
                 @if($isOpen)
                     <div class="flex items-center justify-between gap-2">
-                        <span class="text-sm font-semibold text-[#b8962e]">{{ $loop->iteration }} · {{ $kindIcon[$item->kind] }} {{ __('home.ve_kind_'.$item->kind) }}</span>
+                        <span class="text-sm font-semibold text-[#b8962e]">{{ $isHeading ? '' : $num.' · ' }}{{ $kindIcon[$item->kind] }} {{ __('home.ve_kind_'.$item->kind) }}</span>
                         <div class="flex items-center gap-2">
                             <button type="button" wire:click="cancelEditing" class="text-xs px-3 py-1 rounded-full border border-zinc-300 text-zinc-600 hover:bg-zinc-100 dark:border-zinc-600 dark:text-zinc-300 dark:hover:bg-zinc-800">{{ __('home.cancel') }}</button>
                             <button type="button" wire:click="doneEditing" class="text-xs px-3 py-1 rounded-full bg-zinc-200 text-zinc-700 hover:bg-zinc-300 dark:bg-zinc-700 dark:text-zinc-200">{{ __('home.sv_done') }}</button>
@@ -99,14 +122,19 @@
                     <div class="flex items-start gap-3">
                         <button type="button" wire:click="edit({{ $item->id }})" class="flex-1 min-w-0 text-start cursor-pointer">
                             <div class="flex items-center gap-2">
-                                <span class="text-zinc-400 text-sm">{{ $loop->iteration }}</span>
-                                <span class="font-semibold truncate text-zinc-800 dark:text-zinc-100">{{ $item->name }}</span>
+                                @if($isHeading)
+                                    <span class="text-[#b8962e] text-sm">§</span>
+                                    <span class="font-bold text-base truncate text-[#8a6f1f] dark:text-[#c9a847]">{{ $item->name }}</span>
+                                @else
+                                    <span class="text-zinc-400 text-sm">{{ $num }}</span>
+                                    <span class="font-semibold truncate text-zinc-800 dark:text-zinc-100">{{ $item->name }}</span>
+                                @endif
                                 @unless($item->is_active)
                                     <span class="shrink-0 text-[11px] font-medium px-2 py-0.5 rounded-full bg-zinc-200 dark:bg-zinc-700 text-zinc-600 dark:text-zinc-300">{{ __('home.ve_inactive_badge') }}</span>
                                 @endunless
                             </div>
                             <div class="text-xs text-zinc-500 mt-1 truncate">
-                                {{ $kindIcon[$item->kind] }} {{ __('home.ve_kind_'.$item->kind) }}
+                                @if($isHeading) {{ __('home.ve_kind_heading') }} @else {{ $kindIcon[$item->kind] }} {{ __('home.ve_kind_'.$item->kind) }} @endif
                                 @if($item->kind === VehicleEquipmentItem::KIND_LIST) · {{ collect($item->optionList())->pluck('label')->implode('، ') }} @endif
                                 @if($inUse) · {{ trans_choice('home.ve_used_on', $item->values_count, ['count' => $item->values_count]) }} @endif
                             </div>

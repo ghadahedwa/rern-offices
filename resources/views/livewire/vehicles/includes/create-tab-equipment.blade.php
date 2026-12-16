@@ -11,38 +11,7 @@
             <div class="w-1 h-5 bg-[#c9a847] rounded-full"></div>
             <h3 class="text-sm font-semibold text-zinc-600 dark:text-zinc-400 uppercase tracking-wide">{{ __('home.section_vehicle_equipment') }}</h3>
         </div>
-        {{-- العناصر من «إدارة النظام»: صفٌّ ثابت لكل عنصر بخانةٍ بحسب نوعه — فلا يُنسى عنصر --}}
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-            @foreach($equipmentItems as $item)
-            @if($item->kind === \App\Models\VehicleEquipmentItem::KIND_HEADING)
-            <div wire:key="equipment-{{ $item->id }}" class="md:col-span-2 flex items-center gap-3 {{ $loop->first ? '' : 'mt-3' }}">
-                <div class="w-1 h-4 bg-[#c9a847] rounded-full"></div>
-                <h4 class="text-sm font-semibold text-zinc-700 dark:text-zinc-200">{{ $item->name }}</h4>
-                <div class="flex-1 border-t border-zinc-200 dark:border-zinc-700"></div>
-            </div>
-            @continue
-            @endif
-            <div wire:key="equipment-{{ $item->id }}">
-                <label class="{{ $lbl }}">
-                    {{ $item->name }}
-                    @unless($item->is_active)
-                        <span class="ms-1 text-[11px] font-normal text-zinc-400">({{ __('home.ve_inactive_badge') }})</span>
-                    @endunless
-                </label>
-                @if($item->kind === \App\Models\VehicleEquipmentItem::KIND_COUNT)
-                    <input wire:model="equipment.{{ $item->id }}" type="number" min="0" placeholder="0" class="{{ $inp }}" />
-                @else
-                    <select wire:model="equipment.{{ $item->id }}" class="{{ $inp }}">
-                        <option value="">{{ __('home.select_option') }}</option>
-                        @foreach($item->choiceMap() as $val => $label)
-                            <option value="{{ $val }}">{{ $label }}</option>
-                        @endforeach
-                    </select>
-                @endif
-                @error('equipment.'.$item->id) <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
-            </div>
-            @endforeach
-        </div>
+        @include('livewire.vehicles.includes.equipment-fields', ['equipmentItems' => $equipmentItems])
     </div>
     {{-- ── الأجهزة المعطلة ── --}}
     <div class="rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-sm p-5">

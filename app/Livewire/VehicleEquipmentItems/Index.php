@@ -36,6 +36,9 @@ class Index extends Component
     /** خيارات عنصر «قائمة» المفتوح: [{key,label}] — المفتاح من الجدول ويُفحص عند الحفظ (يصل من المتصفح). */
     public array $draftOptions = [];
 
+    /** معاينة تاب «التجهيزات» كما يراه المفتش — قراءة فقط */
+    public bool $showPreview = false;
+
     public bool $showDelete = false;
     public ?int $deletingId = null;
     public string $deletingLabel = '';
@@ -397,10 +400,23 @@ class Index extends Component
         $this->reset('deletingId', 'deletingLabel', 'deletingWarning', 'showDelete');
     }
 
+    public function openPreview(): void
+    {
+        $this->guard();
+        $this->showPreview = true;
+    }
+
+    public function closePreview(): void
+    {
+        $this->showPreview = false;
+    }
+
     public function render()
     {
         return view('livewire.vehicle-equipment-items.index', [
-            'items' => VehicleEquipmentItem::query()->withCount('values')->ordered()->get(),
+            'items'        => VehicleEquipmentItem::query()->withCount('values')->ordered()->get(),
+            // ما تراه سيارةٌ جديدة: المفعَّل وحده (التاب نفسه يقرأ من VehicleEquipment::items)
+            'previewItems' => $this->showPreview ? \App\Support\VehicleEquipment::items() : collect(),
         ]);
     }
 }

@@ -179,3 +179,19 @@ it('العنوان يظهر في فورم السيارة وعرضها كعنوا
 
     expect($html)->toContain('قسم الشبكة')->and($html)->not->toContain('equipment.'.VehicleEquipmentItem::where('kind', 'heading')->value('id'));
 })->skip(fn () => ! view()->exists('livewire.vehicles.includes.create-tab-equipment'));
+
+it('زرّ المعاينة يرسم عناصر التاب المفعَّلة قراءةً فقط ويُغلق', function () {
+    $this->actingAs(listAdmin());
+    $off = VehicleEquipmentItem::create(['name' => 'عنصر موقوف', 'kind' => 'count', 'order' => 91, 'is_active' => false]);
+    $on  = VehicleEquipmentItem::create(['name' => 'عنصر ظاهر', 'kind' => 'count', 'order' => 92, 'is_active' => true]);
+
+    $c = Livewire::test(\App\Livewire\VehicleEquipmentItems\Index::class);
+    $c->assertDontSee(__('home.ve_preview_title'));
+    $c->call('openPreview');
+    $c->assertSee(__('home.ve_preview_title'));
+    $c->assertDontSeeHtml('wire:model="equipment.');
+    $c->assertSeeHtml('wire:key="equipment-'.$on->id.'"');
+    $c->assertDontSeeHtml('wire:key="equipment-'.$off->id.'"');
+    $c->call('closePreview');
+    $c->assertDontSee(__('home.ve_preview_title'));
+});
