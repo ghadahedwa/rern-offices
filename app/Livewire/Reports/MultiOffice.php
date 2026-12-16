@@ -192,8 +192,16 @@ class MultiOffice extends Component
             ->get();
     }
 
+    /** التقرير الشامل للسوبر أدمن وحده (طلب العميل 2026-12-15) — الزرّ مخفيّ لغيره، والنداء يصل بلا زرّ */
+    protected function guardComprehensive(): void
+    {
+        abort_unless(auth()->user()?->hasRole('super-admin'), 403);
+    }
+
     public function exportExcel()
     {
+        $this->guardComprehensive();
+
         if (! $this->hasSearched) {
             Flux::toast(variant: 'warning', text: __('home.report_search_prompt'));
             return;
@@ -207,6 +215,8 @@ class MultiOffice extends Component
 
     public function exportPdf()
     {
+        $this->guardComprehensive();
+
         if (! $this->hasSearched) {
             Flux::toast(variant: 'warning', text: __('home.report_search_prompt'));
             return;

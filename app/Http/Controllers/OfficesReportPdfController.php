@@ -13,10 +13,8 @@ class OfficesReportPdfController extends Controller
     public function __invoke(Request $request)
     {
         $user = $request->user();
-        abort_unless(
-            $user?->hasRole('super-admin') || $user?->can('offices.export'),
-            403
-        );
+        // التقرير الشامل للسوبر أدمن وحده (طلب العميل 2026-12-15) — الرابط يُفتح منسوخاً
+        abort_unless($user?->hasRole('super-admin'), 403);
 
         $ids = session('report_office_ids', []);
         abort_if(empty($ids), 404, 'لا توجد نتائج للعرض');

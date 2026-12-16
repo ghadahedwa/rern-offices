@@ -79,7 +79,6 @@ it('re-checks the restriction on multi-office PDFs whatever ids the session hold
 
     expect($offices()->pluck('name')->all())->toBe(['مقر كريمة توثيق']);
 })->with([
-    'pdf'        => ['reports.multi-office.pdf', 'print.multi-office-pdf'],
     'custom pdf' => ['reports.multi-office.custom-pdf', 'print.multi-office-custom-pdf'],
 ]);
 

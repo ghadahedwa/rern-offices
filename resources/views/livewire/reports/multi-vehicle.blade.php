@@ -142,24 +142,6 @@
         {{-- ── التقريران: شامل / مخصّص ── --}}
         <div class="rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-sm divide-y divide-zinc-100 dark:divide-zinc-700">
 
-            {{-- تقرير شامل --}}
-            <div class="p-5 flex items-center justify-between gap-4 flex-wrap">
-                <div>
-                    <h3 class="text-sm font-semibold text-zinc-700 dark:text-zinc-200">{{ __('home.report_comprehensive_title') }}</h3>
-                    <p class="text-xs text-zinc-400 dark:text-zinc-500 mt-0.5">{{ __('home.report_comprehensive_hint') }}</p>
-                </div>
-                <div class="flex items-center gap-2">
-                    <button type="button" wire:click="exportExcel" wire:loading.attr="disabled" wire:target="exportExcel" class="{{ $excelBtn }}">
-                        {!! $excelSvg !!}
-                        {{ __('home.report_export_excel') }}
-                    </button>
-                    <button type="button" wire:click="exportPdf" wire:loading.attr="disabled" wire:target="exportPdf" class="{{ $pdfBtn }}">
-                        {!! $excelSvg !!}
-                        {{ __('home.report_export_pdf') }}
-                    </button>
-                </div>
-            </div>
-
             {{-- تقرير مخصّص --}}
             <div class="p-5 space-y-4">
                 <div class="flex items-center justify-between gap-4 flex-wrap">

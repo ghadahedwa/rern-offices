@@ -258,7 +258,8 @@
         {{-- ── التقريران: شامل / مخصّص ── --}}
         <div class="rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-sm divide-y divide-zinc-100 dark:divide-zinc-700">
 
-            {{-- تقرير شامل --}}
+            {{-- تقرير شامل — للسوبر أدمن وحده (طلب العميل 2026-12-15؛ الحارس في الإجراءين والكنترولر) --}}
+            @if(auth()->user()?->hasRole('super-admin'))
             <div class="p-5 flex items-center justify-between gap-4 flex-wrap">
                 <div>
                     <h3 class="text-sm font-semibold text-zinc-700 dark:text-zinc-200">{{ __('home.report_comprehensive_title') }}</h3>
@@ -275,6 +276,7 @@
                     </button>
                 </div>
             </div>
+            @endif
 
             {{-- تقرير مخصّص --}}
             <div class="p-5 space-y-4">

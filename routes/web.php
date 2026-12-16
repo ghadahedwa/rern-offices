@@ -176,7 +176,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('reports/devices/pdf', \App\Http\Controllers\DeviceCountPdfController::class)->name('reports.device-count.pdf');
     Route::livewire('reports/stats-comparison', \App\Livewire\Reports\StatsComparison::class)->name('reports.stats-comparison');
     Route::livewire('reports/multi-vehicle', \App\Livewire\Reports\MultiVehicle::class)->name('reports.multi-vehicle');
-    Route::get('reports/multi-vehicle/pdf', \App\Http\Controllers\VehiclesReportPdfController::class)->name('reports.multi-vehicle.pdf');
     Route::get('reports/multi-vehicle/custom-pdf', \App\Http\Controllers\MultiVehicleCustomPdfController::class)->name('reports.multi-vehicle.custom-pdf');
     Route::livewire('reports/vehicle-devices', \App\Livewire\Reports\VehicleDeviceCount::class)->name('reports.vehicle-device-count');
     Route::get('reports/vehicle-devices/pdf', \App\Http\Controllers\VehicleDeviceCountPdfController::class)->name('reports.vehicle-device-count.pdf');

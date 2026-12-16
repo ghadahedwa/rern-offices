@@ -54,20 +54,6 @@ it('reads the current year in Cairo time, not UTC', function () {
     expect(VehicleColumns::currentYear())->toBe(2027);
 });
 
-it('prints the same figures in the comprehensive pdf', function () {
-    $html = view('print.multi-vehicle-pdf', [
-        'vehicles'   => collect([$this->vehicle->load(['governorate', 'locations', 'brokenDevices'])]),
-        'logoBase64' => null,
-    ])->render();
-
-    expect($html)
-        ->toContain('متوسط الدعم اليومي:</span> <span class="v">7')
-        ->toContain('متوسط الانتقال اليومي:</span> <span class="v">3')
-        ->toContain('عدد الانتقالات العادية:</span> <span class="v">42 (2025)')
-        ->toContain('عدد الانتقالات الفورية:</span> <span class="v">10 (2026 حتى الآن)')
-        ->toContain('1,000 (2026 حتى الآن)');
-});
-
 it('shows trips on the dashboard and flags the current year', function () {
     $admin = tap(User::factory()->create())->assignRole(Role::findOrCreate('super-admin', 'web'));
 

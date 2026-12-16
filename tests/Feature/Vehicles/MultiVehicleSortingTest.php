@@ -56,16 +56,6 @@ it('falls back to the default for an unknown column from the link', function () 
     expect(multiNames($t))->toBe(['ب', 'ج', 'أ']);
 });
 
-it('prints the comprehensive pdf in the screen order', function () {
-    $get = capturePdfVehicles('print.multi-vehicle-pdf');
-
-    Livewire::actingAs($this->admin)->test(MultiVehicle::class)
-        ->call('search')->call('sort', 'name')->call('sort', 'name')->call('exportPdf');
-
-    $this->actingAs($this->admin)->get(route('reports.multi-vehicle.pdf'))->assertOk();
-    expect($get())->toBe(['ج', 'ب', 'أ']);
-});
-
 it('prints the custom pdf in the screen order', function () {
     $get = capturePdfVehicles('print.multi-vehicle-custom-pdf');
 

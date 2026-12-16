@@ -25,8 +25,6 @@ class MultiVehicle extends Component
 {
     use WithPagination, \App\Livewire\Concerns\WithTableSorting;
 
-    /** أقصى عدد سيارات لتقرير الـ PDF الشامل (تقرير مقارنة) — الأعداد الأكبر تُصدَّر Excel */
-    private const MAX_PDF_VEHICLES = 200;
 
     /** أقصى عدد أعمدة لتقرير الـ PDF المخصّص (A4 خط 10pt: ≤8 عمودي · 9-12 عرضي · >12 → Excel) */
     private const MAX_CUSTOM_PDF_COLS = 12;
@@ -129,37 +127,6 @@ class MultiVehicle extends Component
                 'locations', 'brokenDevices.deviceType', 'statistics',
             ])
             ->get();
-    }
-
-    public function exportExcel()
-    {
-        if (! $this->hasSearched) {
-            Flux::toast(variant: 'warning', text: __('home.report_search_prompt'));
-            return;
-        }
-
-        return Excel::download(
-            new VehiclesExport($this->exportVehicles()),
-            'vehicles-report-' . now()->format('Ymd-His') . '.xlsx'
-        );
-    }
-
-    public function exportPdf()
-    {
-        if (! $this->hasSearched) {
-            Flux::toast(variant: 'warning', text: __('home.report_search_prompt'));
-            return;
-        }
-
-        $ids = $this->buildQuery($this->allowedGovIds())->pluck('id')->all();
-
-        if (count($ids) > self::MAX_PDF_VEHICLES) {
-            Flux::toast(variant: 'warning', text: __('home.report_pdf_max_exceeded', ['max' => self::MAX_PDF_VEHICLES]));
-            return;
-        }
-
-        session(['report_vehicle_ids' => $ids]);
-        $this->js("window.open('" . route('reports.multi-vehicle.pdf') . "', '_blank')");
     }
 
     /**
