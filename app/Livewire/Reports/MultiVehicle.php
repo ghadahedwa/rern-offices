@@ -56,12 +56,14 @@ class MultiVehicle extends Component
     public string $mobilityBag = '';
     public array $generatorStatus = [];
     public array $cameras = [];
+    /** عناصر الحالة من القائمة (غير الثلاثة القديمة): معرّف العنصر ← الحالات المختارة */
+    public array $equipmentStatus = [];
 
     /** كل أسماء خصائص الفلاتر — تُستخدم في snapshot الـ "بحث" والتصفير */
     protected array $filterKeys = [
         'governorateIds', 'vehicleIds', 'typeIds', 'workSystemIds', 'workingHoursIds', 'brandIds', 'statuses',
         'manufactureYearFrom', 'manufactureYearTo', 'operatedAtFrom', 'operatedAtTo', 'licenseExpiryFrom', 'licenseExpiryTo',
-        'mobilityBag', 'generatorStatus', 'cameras',
+        'mobilityBag', 'generatorStatus', 'cameras', 'equipmentStatus',
     ];
 
     public function mount(): void
@@ -80,6 +82,14 @@ class MultiVehicle extends Component
         foreach ($this->filterKeys as $key) {
             $snapshot[$key] = $this->$key;
         }
+        // كل عنصر حالة فلترٌ مسطَّح `eqs_{id}` — فيمرّ بآلية الفلاتر المتعددة نفسها
+        foreach (\App\Support\VehicleEquipment::reportStatusItems() as $id => $_) {
+            $snapshot['eqs_'.$id] = array_values(array_intersect(
+                (array) ($this->equipmentStatus[$id] ?? []),
+                array_keys(\App\Support\VehicleEquipment::statusOptions()),
+            ));
+        }
+
         $this->applied     = $snapshot;
         $this->hasSearched = true;
 
@@ -124,7 +134,7 @@ class MultiVehicle extends Component
     {
         return $this->buildQuery($this->allowedGovIds())
             ->with([
-                'locations', 'brokenDevices.deviceType', 'statistics',
+                'locations', 'brokenDevices.deviceType', 'statistics', 'equipmentValues.item',
             ])
             ->get();
     }
@@ -200,7 +210,12 @@ class MultiVehicle extends Component
 
         $allowed = $this->allowedGovIds();
 
-        return $this->optionTotalsCache = [
+        $statusTotals = [];
+        foreach (\App\Support\VehicleEquipment::reportStatusItems() as $id => $_) {
+            $statusTotals['eqs_'.$id] = count(\App\Support\VehicleEquipment::statusOptions());
+        }
+
+        return $this->optionTotalsCache = $statusTotals + [
             'governorateIds'  => $allowed === null ? Governorate::count() : count($allowed),
             'vehicleIds'      => $this->scopedVehicles($allowed)->count(),
             'typeIds'         => VehicleType::count(),
@@ -251,9 +266,16 @@ class MultiVehicle extends Component
             ->when($f['operatedAtTo'] ?? null, fn ($q) => $q->whereDate('operated_at', '<=', $f['operatedAtTo']))
             ->when($f['licenseExpiryFrom'] ?? null, fn ($q) => $q->whereDate('license_expiry_date', '>=', $f['licenseExpiryFrom']))
             ->when($f['licenseExpiryTo'] ?? null, fn ($q) => $q->whereDate('license_expiry_date', '<=', $f['licenseExpiryTo']))
-            ->when($f['mobilityBag'] ?? '', fn ($q) => $q->where('mobility_bag', $f['mobilityBag']))
-            ->when($this->multiActive('generatorStatus'), fn ($q) => $q->whereIn('generator_status', $f['generatorStatus']))
-            ->when($this->multiActive('cameras'), fn ($q) => $q->whereIn('surveillance_cameras', $f['cameras']))
+            ->when($f['mobilityBag'] ?? '', fn ($q) => \App\Support\VehicleEquipment::whereStatus($q, 'mobility_bag', $f['mobilityBag']))
+            ->when($this->multiActive('generatorStatus'), fn ($q) => \App\Support\VehicleEquipment::whereStatus($q, 'generator_status', $f['generatorStatus']))
+            ->when($this->multiActive('cameras'), fn ($q) => \App\Support\VehicleEquipment::whereStatus($q, 'surveillance_cameras', $f['cameras']))
+            ->tap(function ($q) use ($f) {
+                foreach (\App\Support\VehicleEquipment::reportStatusItems() as $id => $_) {
+                    if ($this->multiActive('eqs_'.$id)) {
+                        \App\Support\VehicleEquipment::whereItemStatus($q, (int) $id, $f['eqs_'.$id]);
+                    }
+                }
+            })
             ->tap(fn ($q) => \App\Support\TableSort::apply(
                 $q, $this->sortBy, $this->sortDir, $this->sortableColumns(),
                 fn ($q) => $this->defaultOrder($q),
@@ -345,6 +367,7 @@ class MultiVehicle extends Component
             'workSystems'         => VehicleWorkSystem::orderBy('name')->get(),
             'workingHoursOptions' => VehicleWorkingHour::orderBy('name')->get(),
             'brands'              => VehicleBrand::orderBy('name')->get(),
+            'equipmentStatusItems' => \App\Support\VehicleEquipment::reportStatusItems(),
         ]);
     }
 }

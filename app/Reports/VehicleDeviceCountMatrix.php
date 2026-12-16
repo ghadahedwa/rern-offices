@@ -30,8 +30,8 @@ class VehicleDeviceCountMatrix
         $workingCols = ! $showWorking
             ? []
             : ($workingSel
-                ? array_filter(VehicleDeviceCount::DEVICES, fn ($k) => in_array($k, $workingSel, true), ARRAY_FILTER_USE_KEY)
-                : VehicleDeviceCount::DEVICES);
+                ? array_filter(VehicleDeviceCount::devices(), fn ($k) => in_array((string) $k, array_map('strval', $workingSel), true), ARRAY_FILTER_USE_KEY)
+                : VehicleDeviceCount::devices());
 
         // أنواع المعطلة المعروضة (المختارة أو الكل) — فقط لو مفعّل عرضها
         $brokenTypes = $showBroken
@@ -47,28 +47,22 @@ class VehicleDeviceCountMatrix
             ->orderBy('order')->orderBy('id')
             ->get(['id', 'name']);
 
-        // مجاميع التجهيزات العاملة (الأعمدة المختارة فقط)
+        // مجاميع التجهيزات العاملة (العناصر المختارة فقط) من جدول القيم
         $sums = [];
         if (! empty($workingCols)) {
-            $selects = ['governorate_id'];
-            foreach (array_keys($workingCols) as $col) {
-                $selects[] = "COALESCE(SUM({$col}),0) as {$col}";
-            }
-
-            $deviceRows = Vehicle::query()
-                ->when($allowedGovIds !== null, fn ($q) => $q->whereIn('governorate_id', $allowedGovIds))
-                ->when($govIds, fn ($q) => $q->whereIn('governorate_id', $govIds))
-                ->selectRaw(implode(', ', $selects))
-                ->groupBy('governorate_id')
+            $deviceRows = \App\Models\VehicleEquipmentValue::query()
+                ->join('vehicles', 'vehicles.id', '=', 'vehicle_equipment_values.vehicle_id')
+                ->whereIn('vehicle_equipment_values.vehicle_equipment_item_id', array_keys($workingCols))
+                ->when($allowedGovIds !== null, fn ($q) => $q->whereIn('vehicles.governorate_id', $allowedGovIds))
+                ->when($govIds, fn ($q) => $q->whereIn('vehicles.governorate_id', $govIds))
+                ->selectRaw('vehicles.governorate_id as gid, vehicle_equipment_values.vehicle_equipment_item_id as iid, COALESCE(SUM(vehicle_equipment_values.count),0) as cnt')
+                ->groupBy('vehicles.governorate_id', 'vehicle_equipment_values.vehicle_equipment_item_id')
                 ->get();
 
             foreach ($deviceRows as $row) {
-                foreach (array_keys($workingCols) as $col) {
-                    $sums[$row->governorate_id][$col] = (int) $row->$col;
-                }
+                $sums[$row->gid][$row->iid] = (int) $row->cnt;
             }
         }
-
         // مجاميع المعطلة لكل (محافظة، نوع)
         $brokenSums = [];
         if ($brokenTypes->isNotEmpty()) {

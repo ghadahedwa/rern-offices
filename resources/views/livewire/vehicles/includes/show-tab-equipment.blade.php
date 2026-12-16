@@ -1,9 +1,5 @@
 @php
-    $statusLabels = [
-        'available'     => __('home.option_available'),
-        'not_available' => __('home.option_not_available'),
-        'broken'        => __('home.option_broken'),
-    ];
+    $equipmentValues = $vehicle->equipmentValues->keyBy('vehicle_equipment_item_id');
 @endphp
 
 {{-- التجهيزات --}}
@@ -13,41 +9,20 @@
         <h3 class="text-sm font-semibold text-zinc-600 dark:text-zinc-400 uppercase tracking-wide">{{ __('home.section_vehicle_equipment') }}</h3>
     </div>
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        @foreach(\App\Support\VehicleEquipment::items($vehicle) as $item)
+        @php
+            $row   = $equipmentValues->get($item->id);
+            $shown = $item->kind === \App\Models\VehicleEquipmentItem::KIND_COUNT
+                ? $row?->count
+                : \App\Support\VehicleEquipment::statusLabel($row?->status);
+        @endphp
         <div>
-            <p class="text-xs text-zinc-400 dark:text-zinc-500 mb-0.5">{{ __('home.mobility_bag') }}</p>
-            <p class="text-sm font-medium text-zinc-800 dark:text-zinc-100">{{ \App\Models\Vehicle::MOBILITY_BAG[$vehicle->mobility_bag] ?? __('home.no_data') }}</p>
+            <p class="text-xs text-zinc-400 dark:text-zinc-500 mb-0.5">{{ $item->name }}</p>
+            <p class="text-sm font-medium text-zinc-800 dark:text-zinc-100">{{ $shown ?? __('home.no_data') }}</p>
         </div>
-        <div>
-            <p class="text-xs text-zinc-400 dark:text-zinc-500 mb-0.5">{{ __('home.laptops_count') }}</p>
-            <p class="text-sm font-medium text-zinc-800 dark:text-zinc-100">{{ $vehicle->laptops_count ?? __('home.no_data') }}</p>
-        </div>
-        <div>
-            <p class="text-xs text-zinc-400 dark:text-zinc-500 mb-0.5">{{ __('home.fingerprints_count') }}</p>
-            <p class="text-sm font-medium text-zinc-800 dark:text-zinc-100">{{ $vehicle->fingerprints_count ?? __('home.no_data') }}</p>
-        </div>
-        <div>
-            <p class="text-xs text-zinc-400 dark:text-zinc-500 mb-0.5">{{ __('home.printers_count') }}</p>
-            <p class="text-sm font-medium text-zinc-800 dark:text-zinc-100">{{ $vehicle->printers_count ?? __('home.no_data') }}</p>
-        </div>
-        <div>
-            <p class="text-xs text-zinc-400 dark:text-zinc-500 mb-0.5">{{ __('home.collection_machines_count') }}</p>
-            <p class="text-sm font-medium text-zinc-800 dark:text-zinc-100">{{ $vehicle->collection_machines_count ?? __('home.no_data') }}</p>
-        </div>
-        <div>
-            <p class="text-xs text-zinc-400 dark:text-zinc-500 mb-0.5">{{ __('home.mifi_count') }}</p>
-            <p class="text-sm font-medium text-zinc-800 dark:text-zinc-100">{{ $vehicle->mifi_count ?? __('home.no_data') }}</p>
-        </div>
-        <div>
-            <p class="text-xs text-zinc-400 dark:text-zinc-500 mb-0.5">{{ __('home.generator_status') }}</p>
-            <p class="text-sm font-medium text-zinc-800 dark:text-zinc-100">{{ $statusLabels[$vehicle->generator_status] ?? __('home.no_data') }}</p>
-        </div>
-        <div>
-            <p class="text-xs text-zinc-400 dark:text-zinc-500 mb-0.5">{{ __('home.surveillance_cameras') }}</p>
-            <p class="text-sm font-medium text-zinc-800 dark:text-zinc-100">{{ $statusLabels[$vehicle->surveillance_cameras] ?? __('home.no_data') }}</p>
-        </div>
+        @endforeach
     </div>
 </div>
-
 <div class="border-t border-zinc-100 dark:border-zinc-700"></div>
 
 {{-- الأجهزة المعطلة --}}

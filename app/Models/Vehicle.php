@@ -71,6 +71,7 @@ class Vehicle extends Model
     public function locations(): HasMany      { return $this->hasMany(VehicleLocation::class); }
     public function brokenDevices(): HasMany  { return $this->hasMany(VehicleBrokenDevice::class); }
     public function media(): HasMany          { return $this->hasMany(VehicleMedia::class); }
+    public function equipmentValues(): HasMany { return $this->hasMany(VehicleEquipmentValue::class); }
     public function statistics(): HasMany     { return $this->hasMany(VehicleStat::class); }
 
     protected static function booted(): void

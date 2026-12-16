@@ -36,7 +36,7 @@ class MultiVehicleCustomPdfController extends Controller
             ->when($allowedGovIds !== null, fn ($q) => $q->whereIn('governorate_id', $allowedGovIds))
             ->with([
                 'governorate', 'type', 'workSystem', 'workingHour', 'brand',
-                'locations', 'brokenDevices.deviceType', 'statistics',
+                'locations', 'brokenDevices.deviceType', 'statistics', 'equipmentValues.item',
             ])
             ->get()
             // ترتيب الشاشة نفسه: المعرّفات أُخذت من استعلامها مرتّبةً (بما اختاره المستخدم أو الافتراضي)

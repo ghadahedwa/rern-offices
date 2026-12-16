@@ -67,11 +67,15 @@
             @include('livewire.reports.includes.checkbox-group', ['field' => 'statuses', 'options' => \App\Models\Vehicle::STATUSES, 'label' => __('home.vehicle_status')])
             @include('livewire.reports.includes.checkbox-group', ['field' => 'generatorStatus', 'options' => $generatorOpts, 'label' => __('home.generator_status')])
             @include('livewire.reports.includes.checkbox-group', ['field' => 'cameras', 'options' => $camerasOpts, 'label' => __('home.surveillance_cameras')])
+            {{-- عناصر الحالة الأخرى من «إدارة النظام» — فلترٌ لكلٍّ بالحالات الثلاث --}}
+            @foreach($equipmentStatusItems as $itemId => $itemName)
+                @include('livewire.reports.includes.checkbox-group', ['field' => 'equipmentStatus.'.$itemId, 'options' => \App\Support\VehicleEquipment::statusOptions(), 'label' => $itemName, 'wireKey' => 'eqs-'.$itemId])
+            @endforeach
             <div>
                 <label class="{{ $lbl }}">{{ __('home.mobility_bag') }}</label>
                 <select wire:model="mobilityBag" class="{{ $selBase }} {{ $selText($mobilityBag) }}">
                     <option value="">{{ __('home.report_select_hint') }}</option>
-                    @foreach (\App\Models\Vehicle::MOBILITY_BAG as $val => $text)<option value="{{ $val }}">{{ $text }}</option>@endforeach
+                    @foreach (\App\Support\VehicleEquipment::statusOptions() as $val => $text)<option value="{{ $val }}">{{ $text }}</option>@endforeach
                 </select>
             </div>
         </div>

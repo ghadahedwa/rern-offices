@@ -11,65 +11,31 @@
             <div class="w-1 h-5 bg-[#c9a847] rounded-full"></div>
             <h3 class="text-sm font-semibold text-zinc-600 dark:text-zinc-400 uppercase tracking-wide">{{ __('home.section_vehicle_equipment') }}</h3>
         </div>
+        {{-- العناصر من «إدارة النظام»: صفٌّ ثابت لكل عنصر بخانةٍ بحسب نوعه — فلا يُنسى عنصر --}}
         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <div>
-                <label class="{{ $lbl }}">{{ __('home.mobility_bag') }}</label>
-                <select wire:model="mobility_bag" class="{{ $inp }}">
-                    <option value="">{{ __('home.select_option') }}</option>
-                    @foreach(\App\Models\Vehicle::MOBILITY_BAG as $val => $label)
-                        <option value="{{ $val }}">{{ $label }}</option>
-                    @endforeach
-                </select>
-                @error('mobility_bag') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
+            @foreach($equipmentItems as $item)
+            <div wire:key="equipment-{{ $item->id }}">
+                <label class="{{ $lbl }}">
+                    {{ $item->name }}
+                    @unless($item->is_active)
+                        <span class="ms-1 text-[11px] font-normal text-zinc-400">({{ __('home.ve_inactive_badge') }})</span>
+                    @endunless
+                </label>
+                @if($item->kind === \App\Models\VehicleEquipmentItem::KIND_COUNT)
+                    <input wire:model="equipment.{{ $item->id }}" type="number" min="0" placeholder="0" class="{{ $inp }}" />
+                @else
+                    <select wire:model="equipment.{{ $item->id }}" class="{{ $inp }}">
+                        <option value="">{{ __('home.select_option') }}</option>
+                        @foreach(\App\Support\VehicleEquipment::statusOptions() as $val => $label)
+                            <option value="{{ $val }}">{{ $label }}</option>
+                        @endforeach
+                    </select>
+                @endif
+                @error('equipment.'.$item->id) <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
             </div>
-            <div>
-                <label class="{{ $lbl }}">{{ __('home.laptops_count') }}</label>
-                <input wire:model="laptops_count" type="number" min="0" placeholder="0" class="{{ $inp }}" />
-                @error('laptops_count') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
-            </div>
-            <div>
-                <label class="{{ $lbl }}">{{ __('home.fingerprints_count') }}</label>
-                <input wire:model="fingerprints_count" type="number" min="0" placeholder="0" class="{{ $inp }}" />
-                @error('fingerprints_count') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
-            </div>
-            <div>
-                <label class="{{ $lbl }}">{{ __('home.printers_count') }}</label>
-                <input wire:model="printers_count" type="number" min="0" placeholder="0" class="{{ $inp }}" />
-                @error('printers_count') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
-            </div>
-            <div>
-                <label class="{{ $lbl }}">{{ __('home.collection_machines_count') }}</label>
-                <input wire:model="collection_machines_count" type="number" min="0" placeholder="0" class="{{ $inp }}" />
-                @error('collection_machines_count') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
-            </div>
-            <div>
-                <label class="{{ $lbl }}">{{ __('home.mifi_count') }}</label>
-                <input wire:model="mifi_count" type="number" min="0" placeholder="0" class="{{ $inp }}" />
-                @error('mifi_count') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
-            </div>
-            <div>
-                <label class="{{ $lbl }}">{{ __('home.generator_status') }}</label>
-                <select wire:model="generator_status" class="{{ $inp }}">
-                    <option value="">{{ __('home.select_option') }}</option>
-                    <option value="available">{{ __('home.option_available') }}</option>
-                    <option value="broken">{{ __('home.option_broken') }}</option>
-                    <option value="not_available">{{ __('home.option_not_available') }}</option>
-                </select>
-                @error('generator_status') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
-            </div>
-            <div>
-                <label class="{{ $lbl }}">{{ __('home.surveillance_cameras') }}</label>
-                <select wire:model="surveillance_cameras" class="{{ $inp }}">
-                    <option value="">{{ __('home.select_option') }}</option>
-                    <option value="available">{{ __('home.option_available') }}</option>
-                    <option value="broken">{{ __('home.option_broken') }}</option>
-                    <option value="not_available">{{ __('home.option_not_available') }}</option>
-                </select>
-                @error('surveillance_cameras') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
-            </div>
+            @endforeach
         </div>
     </div>
-
     {{-- ── الأجهزة المعطلة ── --}}
     <div class="rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-sm p-5">
         <div class="flex items-center justify-between mb-5">

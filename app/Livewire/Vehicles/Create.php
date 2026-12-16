@@ -13,6 +13,7 @@ use App\Models\VehicleType;
 use App\Models\VehicleWorkingHour;
 use App\Models\VehicleWorkSystem;
 use App\Support\ArabicDigits;
+use App\Support\VehicleEquipment;
 use Flux\Flux;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -68,14 +69,8 @@ class Create extends Component
     public string $reviewer_phone  = '';
 
     // Tab 3 — التجهيزات
-    public string $mobility_bag               = '';
-    public string $laptops_count              = '';
-    public string $fingerprints_count         = '';
-    public string $printers_count             = '';
-    public string $collection_machines_count  = '';
-    public string $mifi_count                 = '';
-    public string $generator_status           = '';
-    public string $surveillance_cameras       = '';
+    /** قيم التجهيزات: معرّف العنصر ← القيمة نصاً ('' = لم يُسجَّل) — العناصر من «إدارة النظام». */
+    public array $equipment = [];
     public array $brokenDevices = []; // [device_type_id, count]
 
     // Tab 4 — الوسائط (رفع فوري — منفصل عن حفظ التاب)
@@ -416,17 +411,22 @@ class Create extends Component
         ]);
     }
 
+    /** أسماء عناصر التجهيزات في رسائل التحقق (لا «equipment.5»). */
+    protected function validationAttributes(): array
+    {
+        return $this->equipmentItems()->mapWithKeys(fn ($i) => ['equipment.'.$i->id => $i->name])->all();
+    }
+
+    /** العناصر المعروضة لهذه السيارة (المفعَّلة + ما سُجِّلت له قيمة) — تُقرأ من الجدول لا من المتصفح. */
+    private function equipmentItems()
+    {
+        return VehicleEquipment::items($this->vehicle_id ? Vehicle::find($this->vehicle_id) : null);
+    }
+
     private function validateEquipmentTab(): void
     {
         $this->validate([
-            'mobility_bag'              => ['nullable', Rule::in(array_keys(Vehicle::MOBILITY_BAG))],
-            'laptops_count'             => ['nullable', 'integer', 'min:0'],
-            'fingerprints_count'        => ['nullable', 'integer', 'min:0'],
-            'printers_count'            => ['nullable', 'integer', 'min:0'],
-            'collection_machines_count' => ['nullable', 'integer', 'min:0'],
-            'mifi_count'                => ['nullable', 'integer', 'min:0'],
-            'generator_status'          => ['nullable', Rule::in(['available', 'not_available', 'broken'])],
-            'surveillance_cameras'      => ['nullable', Rule::in(['available', 'not_available', 'broken'])],
+            ...VehicleEquipment::rules($this->equipmentItems()),
             'brokenDevices.*.device_type_id' => ['nullable', 'exists:vehicle_device_types,id'],
             'brokenDevices.*.count'          => ['nullable', 'integer', 'min:1'],
         ]);
@@ -434,16 +434,7 @@ class Create extends Component
 
     private function persistEquipmentTab(): void
     {
-        Vehicle::findOrFail($this->vehicle_id)->update([
-            'mobility_bag'              => $this->mobility_bag ?: null,
-            'laptops_count'             => $this->laptops_count !== '' ? (int) $this->laptops_count : null,
-            'fingerprints_count'        => $this->fingerprints_count !== '' ? (int) $this->fingerprints_count : null,
-            'printers_count'            => $this->printers_count !== '' ? (int) $this->printers_count : null,
-            'collection_machines_count' => $this->collection_machines_count !== '' ? (int) $this->collection_machines_count : null,
-            'mifi_count'                => $this->mifi_count !== '' ? (int) $this->mifi_count : null,
-            'generator_status'          => $this->generator_status ?: null,
-            'surveillance_cameras'      => $this->surveillance_cameras ?: null,
-        ]);
+        VehicleEquipment::save(Vehicle::findOrFail($this->vehicle_id), $this->equipment, $this->equipmentItems());
 
         VehicleBrokenDevice::where('vehicle_id', $this->vehicle_id)->delete();
         foreach ($this->brokenDevices as $row) {
@@ -494,14 +485,7 @@ class Create extends Component
         $this->reviewer_name  = $vehicle->reviewer_name ?? '';
         $this->reviewer_phone = $vehicle->reviewer_phone ?? '';
 
-        $this->mobility_bag              = $vehicle->mobility_bag ?? '';
-        $this->laptops_count             = (string) ($vehicle->laptops_count ?? '');
-        $this->fingerprints_count        = (string) ($vehicle->fingerprints_count ?? '');
-        $this->printers_count            = (string) ($vehicle->printers_count ?? '');
-        $this->collection_machines_count = (string) ($vehicle->collection_machines_count ?? '');
-        $this->mifi_count                = (string) ($vehicle->mifi_count ?? '');
-        $this->generator_status          = $vehicle->generator_status ?? '';
-        $this->surveillance_cameras      = $vehicle->surveillance_cameras ?? '';
+        $this->equipment = VehicleEquipment::load($vehicle, VehicleEquipment::items($vehicle));
 
         $this->brokenDevices = $vehicle->brokenDevices
             ->map(fn($d) => ['device_type_id' => $d->device_type_id, 'count' => $d->count])
@@ -535,6 +519,7 @@ class Create extends Component
             'workSystems'  => VehicleWorkSystem::orderBy('name')->get(),
             'workingHours' => VehicleWorkingHour::orderBy('name')->get(),
             'deviceTypes'  => VehicleDeviceType::orderBy('name')->get(),
+            'equipmentItems' => $this->equipmentItems(),
             'existingMedia' => $this->vehicle_id
                 ? VehicleMedia::where('vehicle_id', $this->vehicle_id)->get()->groupBy('type')
                 : collect(),

@@ -44,6 +44,7 @@ class Show extends Component
             'brand',
             'locations',
             'brokenDevices.deviceType',
+            'equipmentValues',
             'media',
         ]);
     }

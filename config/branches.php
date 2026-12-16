@@ -243,6 +243,7 @@ return [
             'vehicle-work-systems.*',
             'vehicle-working-hours.*',
             'vehicle-device-types.*',
+            'vehicle-equipment-items.*',
             // إعدادات المراسلات (أطراف المراسلات — قائمة مرجعية).
             // فرع المراسلات المستقل يُنشأ مع شاشات الوارد والصادر لا قبلها.
             'correspondence-entities.*',

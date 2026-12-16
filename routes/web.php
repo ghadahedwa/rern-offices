@@ -538,6 +538,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::livewire('vehicle-device-types', \App\Livewire\VehicleDeviceTypes\Index::class)->name('vehicle-device-types.index');
         Route::livewire('vehicle-device-types/create', \App\Livewire\VehicleDeviceTypes\Create::class)->name('vehicle-device-types.create');
         Route::livewire('vehicle-device-types/{vehicleDeviceType}/edit', \App\Livewire\VehicleDeviceTypes\Create::class)->name('vehicle-device-types.edit');
+
+        Route::livewire('vehicle-equipment-items', \App\Livewire\VehicleEquipmentItems\Index::class)->name('vehicle-equipment-items.index');
     });
 });
 

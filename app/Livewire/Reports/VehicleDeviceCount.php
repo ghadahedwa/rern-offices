@@ -16,14 +16,11 @@ use Maatwebsite\Excel\Facades\Excel;
 #[Title('بيان تجهيزات السيارات العددي')]
 class VehicleDeviceCount extends Component
 {
-    /** تجهيزات السيارة العاملة الخمسة: عمود قاعدة البيانات => التسمية */
-    public const DEVICES = [
-        'laptops_count'             => 'لابتوب',
-        'fingerprints_count'        => 'بصمة',
-        'printers_count'            => 'طابعات',
-        'collection_machines_count' => 'ماكينات تحصيل',
-        'mifi_count'                => 'MiFi',
-    ];
+    /** تجهيزات السيارة العاملة = عناصر العدد من «إدارة النظام»: معرّف العنصر ← الاسم */
+    public static function devices(): array
+    {
+        return \App\Support\VehicleEquipment::countColumns();
+    }
 
     // ── الفلاتر ──
     public array $governorateIds = [];
@@ -123,7 +120,7 @@ class VehicleDeviceCount extends Component
         return view('livewire.reports.vehicle-device-count', [
             'matrix'            => $matrix,
             'governorates'      => $governorates,
-            'deviceOptions'     => self::DEVICES,
+            'deviceOptions'     => self::devices(),
             'brokenTypeOptions' => VehicleDeviceType::orderBy('name')->get(),
         ]);
     }

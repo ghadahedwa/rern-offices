@@ -14,13 +14,49 @@ class VehicleColumns
 {
     private const DASH = '—';
 
-    private const GENERATOR    = ['available' => 'يعمل', 'not_available' => 'غير متوفر', 'broken' => 'معطل'];
-    private const CAMERA       = ['available' => 'تعمل', 'not_available' => 'غير متوفرة', 'broken' => 'معطلة'];
 
     /**
      * @return array<string, array{label:string, group:string, filter:null|string|array, fixed:bool, excelOnly:bool, value:\Closure}>
      */
     public static function all(): array
+    {
+        return self::withEquipmentColumns(self::baseColumns());
+    }
+
+    /**
+     * عمودٌ لكل عنصر حالة في القائمة بعد الثلاثة القديمة (المولد · الكاميرات · الشنطة) — يتولّد من «إدارة النظام»،
+     * وفلتره `eqs_{id}` (يقرؤه `MultiVehicle` و`defaultKeysForFilters` كأي فلترٍ متعدد).
+     */
+    private static function withEquipmentColumns(array $columns): array
+    {
+        $dash = self::DASH;
+        $extra = [];
+
+        foreach (\App\Support\VehicleEquipment::reportStatusItems() as $id => $name) {
+            $extra['eq_status_'.$id] = [
+                'label' => $name, 'group' => 'التجهيزات',
+                'filter' => 'eqs_'.$id, 'fixed' => false, 'excelOnly' => false,
+                'value' => fn (Vehicle $v) => \App\Support\VehicleEquipment::statusLabel(\App\Support\VehicleEquipment::statusOfItem($v, (int) $id)) ?? $dash,
+            ];
+        }
+
+        if (! $extra) {
+            return $columns;
+        }
+
+        // بعد عمود الكاميرات مباشرةً (آخر الحالات الثلاث) وقبل «الأجهزة التي تعمل»
+        $out = [];
+        foreach ($columns as $key => $def) {
+            $out[$key] = $def;
+            if ($key === 'surveillance_cameras') {
+                $out += $extra;
+            }
+        }
+
+        return $out;
+    }
+
+    private static function baseColumns(): array
     {
         $dash = self::DASH;
 
@@ -165,17 +201,17 @@ class VehicleColumns
             'mobility_bag' => [
                 'label' => 'شنطة التنقلات', 'group' => 'التجهيزات',
                 'filter' => 'mobilityBag', 'fixed' => false, 'excelOnly' => false,
-                'value' => fn (Vehicle $v) => Vehicle::MOBILITY_BAG[$v->mobility_bag] ?? $dash,
+                'value' => fn (Vehicle $v) => \App\Support\VehicleEquipment::statusLabel(\App\Support\VehicleEquipment::statusOf($v, 'mobility_bag')) ?? $dash,
             ],
             'generator_status' => [
                 'label' => 'المولد الكهربائي', 'group' => 'التجهيزات',
                 'filter' => 'generatorStatus', 'fixed' => false, 'excelOnly' => false,
-                'value' => fn (Vehicle $v) => self::GENERATOR[$v->generator_status] ?? $dash,
+                'value' => fn (Vehicle $v) => \App\Support\VehicleEquipment::statusLabel(\App\Support\VehicleEquipment::statusOf($v, 'generator_status')) ?? $dash,
             ],
             'surveillance_cameras' => [
                 'label' => 'كاميرات المراقبة', 'group' => 'التجهيزات',
                 'filter' => 'cameras', 'fixed' => false, 'excelOnly' => false,
-                'value' => fn (Vehicle $v) => self::CAMERA[$v->surveillance_cameras] ?? $dash,
+                'value' => fn (Vehicle $v) => \App\Support\VehicleEquipment::statusLabel(\App\Support\VehicleEquipment::statusOf($v, 'surveillance_cameras')) ?? $dash,
             ],
             // عمود التجهيزات الوحيد — كل الأعداد مجمّعة في خلية واحدة (بلا أعمدة فردية منفصلة، لا في الشامل ولا في المخصّص)
             'working_equipment' => [
@@ -183,20 +219,13 @@ class VehicleColumns
                 // pickerGroup: يظهر تحت "بيانات إضافية" في منتقي التقرير المخصّص فقط — الـ group الأصلي يبقى للعناوين في الشامل (Excel/PDF)
                 'filter' => null, 'fixed' => false, 'excelOnly' => false, 'pickerGroup' => true,
                 'value' => function (Vehicle $v) use ($dash) {
-                    $devices = [
-                        'لابتوب'         => $v->laptops_count,
-                        'بصمة'           => $v->fingerprints_count,
-                        'طابعات'         => $v->printers_count,
-                        'ماكينات تحصيل'  => $v->collection_machines_count,
-                        'MiFi'           => $v->mifi_count,
-                    ];
-                    $parts = [];
-                    foreach ($devices as $label => $cnt) {
-                        if ((int) $cnt > 0) {
-                            $parts[] = $label . ': ' . (int) $cnt;
-                        }
-                    }
-
+                    // عناصر العدد من «إدارة النظام» — بترتيبها، والصفر والفارغ لا يظهران
+                    $v->loadMissing('equipmentValues.item');
+                    $parts = $v->equipmentValues
+                        ->filter(fn ($row) => $row->item?->kind === \App\Models\VehicleEquipmentItem::KIND_COUNT && (int) $row->count > 0)
+                        ->sortBy(fn ($row) => [$row->item->order, $row->item->name])
+                        ->map(fn ($row) => $row->item->name . ': ' . (int) $row->count)
+                        ->values()->all();
                     return $parts ? implode('، ', $parts) : $dash;
                 },
             ],
