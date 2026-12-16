@@ -43,3 +43,15 @@ it('مجموعة الزيارات لا تُرسم لمن لا يفتح أياً 
 
     expect($html)->toContain(__('home.offices_grp_offices'))->not->toContain(__('home.offices_grp_visits'));
 });
+
+it('مجموعة الزيارات مقفولة افتراضياً وتنفتح على صفحاتها', function () {
+    Role::findOrCreate('super-admin', 'web');
+    $user = User::factory()->create();
+    $user->assignRole('super-admin');
+
+    $closed = officesMenuHtml($user);
+    $needsHtml = test()->actingAs($user)->get(route('offices.needs'))->assertOk()->getContent();
+
+    $state = fn (string $html) => preg_match("/open: (true|false) \\}\" data-sidebar-group>(?:(?!data-sidebar-group).)*?".preg_quote(__("home.offices_grp_visits"), "/")."/us", $html, $m) ? $m[1] : null;
+    expect($state($closed))->toBe('false')->and($state($needsHtml))->toBe('true');
+});

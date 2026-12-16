@@ -114,7 +114,7 @@
                     @endif
 
                     @if($ofGroupVisits)
-                    <x-sidebar-group :open="true" :label="__('home.offices_grp_visits')" icon="clipboard-document-check">
+                    <x-sidebar-group :open="request()->routeIs('offices.visit-report*', 'offices.field-visits*', 'offices.needs*')" :label="__('home.offices_grp_visits')" icon="clipboard-document-check">
                     {{-- تقريرا الزيارة — بابهما هنا لا من قائمة المقرات: صلاحيتهما مستقلة عنها --}}
                     @if(Route::has('offices.visit-reports'))
                     @foreach(\App\Support\OfficeVisitReports::viewable(auth()->user()) as $vrType)
