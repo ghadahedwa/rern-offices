@@ -78,3 +78,7 @@ it('keeps the grid cards in the page for desktop and no-JS even when the wheel i
 it('does not let the app redirect path swallow the message-type route', function () {
     $this->get(route('feedback.message', 'problem'))->assertOk();
 });
+
+it('has no «نسعد بخدمتك» eyebrow above the landing title', function () {
+    $this->get(route('feedback'))->assertOk()->assertSee('رأيك')->assertDontSee('نسعد بخدمتك');
+});

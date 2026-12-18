@@ -6,9 +6,6 @@
 /* ============ Hero (خاص بصفحة الـ landing) ============ */
 main{position:relative;z-index:1;flex:1;min-height:0;display:flex;flex-direction:column;
   align-items:center;justify-content:center;padding:16px 20px;text-align:center}
-.eyebrow{font-family:'Reem Kufi',sans-serif;font-size:13px;font-weight:500;letter-spacing:.14em;
-  color:var(--gold-dark);display:inline-flex;align-items:center;gap:10px;margin-bottom:14px}
-.eyebrow::before,.eyebrow::after{content:"";width:26px;height:1px;background:var(--gold)}
 h1{font-family:'Reem Kufi',sans-serif;font-weight:700;font-size:clamp(30px,5vw,46px);
   color:var(--ink);text-wrap:balance;line-height:1.2}
 h1 .accent{color:var(--gold-dark)}
@@ -104,11 +101,10 @@ h1 .accent{color:var(--gold-dark)}
 @media (max-width:820px){
   body:has(main.wheel-on){height:100dvh;overflow:hidden}
   body:has(main.wheel-on) footer{display:none}
-  main.wheel-on{padding:4px 0 0;justify-content:flex-start;align-items:stretch;min-height:0;overflow:hidden}
+  main.wheel-on{padding:4px 0 0;justify-content:flex-start;align-items:center;min-height:0;overflow:hidden}
   main.wheel-on .groups,main.wheel-on .lead{display:none}
   main.wheel-on h1{font-size:30px}
-  main.wheel-on .eyebrow{margin-bottom:2px}
-  main.wheel-on .wheel{display:flex;flex-direction:column;flex:1;min-height:0;align-items:center}
+  main.wheel-on .wheel{display:flex;flex-direction:column;flex:1;min-height:0;align-items:center;width:100%}
   main.wheel-on .apps{max-width:none;margin-top:4px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));
     border-top:1px solid var(--line);flex:none}
   main.wheel-on .apps-title{margin-bottom:6px}
@@ -148,7 +144,6 @@ h1 .accent{color:var(--gold-dark)}
 
 {{-- ===== Hero ===== --}}
 <main @if(config('feedback.wheel')) data-wheel @endif>
-  <span class="eyebrow">نسعد بخدمتك</span>
   <h1>رأيك <span class="accent">يهمنا</span></h1>
   <p class="lead">
     شاركنا رأيك في خدماتنا، ولن يستغرق الأمر سوى دقائق.
