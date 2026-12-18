@@ -99,12 +99,55 @@ h1 .accent{color:var(--gold-dark)}
 .app .ai{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:var(--tint);color:var(--c)}
 .app .ai svg{width:19px;height:19px}
 
+/* ============ عجلة الكروت — الموبايل فقط (يبنيها السكربت أسفل الصفحة ويضيف main.wheel-on) ============ */
+.wheel{display:none}
+@media (max-width:820px){
+  body:has(main.wheel-on){height:100dvh;overflow:hidden}
+  body:has(main.wheel-on) footer{display:none}
+  main.wheel-on{padding:4px 0 0;justify-content:flex-start;align-items:stretch;min-height:0;overflow:hidden}
+  main.wheel-on .groups,main.wheel-on .lead{display:none}
+  main.wheel-on h1{font-size:30px}
+  main.wheel-on .eyebrow{margin-bottom:2px}
+  main.wheel-on .wheel{display:flex;flex-direction:column;flex:1;min-height:0;align-items:center}
+  main.wheel-on .apps{max-width:none;margin-top:4px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));
+    border-top:1px solid var(--line);flex:none}
+  main.wheel-on .apps-title{margin-bottom:6px}
+  @media (max-height:780px){main.wheel-on .apps-title{display:none}}
+
+  .wchips{flex:none;display:flex;gap:6px;margin-top:8px;justify-content:center;padding:0 8px;max-width:100%}
+  .wchip{font-family:'Reem Kufi',sans-serif;font-size:clamp(11.5px,3.3vw,14px);white-space:nowrap;
+    padding:5px clamp(8px,2.6vw,14px);border-radius:99px;border:1px solid var(--line);background:var(--paper-2);
+    color:var(--ink-soft);cursor:pointer;transition:.3s}
+  .wchip.on{background:var(--gold);border-color:var(--gold);color:#fff}
+  .wheel .stage{flex:1;min-height:0;width:100%;position:relative;perspective:1100px;perspective-origin:50% 46%;
+    display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:pan-y;user-select:none}
+  .wheel .ring{position:relative;width:var(--w);height:var(--h);transform-style:preserve-3d}
+  .wheel .card{position:absolute;inset:0;flex-direction:column;text-align:center;align-items:center;gap:0;
+    padding:16px 14px 14px;border-radius:20px;transition:none;backface-visibility:hidden;will-change:transform,opacity;
+    box-shadow:var(--shadow-hover)}
+  .wheel .card:hover{box-shadow:var(--shadow-hover)}
+  .wheel .card .grp{font-family:'Reem Kufi',sans-serif;font-size:12px;color:var(--c);margin-bottom:6px}
+  .wheel .card .ic{margin-bottom:8px;width:56px;height:56px}
+  .wheel .card .body{align-items:center}
+  .wheel .card h3{font-size:19px}
+  .wheel .card p{font-size:13.5px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;flex:none}
+  .wheel .card .go{display:inline-flex;margin-top:auto;padding:7px 20px;border-radius:99px;color:#fff;
+    background:color-mix(in srgb,var(--c) 80%,#000);font-size:14px}
+  .wheel .card .go svg{width:15px;height:15px}
+  .wnav{flex:none;display:flex;align-items:center;gap:14px;margin-top:2px}
+  .wbtn{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--paper-2);display:grid;
+    place-items:center;cursor:pointer;box-shadow:var(--shadow);color:var(--ink)}
+  .wbtn svg{width:20px;height:20px}
+  .wdots{display:flex;gap:6px}
+  .wdots i{width:7px;height:7px;border-radius:50%;background:var(--line);transition:.3s;cursor:pointer}
+  .wdots i.a{width:22px;border-radius:5px;background:var(--gold)}
+}
 </style>
 @endverbatim
 @endpush
 
 {{-- ===== Hero ===== --}}
-<main>
+<main @if(config('feedback.wheel')) data-wheel @endif>
   <span class="eyebrow">نسعد بخدمتك</span>
   <h1>رأيك <span class="accent">يهمنا</span></h1>
   <p class="lead">
@@ -293,6 +336,18 @@ h1 .accent{color:var(--gold-dark)}
 
   </div>
 
+  @if(config('feedback.wheel'))
+  <div class="wheel" aria-label="اختر نوع رأيك">
+    <div class="wchips"></div>
+    <div class="stage"><div class="ring"></div></div>
+    <div class="wnav">
+      <button type="button" class="wbtn wprev" aria-label="السابق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+      <div class="wdots"></div>
+      <button type="button" class="wbtn wnext" aria-label="التالي"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+    </div>
+  </div>
+  @endif
+
   {{-- ===== تحميل التطبيقات — الزر يظهر لتطبيقٍ له رابط واحد على الأقل (config/feedback.php) ===== --}}
   @php
     $appDefs = [
@@ -343,6 +398,85 @@ h1 .accent{color:var(--gold-dark)}
     </div>
   </div>
   @endif
+
+@if(config('feedback.wheel'))
+@verbatim
+<script>
+/* عجلة الكروت (الموبايل فقط): تُبنى من نسخة كروت الشبكة نفسها فلا يتكرر محتوى. يُعاد بناؤها عند كل دخول (wire:navigate)،
+   وتُلغى مستمعاتها السابقة عبر AbortController حتى لا تتراكم. */
+(function(){
+  if(window.__fbWheel){window.__fbWheel.abort();}
+  const ctl=new AbortController(); window.__fbWheel=ctl; const opt={signal:ctl.signal};
+  const main=document.querySelector('main[data-wheel]'); if(!main) return;
+  const wheel=main.querySelector('.wheel'), stage=wheel.querySelector('.stage'), ring=wheel.querySelector('.ring');
+  const chipsEl=wheel.querySelector('.wchips'), dotsEl=wheel.querySelector('.wdots');
+  const mq=matchMedia('(max-width:820px)'), reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const ANG=30; /* درجات بين كل كارتين: أصغر = كروت أقرب فيظهر أكثر من كارت */
+  let active=false,cards=[],groups=[],N=0,pos=0,target=0,W=250,H=300,R=380,raf=0,down=false,moved=false,sx=0,sp=0;
+  const mod=(a,n)=>((a%n)+n)%n, cur=()=>mod(Math.round(target),N);
+
+  function build(){
+    const src=[...main.querySelectorAll('.groups .card')]; if(src.length<2) return;
+    active=true; main.classList.add('wheel-on');
+    ring.innerHTML=''; chipsEl.innerHTML=''; dotsEl.innerHTML=''; cards=[]; groups=[];
+    src.forEach((a,i)=>{
+      const g=a.closest('.group').querySelector('h2').textContent.trim();
+      const c=a.cloneNode(true); const l=document.createElement('div'); l.className='grp'; l.textContent=g; c.prepend(l);
+      ring.appendChild(c); cards.push(c); groups.push(g);
+    });
+    N=cards.length;
+    [...new Set(groups)].forEach(g=>{const b=document.createElement('button'); b.type='button'; b.className='wchip'; b.textContent=g;
+      b.onclick=()=>goTo(groups.indexOf(g)); chipsEl.appendChild(b);});
+    cards.forEach((_,i)=>{const d=document.createElement('i'); d.onclick=()=>goTo(i); dotsEl.appendChild(d);});
+    pos=target=0; size(); kick();
+  }
+  function destroy(){active=false; main.classList.remove('wheel-on'); cancelAnimationFrame(raf); raf=0; ring.innerHTML='';}
+  function size(){
+    if(!active) return;
+    W=Math.min(250,innerWidth*.57); H=Math.min(370,stage.clientHeight-18);
+    R=(W*.86)/Math.sin(ANG*Math.PI/180); /* الكارت المجاور ينزاح ٨٦٪ من عرض الكارت فيظهر نصفه تقريباً */
+    ring.style.setProperty('--w',W+'px'); ring.style.setProperty('--h',H+'px'); render();
+  }
+  function render(){
+    cards.forEach((c,i)=>{
+      let d=i-pos; d=((d+N/2)%N+N)%N-N/2; const ad=Math.abs(d);
+      c.style.transform='translateZ('+(-R)+'px) rotateY('+(-d*ANG)+'deg) translateZ('+R+'px) scale('+(1-Math.min(ad,3)*.05)+')';
+      c.style.opacity=ad>2.6?0:Math.max(0,1-ad*.17);
+      c.style.zIndex=100-Math.round(ad*10);
+      c.style.pointerEvents=ad>2.6?'none':'auto';
+      c.style.filter=ad<.5?'none':'brightness('+(1-Math.min(ad,2)*.04)+') saturate('+(1-Math.min(ad,2)*.15)+')';
+    });
+    const k=cur(); [...chipsEl.children].forEach(ch=>ch.classList.toggle('on',ch.textContent===groups[k]));
+    [...dotsEl.children].forEach((d,i)=>d.classList.toggle('a',i===k));
+  }
+  function kick(){ if(!raf) raf=requestAnimationFrame(tick); }
+  function tick(){
+    raf=0; pos=reduce?target:pos+(target-pos)*.14;
+    if(Math.abs(target-pos)<.001) pos=target;
+    render(); if(pos!==target||down) kick();
+  }
+  function goTo(i){let d=i-mod(target,N); d=((d+N/2)%N+N)%N-N/2; target=Math.round(target)+d; kick();}
+  const step=n=>{target=Math.round(target)+n; kick();};
+  wheel.querySelector('.wnext').addEventListener('click',()=>step(1),opt);
+  wheel.querySelector('.wprev').addEventListener('click',()=>step(-1),opt);
+  document.addEventListener('keydown',e=>{if(!active)return; if(e.key==='ArrowLeft')step(1); if(e.key==='ArrowRight')step(-1);},opt);
+  stage.addEventListener('pointerdown',e=>{down=true; moved=false; sx=e.clientX; sp=target;},opt);
+  addEventListener('pointermove',e=>{if(!down)return; const dx=e.clientX-sx; if(Math.abs(dx)>6)moved=true;
+    if(moved){target=sp+dx/(W*.55); pos=target; kick();}},opt);
+  addEventListener('pointerup',()=>{if(!down)return; down=false; target=Math.round(target); kick(); setTimeout(()=>{moved=false;},60);},opt);
+  addEventListener('pointercancel',()=>{down=false; moved=false; target=Math.round(target); kick();},opt);
+  /* الكارت الجانبي يُدير العجلة ولا يفتح، والسحب لا يفتح كارتاً بالخطأ — التقاط مبكر قبل مستمع wire:navigate */
+  ring.addEventListener('click',e=>{
+    if(moved){e.preventDefault(); e.stopPropagation(); return;}
+    const c=e.target.closest('.card'); if(!c) return; const i=cards.indexOf(c);
+    if(i!==cur()){e.preventDefault(); e.stopPropagation(); goTo(i);}
+  },{capture:true,signal:ctl.signal});
+  const sync=()=>{ if(mq.matches){ if(!active) build(); else size(); } else if(active) destroy(); };
+  addEventListener('resize',sync,opt); sync();
+})();
+</script>
+@endverbatim
+@endif
 </main>
 
 </x-layouts.feedback>

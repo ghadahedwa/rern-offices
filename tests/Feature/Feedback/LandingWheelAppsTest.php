@@ -59,6 +59,22 @@ it('shows the apps strip only for apps that have a link', function () {
         ->assertDontSee('الهوية الرقمية');
 });
 
+it('renders the wheel hook only when the wheel switch is on', function () {
+    config(['feedback.wheel' => true]);
+    $this->get(route('feedback'))->assertOk()->assertSee('data-wheel', false)->assertSee('class="wheel"', false);
+
+    config(['feedback.wheel' => false]);
+    $this->get(route('feedback'))->assertOk()->assertDontSee('data-wheel', false)->assertDontSee('class="wheel"', false);
+});
+
+it('keeps the grid cards in the page for desktop and no-JS even when the wheel is on', function () {
+    config(['feedback.wheel' => true]);
+    $this->get(route('feedback'))->assertOk()
+        ->assertSee(route('feedback.rating'))
+        ->assertSee(route('feedback.satisfaction'))
+        ->assertSee('class="groups"', false);
+});
+
 it('does not let the app redirect path swallow the message-type route', function () {
     $this->get(route('feedback.message', 'problem'))->assertOk();
 });
