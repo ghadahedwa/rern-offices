@@ -164,17 +164,42 @@
                         <option value="{{ $opt->id }}">{{ $opt->name }}</option>
                     @endforeach
                 </select>
-                {{-- فلترٌ لكل عنصر حالة/قائمة من «عناصر تجهيزات المقرات» (إدارة النظام) --}}
-                @foreach ($equipmentSections as $section)
-                    @foreach ($section['items'] as $itemId => $itemName)
-                        <select wire:model.live="eq.{{ $itemId }}" wire:key="eq-{{ $itemId }}" class="{{ $filterCls }}">
-                            <option value="">— {{ $itemName }} —</option>
-                            @foreach ($equipmentChoices[$itemId] ?? [] as $val => $label)
-                                <option value="{{ $val }}">{{ $label }}</option>
-                            @endforeach
-                        </select>
+                <select wire:model.live="microfilm_option_id" class="{{ $filterCls }}">
+                    <option value="">— {{ __('home.microfilm_option') }} —</option>
+                    @foreach ($microfilmOptions as $opt)
+                        <option value="{{ $opt->id }}">{{ $opt->name }}</option>
                     @endforeach
-                @endforeach
+                </select>
+                <select wire:model.live="disabilities_access_id" class="{{ $filterCls }}">
+                    <option value="">— {{ __('home.disabilities_access_label') }} —</option>
+                    @foreach ($disabilitiesAccess as $opt)
+                        <option value="{{ $opt->id }}">{{ $opt->name }}</option>
+                    @endforeach
+                </select>
+                <select wire:model.live="document_photocopying_service_id" class="{{ $filterCls }}">
+                    <option value="">— {{ __('home.document_photocopying_service') }} —</option>
+                    @foreach ($photocopyingOptions as $opt)
+                        <option value="{{ $opt->id }}">{{ $opt->name }}</option>
+                    @endforeach
+                </select>
+                <select wire:model.live="buffet_service_id" class="{{ $filterCls }}">
+                    <option value="">— {{ __('home.buffet_service') }} —</option>
+                    @foreach ($buffetOptions as $opt)
+                        <option value="{{ $opt->id }}">{{ $opt->name }}</option>
+                    @endforeach
+                </select>
+                <select wire:model.live="surveillance_cameras" class="{{ $filterCls }}">
+                    <option value="">— {{ __('home.surveillance_cameras') }} —</option>
+                    <option value="available">{{ __('home.option_available') }}</option>
+                    <option value="not_available">{{ __('home.option_not_available') }}</option>
+                    <option value="broken">{{ __('home.option_broken') }}</option>
+                </select>
+                <select wire:model.live="queue_management_system" class="{{ $filterCls }}">
+                    <option value="">— {{ __('home.queue_management_system') }} —</option>
+                    <option value="working">{{ __('home.option_working') }}</option>
+                    <option value="not_working">{{ __('home.option_not_working') }}</option>
+                    <option value="not_available">{{ __('home.option_not_available') }}</option>
+                </select>
             </div>
         @endif
     </div>

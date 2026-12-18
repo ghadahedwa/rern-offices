@@ -65,30 +65,22 @@ it('يرفض قيماً غريبة في منسدلات الخطوة الأولى
     ['working_days', 'not_working'],
 ]);
 
-/** معرّف عنصر التجهيزات المربوط بالعمود القديم (العناصر تُزرع بالهجرة). */
-function equipId(string $legacyColumn): int
-{
-    return \App\Models\OfficeEquipmentItem::where('legacy_column', $legacyColumn)->value('id');
-}
-
-it('يرفض قيماً غريبة في منسدلات الخطوة الثانية ولا يحفظها صامتةً', function (string $column, string $value) {
-    $id = equipId($column);
-
+it('يرفض قيماً غريبة في منسدلات الخطوة الثانية ولا يحفظها صامتةً', function (string $field, string $value) {
     Livewire::test(Create::class, ['office' => $this->office])
         ->call('goToStep', Create::STEP_SERVICES)
-        ->set('equipment.'.$id, $value)
+        ->set($field, $value)
         ->call('nextStep')
-        ->assertHasErrors(['equipment.'.$id])
-        ->assertSet('step', Create::STEP_SERVICES);
+        ->assertHasErrors([$field])
+        ->assertSet('step', Create::STEP_SERVICES)
+        ->assertSee(__('validation.in', ['attribute' => __('validation.attributes.'.$field)]), false);
 
-    expect($this->office->fresh()->{$column})->toBeNull()
-        ->and(\App\Models\OfficeEquipmentValue::where('office_id', $this->office->id)->where('office_equipment_item_id', $id)->exists())->toBeFalse();
+    expect($this->office->fresh()->{$field})->toBeNull();
 })->with([
     ['queue_management_system', '3'],
     ['surveillance_cameras', 'working'],
     ['electricity_meter_type', 'yes'],
-    ['computers_count', '-1'],
 ]);
+
 it('يحفظ القيم الصحيحة في الخطوتين', function () {
     $ws = WorkSystem::create(['name' => 'صباحي']);
 
@@ -97,8 +89,8 @@ it('يحفظ القيم الصحيحة في الخطوتين', function () {
         ->set('working_days', 'full_week')
         ->call('nextStep')
         ->assertHasNoErrors()
-        ->set('equipment.'.equipId('queue_management_system'), 'not_working')
-        ->set('equipment.'.equipId('electricity_meter_type'), 'prepaid')
+        ->set('queue_management_system', 'not_working')
+        ->set('electricity_meter_type', 'prepaid')
         ->call('nextStep')
         ->assertHasNoErrors();
 

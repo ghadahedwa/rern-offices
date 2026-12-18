@@ -53,7 +53,12 @@ class Show extends Component
             'workingHour',
             'connectionType',
             'contractualStatus',
-            'equipmentValues',
+            'MicrofilmOption',
+            'DisabilitieAccess',
+            'FireSafety',
+            'DocumentPhotocopyingService',
+            'BuffetService',
+            'CleanlinessContract',
             'brokenDevices.deviceType',
             'media',
         ]);

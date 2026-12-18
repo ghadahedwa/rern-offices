@@ -35,8 +35,9 @@ class OfficesReportPdfController extends Controller
             ->with([
                 'governorate', 'officeType', 'locationDescription', 'workSystem', 'workingHour',
                 'connectionType', 'contractualStatus', 'structuralCondition',
+                'MicrofilmOption', 'DisabilitieAccess', 'FireSafety',
+                'DocumentPhotocopyingService', 'BuffetService', 'CleanlinessContract',
                 'brokenDevices.deviceType', 'fieldVisit:id,office_id,visited_on',
-                'equipmentValues',
             ])
             ->orderBy(Governorate::select('order')->whereColumn('governorates.id', 'offices.governorate_id'))
             ->orderBy('governorate_id')
@@ -48,7 +49,7 @@ class OfficesReportPdfController extends Controller
             ? 'data:image/png;base64,' . base64_encode(file_get_contents($logoPath))
             : null;
 
-        $html = view('print.multi-office-pdf', ['offices' => $offices, 'logoBase64' => $logoBase64, 'equipmentItems' => \App\Support\OfficeEquipment::itemsForOffices($offices)])->render();
+        $html = view('print.multi-office-pdf', compact('offices', 'logoBase64'))->render();
 
         $mpdf = new Mpdf(\App\Support\PdfFonts::config() + [
             'mode'          => 'utf-8',

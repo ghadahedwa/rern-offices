@@ -29,7 +29,12 @@ class OfficePdfController extends Controller
             'contractualStatus',
             'structuralCondition',
             'counselorStructuralCondition',
-            'equipmentValues',
+            'MicrofilmOption',
+            'DisabilitieAccess',
+            'FireSafety',
+            'DocumentPhotocopyingService',
+            'BuffetService',
+            'CleanlinessContract',
             'brokenDevices.deviceType',
             // الزيارة الميدانية والاحتياجات — كتابيهما في صفحة المقر (2026-12-14)
             'fieldVisit.updatedBy:id,name',

@@ -2,14 +2,20 @@
 
 namespace App\Livewire\Offices;
 
+use App\Models\BuffetService;
 use App\Models\DeviceType;
 use App\Models\OfficeBrokenDevice;
 use App\Models\OfficeMedia;
 use App\Models\StructuralCondition;
+use App\Models\CleanlinessContract;
 use App\Models\ConnectionType;
 use App\Models\ContractualStatus;
+use App\Models\DisabilitieAccess;
+use App\Models\DocumentPhotocopyingService;
+use App\Models\FireSafety;
 use App\Models\Governorate;
 use App\Models\LocationDescription;
+use App\Models\MicrofilmOption;
 use App\Models\Office;
 use App\Models\OfficeType;
 use App\Models\WorkingHour;
@@ -17,7 +23,6 @@ use App\Models\WorkSystem;
 use App\Livewire\Offices\Concerns\EditsFieldVisit;
 use App\Livewire\Offices\Concerns\EditsOfficeNeed;
 use App\Support\ListReturnUrl;
-use App\Support\OfficeEquipment;
 use App\Support\OfficeScope;
 use Flux\Flux;
 use Illuminate\Validation\Rule;
@@ -44,8 +49,9 @@ class Create extends Component
     /** «احتياجات المقر» — زي الزيارة الميدانية (Concerns\EditsOfficeNeed، 2026-12-14) */
     public const STEP_OFFICE_NEEDS = 5;
 
-    /** خيارات منسدلتي أيام العمل — يتحقق الحفظ منها (`step1Validation`/`step2Validation`) */
+    /** خيارات منسدلتي أيام العمل ونوع العدّاد — يتحقق الحفظ منها (`step1Validation`/`step2Validation`) */
     public const WORKING_DAYS = ['full_week', 'one_day', 'two_days', 'three_days', 'four_days', 'five_days'];
+    public const METER_TYPES  = ['prepaid', 'invoice', 'entity_meter'];
 
     #[Url]
     public int $step = 1;
@@ -84,11 +90,32 @@ class Create extends Component
     public string $office_area = '';
     public string $district_court = '';
 
-    // Step 2 — الخدمات والتجهيزات: من «عناصر تجهيزات المقرات» (إدارة النظام) — [معرّف العنصر ← القيمة]
-    public array $equipment = [];
+    // Step 2 — Services & Equipment
+    public $microfilm_option_id = null;
+    public $disabilities_access_id = null;
+    public $fire_safety_id = null;
+    public $document_photocopying_service_id = null;
+    public $buffet_service_id = null;
+    public $cleanliness_contract_id = null;
+    public string $Braille_sign_device = '';
+    public string $queue_management_system = '';
+    public string $surveillance_cameras = '';
+    public string $payment_machine_count = '';
+    public string $computers_count = '';
+    public string $monitors_count = '';
+    public string $scanners_count = '';
+    public string $printers_count = '';
+    public string $fingerprints_count = '';
 
-    // يبقى في الخطوة الأولى (يُحفظ مع step1Data)
+    // Step 2 — extra
     public string $windows_count = '';
+    public string $air_conditioners_count = '';
+    public string $ups_count = '';
+    public string $fire_extinguishers_count = '';
+    public string $electricity_meter_type = '';
+    public string $electricity_meter_debt = '';
+    public string $water_meter_type = '';
+    public string $water_meter_debt = '';
 
     // Step 2 — Broken devices (array of [device_type_id => int, count => int])
     public array $brokenDevices = [];
@@ -220,9 +247,30 @@ class Create extends Component
         $this->office_area             = (string) ($office->office_area ?? '');
         $this->district_court          = $office->district_court ?? '';
 
-        // Step 2 — قيم التجهيزات من الجدول لا من أعمدة المقر
-        $this->windows_count = (string) ($office->windows_count ?? '');
-        $this->equipment     = OfficeEquipment::load($office, OfficeEquipment::items($office));
+        // Step 2
+        $this->microfilm_option_id              = $office->microfilm_option_id;
+        $this->disabilities_access_id           = $office->disabilities_access_id;
+        $this->fire_safety_id                   = $office->fire_safety_id;
+        $this->document_photocopying_service_id = $office->document_photocopying_service_id;
+        $this->buffet_service_id                = $office->buffet_service_id;
+        $this->cleanliness_contract_id          = $office->cleanliness_contract_id;
+        $this->Braille_sign_device              = $office->Braille_sign_device ?? '';
+        $this->queue_management_system          = $office->queue_management_system ?? '';
+        $this->surveillance_cameras             = $office->surveillance_cameras ?? '';
+        $this->payment_machine_count            = (string) ($office->payment_machine_count ?? '');
+        $this->computers_count                  = (string) ($office->computers_count ?? '');
+        $this->monitors_count                   = (string) ($office->monitors_count ?? '');
+        $this->scanners_count                   = (string) ($office->scanners_count ?? '');
+        $this->printers_count                   = (string) ($office->printers_count ?? '');
+        $this->fingerprints_count               = (string) ($office->fingerprints_count ?? '');
+        $this->windows_count                    = (string) ($office->windows_count ?? '');
+        $this->air_conditioners_count           = (string) ($office->air_conditioners_count ?? '');
+        $this->ups_count                        = (string) ($office->ups_count ?? '');
+        $this->fire_extinguishers_count         = (string) ($office->fire_extinguishers_count ?? '');
+        $this->electricity_meter_type           = $office->electricity_meter_type ?? '';
+        $this->electricity_meter_debt           = $office->electricity_meter_debt ?? '';
+        $this->water_meter_type                 = $office->water_meter_type ?? '';
+        $this->water_meter_debt                 = $office->water_meter_debt ?? '';
 
         $this->brokenDevices = $office->brokenDevices()
             ->get()
@@ -418,6 +466,34 @@ $existing = OfficeMedia::where('office_id', $this->office_id)->where('type', 'do
         ];
     }
 
+    private function step2Data(): array
+    {
+        return [
+            'microfilm_option_id'               => $this->microfilm_option_id ?: null,
+            'disabilities_access_id'            => $this->disabilities_access_id ?: null,
+            'fire_safety_id'                    => $this->fire_safety_id ?: null,
+            'document_photocopying_service_id'  => $this->document_photocopying_service_id ?: null,
+            'buffet_service_id'                 => $this->buffet_service_id ?: null,
+            'cleanliness_contract_id'           => $this->cleanliness_contract_id ?: null,
+            'Braille_sign_device'               => $this->Braille_sign_device ?: null,
+            'queue_management_system'           => $this->queue_management_system ?: null,
+            'surveillance_cameras'              => $this->surveillance_cameras ?: null,
+            'payment_machine_count'             => $this->payment_machine_count !== '' ? (int) $this->payment_machine_count : null,
+            'computers_count'                   => $this->computers_count !== '' ? (int) $this->computers_count : null,
+            'monitors_count'                    => $this->monitors_count !== '' ? (int) $this->monitors_count : null,
+            'scanners_count'                    => $this->scanners_count !== '' ? (int) $this->scanners_count : null,
+            'printers_count'                    => $this->printers_count !== '' ? (int) $this->printers_count : null,
+            'fingerprints_count'                => $this->fingerprints_count !== '' ? (int) $this->fingerprints_count : null,
+            'air_conditioners_count'            => $this->air_conditioners_count !== '' ? (int) $this->air_conditioners_count : null,
+            'ups_count'                         => $this->ups_count !== '' ? (int) $this->ups_count : null,
+            'fire_extinguishers_count'          => $this->fire_extinguishers_count !== '' ? (int) $this->fire_extinguishers_count : null,
+            'electricity_meter_type'            => $this->electricity_meter_type ?: null,
+            'electricity_meter_debt'            => $this->electricity_meter_debt ?: null,
+            'water_meter_type'                  => $this->water_meter_type ?: null,
+            'water_meter_debt'                  => $this->water_meter_debt ?: null,
+        ];
+    }
+
     private function persistStep1(): void
     {
         if ($this->office_id) {
@@ -433,24 +509,27 @@ $existing = OfficeMedia::where('office_id', $this->office_id)->where('type', 'do
         }
     }
 
-    /** أسماء عناصر التجهيزات في رسائل التحقق (لا «equipment.5»). */
-    protected function validationAttributes(): array
-    {
-        return $this->equipmentItems()->mapWithKeys(fn ($i) => ['equipment.'.$i->id => $i->name])->all();
-    }
-
-    /** العناصر المعروضة لهذا المقر (المفعَّلة + ما سُجِّلت له قيمة) — تُقرأ من الجدول لا من المتصفح. */
-    private function equipmentItems()
-    {
-        return OfficeEquipment::items($this->office_id ? Office::find($this->office_id) : null);
-    }
-
     /**
-     * قيم التجهيزات من خيارات عناصرها وحدها — أعمدة الحالات نصّية فقيمةٌ غريبة كانت تُحفظ صامتةً.
+     * قيم منسدلات الخطوة الثانية من خياراتها وحدها. أعمدة الحالات نصّية فقيمةٌ غريبة
+     * كانت تُحفظ **صامتةً** (لا خطأ قاعدة بيانات يكشفها كما في المعرّفات).
      */
     private function step2Validation(): void
     {
-        $this->validate(OfficeEquipment::rules($this->equipmentItems()));
+        $this->validate([
+            'microfilm_option_id'              => ['nullable', Rule::exists(MicrofilmOption::class, 'id')],
+            'disabilities_access_id'           => ['nullable', Rule::exists(DisabilitieAccess::class, 'id')],
+            'fire_safety_id'                   => ['nullable', Rule::exists(FireSafety::class, 'id')],
+            'document_photocopying_service_id' => ['nullable', Rule::exists(DocumentPhotocopyingService::class, 'id')],
+            'buffet_service_id'                => ['nullable', Rule::exists(BuffetService::class, 'id')],
+            'cleanliness_contract_id'          => ['nullable', Rule::exists(CleanlinessContract::class, 'id')],
+            'Braille_sign_device'              => ['nullable', Rule::in(['available', 'not_available'])],
+            'queue_management_system'          => ['nullable', Rule::in(['working', 'not_working', 'not_available'])],
+            'surveillance_cameras'             => ['nullable', Rule::in(['available', 'not_available', 'broken'])],
+            'electricity_meter_type'           => ['nullable', Rule::in(self::METER_TYPES)],
+            'electricity_meter_debt'           => ['nullable', Rule::in(['yes', 'no'])],
+            'water_meter_type'                 => ['nullable', Rule::in(self::METER_TYPES)],
+            'water_meter_debt'                 => ['nullable', Rule::in(['yes', 'no'])],
+        ]);
     }
 
     private function persistStep2(): void
@@ -461,7 +540,7 @@ $existing = OfficeMedia::where('office_id', $this->office_id)->where('type', 'do
         }
         $this->step2Validation();
         $this->assertOfficeInScope($office);
-        OfficeEquipment::save($office, $this->equipment, $this->equipmentItems());
+        $office->update($this->step2Data());
 
         OfficeBrokenDevice::where('office_id', $this->office_id)->delete();
         foreach ($this->brokenDevices as $row) {
@@ -613,7 +692,12 @@ $existing = OfficeMedia::where('office_id', $this->office_id)->where('type', 'do
             'connections'         => ConnectionType::orderBy('id')->get(),
             'workingHoursOptions' => WorkingHour::orderBy('id')->get(),
             'contractualStatuses' => ContractualStatus::orderBy('id')->get(),
-            'equipmentItems'              => $this->equipmentItems(),
+            'microfilmOptions'             => MicrofilmOption::orderBy('id')->get(),
+            'disabilitiesOptions'          => DisabilitieAccess::orderBy('id')->get(),
+            'fireSafetyOptions'            => FireSafety::orderBy('id')->get(),
+            'photocopyingOptions'          => DocumentPhotocopyingService::orderBy('id')->get(),
+            'buffetOptions'               => BuffetService::orderBy('id')->get(),
+            'cleanlinessContractOptions'  => CleanlinessContract::orderBy('id')->get(),
             'structuralConditions'        => StructuralCondition::orderBy('id')->get(),
             'deviceTypes'                 => DeviceType::orderBy('id')->get(),
             'existingMedia'               => $this->office_id

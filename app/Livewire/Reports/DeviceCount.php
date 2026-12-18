@@ -17,11 +17,18 @@ use Maatwebsite\Excel\Facades\Excel;
 #[Title('بيان الأجهزة العددي')]
 class DeviceCount extends Component
 {
-    /** الأجهزة الشغالة: معرّف عنصر العدد => اسمه — من «عناصر تجهيزات المقرات» (إدارة النظام) */
-    public static function devices(): array
-    {
-        return \App\Support\OfficeEquipment::countColumns();
-    }
+    /** الأجهزة الشغالة: عمود قاعدة البيانات => التسمية */
+    public const DEVICES = [
+        'computers_count'        => 'كمبيوتر',
+        'monitors_count'         => 'شاشات العرض',
+        'printers_count'         => 'طابعات',
+        'scanners_count'         => 'ماسحات',
+        'fingerprints_count'     => 'بصمة',
+        'payment_machine_count'  => 'ماكينات دفع',
+        'air_conditioners_count' => 'مكيفات',
+        'ups_count'              => 'UPS',
+        'fire_extinguishers_count' => 'طفايات حريق',
+    ];
 
     // ── الفلاتر ──
     public array $governorateIds = [];
@@ -121,7 +128,7 @@ class DeviceCount extends Component
         return view('livewire.reports.device-count', [
             'matrix'          => $matrix,
             'governorates'    => $governorates,
-            'deviceOptions'   => self::devices(),
+            'deviceOptions'   => self::DEVICES,
             'brokenTypeOptions' => DeviceType::orderBy('name')->get(),
         ]);
     }

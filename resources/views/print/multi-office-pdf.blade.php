@@ -85,9 +85,6 @@
         </tr>
     </table>
 
-    @php
-        $equipmentColumns = \App\Support\OfficeEquipment::columnize(\App\Support\OfficeEquipment::sections($offices->first() ?? new \App\Models\Office, $equipmentItems, true));
-    @endphp
     <table class="rt">
         <thead>
             <tr>
@@ -95,7 +92,10 @@
                 <th width="7%">المحافظة</th>
                 <th width="15%">البيانات الأساسية</th>
                 <th width="11%">أوقات وأنظمة العمل</th>
-                <th width="38%" colspan="{{ count($equipmentColumns) }}">الخدمات والتجهيزات</th>
+                <th width="13%">الخدمات والتجهيزات</th>
+                <th width="7%">الأنظمة التقنية</th>
+                <th width="7%">عدد الأجهزة</th>
+                <th width="11%">العدادات</th>
                 <th width="6%">التقييم والجودة</th>
                 <th width="5%">الأجهزة المعطلة</th>
                 <th width="9%">ملاحظات المقر</th>
@@ -138,15 +138,44 @@
                     @endif
                 </td>
 
-                {{-- الخدمات والتجهيزات: أعمدة من «عناصر تجهيزات المقرات» (ثابتة لكل المقرات) --}}
-                @foreach (\App\Support\OfficeEquipment::columnize(\App\Support\OfficeEquipment::sections($office, $equipmentItems, true)) as $col)
+                {{-- الخدمات والتجهيزات --}}
                 <td>
-                    @if ($col['title'])<div class="k" style="font-weight:bold;">{{ $col['title'] }}</div>@endif
-                    @foreach ($col['rows'] as $row)
-                    <div class="f"><span class="k">{{ $row['label'] }}:</span> <span class="v">{{ $row['value'] ?? ($row['count'] ? 0 : $dash) }}</span></div>
-                    @endforeach
+                    <div class="f"><span class="k">الميكروفيلم:</span> <span class="v">{{ $office->MicrofilmOption->name ?? $dash }}</span></div>
+                    <div class="f"><span class="k">ذوي الهمم:</span> <span class="v">{{ $office->DisabilitieAccess->name ?? $dash }}</span></div>
+                    <div class="f"><span class="k">الحماية المدنية:</span> <span class="v">{{ $office->FireSafety->name ?? $dash }}</span></div>
+                    <div class="f"><span class="k">تصوير المستندات:</span> <span class="v">{{ $office->DocumentPhotocopyingService->name ?? $dash }}</span></div>
+                    <div class="f"><span class="k">البوفيه:</span> <span class="v">{{ $office->BuffetService->name ?? $dash }}</span></div>
+                    <div class="f"><span class="k">عقد النظافة:</span> <span class="v">{{ $office->CleanlinessContract->name ?? $dash }}</span></div>
                 </td>
-                @endforeach
+
+                {{-- الأنظمة التقنية --}}
+                <td>
+                    <div class="f"><span class="k">برايل:</span> <span class="v">{{ $brailleLabels[$office->Braille_sign_device] ?? $dash }}</span></div>
+                    <div class="f"><span class="k">الطوابير:</span> <span class="v">{{ $queueLabels[$office->queue_management_system] ?? $dash }}</span></div>
+                    <div class="f"><span class="k">الكاميرات:</span> <span class="v">{{ $cameraLabels[$office->surveillance_cameras] ?? $dash }}</span></div>
+                </td>
+
+                {{-- عدد الأجهزة --}}
+                <td>
+                    <div class="f"><span class="k">كمبيوتر:</span> <span class="v">{{ $office->computers_count ?? 0 }}</span></div>
+                    <div class="f"><span class="k">شاشات العرض:</span> <span class="v">{{ $office->monitors_count ?? 0 }}</span></div>
+                    <div class="f"><span class="k">طابعات:</span> <span class="v">{{ $office->printers_count ?? 0 }}</span></div>
+                    <div class="f"><span class="k">ماسحات:</span> <span class="v">{{ $office->scanners_count ?? 0 }}</span></div>
+                    <div class="f"><span class="k">بصمة:</span> <span class="v">{{ $office->fingerprints_count ?? 0 }}</span></div>
+                    <div class="f"><span class="k">ماكينات دفع:</span> <span class="v">{{ $office->payment_machine_count ?? 0 }}</span></div>
+                    <div class="f"><span class="k">مكيفات:</span> <span class="v">{{ $office->air_conditioners_count ?? 0 }}</span></div>
+                    <div class="f"><span class="k">UPS:</span> <span class="v">{{ $office->ups_count ?? 0 }}</span></div>
+                    <div class="f"><span class="k">طفايات حريق:</span> <span class="v">{{ $office->fire_extinguishers_count ?? 0 }}</span></div>
+                </td>
+
+                {{-- العدادات --}}
+                <td>
+                    <div class="f"><span class="k">عداد الكهرباء:</span> <span class="v">{{ $meterTypeLabels[$office->electricity_meter_type] ?? $dash }}</span></div>
+                    <div class="f"><span class="k">مديونية عداد الكهرباء:</span> <span class="v">{{ $meterDebtLabels[$office->electricity_meter_debt] ?? $dash }}</span></div>
+                    <div class="f"><span class="k">عداد المياه:</span> <span class="v">{{ $meterTypeLabels[$office->water_meter_type] ?? $dash }}</span></div>
+                    <div class="f"><span class="k">مديونية عداد المياه:</span> <span class="v">{{ $meterDebtLabels[$office->water_meter_debt] ?? $dash }}</span></div>
+                </td>
+
                 {{-- التقييم والجودة --}}
                 <td>
                     <div class="f"><span class="k">النظافة:</span> <span class="v">{{ \App\Models\Office::CLEANLINESS_RATINGS[$office->cleanliness_rating] ?? $dash }}</span></div>

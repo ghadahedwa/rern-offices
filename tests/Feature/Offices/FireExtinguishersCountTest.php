@@ -29,23 +29,17 @@ beforeEach(function () {
     ]);
 });
 
-/** عنصر الطفايات في «عناصر تجهيزات المقرات» (الفورم تُبنى منه). */
-function fireItemId(): int
-{
-    return \App\Models\OfficeEquipmentItem::where('legacy_column', 'fire_extinguishers_count')->value('id');
-}
-
 it('يحفظ عدد الطفايات من الخطوة الثانية ويعيده عند التعديل', function () {
     Livewire::test(Create::class, ['office' => $this->office])
         ->call('goToStep', Create::STEP_SERVICES)
-        ->set('equipment.'.fireItemId(), '4')
+        ->set('fire_extinguishers_count', '4')
         ->call('nextStep')
         ->assertHasNoErrors();
 
     expect($this->office->fresh()->fire_extinguishers_count)->toBe(4);
 
     Livewire::test(Create::class, ['office' => $this->office->fresh()])
-        ->assertSet('equipment.'.fireItemId(), '4');
+        ->assertSet('fire_extinguishers_count', '4');
 });
 
 it('الخانة الفارغة تُحفظ فارغةً لا صفراً', function () {
@@ -53,31 +47,29 @@ it('الخانة الفارغة تُحفظ فارغةً لا صفراً', functi
 
     Livewire::test(Create::class, ['office' => $this->office])
         ->call('goToStep', Create::STEP_SERVICES)
-        ->set('equipment.'.fireItemId(), '')
+        ->set('fire_extinguishers_count', '')
         ->call('nextStep');
 
     expect($this->office->fresh()->fire_extinguishers_count)->toBeNull();
 });
 
 it('يظهر العدد في صفحة عرض المقر', function () {
-    \App\Models\OfficeEquipmentValue::create(['office_id' => $this->office->id, 'office_equipment_item_id' => fireItemId(), 'count' => 6]);
+    $this->office->update(['fire_extinguishers_count' => 6]);
 
     Livewire::test(Show::class, ['office' => $this->office])
         ->set('activeTab', 'services')
-        ->assertSee(\App\Models\OfficeEquipmentItem::find(fireItemId())->name)
+        ->assertSee(__('home.fire_extinguishers_count'))
         ->assertSeeHtml('dark:text-zinc-100">6</p>');
 });
 
 it('يجمع الطفايات لكل محافظة في بيان الأجهزة العددي', function () {
-    $item = fireItemId();
-    \App\Models\OfficeEquipmentValue::create(['office_id' => $this->office->id, 'office_equipment_item_id' => $item, 'count' => 5]);
-    $other = Office::factory()->create(['governorate_id' => $this->gov->id, 'type_id' => $this->office->type_id]);
-    \App\Models\OfficeEquipmentValue::create(['office_id' => $other->id, 'office_equipment_item_id' => $item, 'count' => 2]);
+    $this->office->update(['fire_extinguishers_count' => 5]);
+    Office::factory()->create(['governorate_id' => $this->gov->id, 'type_id' => $this->office->type_id, 'fire_extinguishers_count' => 2]);
 
     Livewire::test(DeviceCount::class)
         ->call('search')
-        ->assertViewHas('matrix', fn ($m) => ($m['workingCols'][$item] ?? null) === \App\Models\OfficeEquipmentItem::find($item)->name
-            && $m['sums'][$this->gov->id][$item] === 7);
+        ->assertViewHas('matrix', fn ($m) => ($m['workingCols']['fire_extinguishers_count'] ?? null) === 'طفايات حريق'
+            && $m['sums'][$this->gov->id]['fire_extinguishers_count'] === 7);
 });
 
 it('الطفاية نوعٌ في الأجهزة المعطلة', function () {
@@ -85,10 +77,9 @@ it('الطفاية نوعٌ في الأجهزة المعطلة', function () {
 });
 
 it('عمود الطفايات في التقرير المتعدد وفي خلية الأجهزة المجمّعة', function () {
-    \App\Models\OfficeEquipmentValue::create(['office_id' => $this->office->id, 'office_equipment_item_id' => fireItemId(), 'count' => 3]);
+    $this->office->update(['fire_extinguishers_count' => 3]);
     $cols = OfficeColumns::all();
-    $office = $this->office->fresh();
 
-    expect(($cols['fire_extinguishers_count']['value'])($office))->toBe(3)
-        ->and(($cols['working_devices']['value'])($office))->toContain(\App\Models\OfficeEquipmentItem::find(fireItemId())->name.': 3');
+    expect(($cols['fire_extinguishers_count']['value'])($this->office->fresh()))->toBe(3)
+        ->and(($cols['working_devices']['value'])($this->office->fresh()))->toContain('طفايات حريق: 3');
 });

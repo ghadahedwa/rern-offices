@@ -259,12 +259,6 @@ class Office extends Model
         return $this->hasMany(OfficeMedia::class);
     }
 
-    /** قيم «عناصر تجهيزات المقرات» — تُقرأ بـ`OfficeEquipment::sections` */
-    public function equipmentValues(): \Illuminate\Database\Eloquent\Relations\HasMany
-    {
-        return $this->hasMany(OfficeEquipmentValue::class);
-    }
-
     public function brokenDevices(): HasMany
     {
         return $this->hasMany(OfficeBrokenDevice::class);

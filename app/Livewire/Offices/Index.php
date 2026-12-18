@@ -2,10 +2,14 @@
 
 namespace App\Livewire\Offices;
 
+use App\Models\BuffetService;
 use App\Models\ConnectionType;
 use App\Models\ContractualStatus;
+use App\Models\DisabilitieAccess;
+use App\Models\DocumentPhotocopyingService;
 use App\Models\Governorate;
 use App\Models\LocationDescription;
+use App\Models\MicrofilmOption;
 use App\Models\Office;
 use App\Models\OfficeType;
 use App\Models\StructuralCondition;
@@ -72,9 +76,18 @@ class Index extends Component
     public ?int $structural_condition_id = null;
     #[Url(as: 'ct')]
     public ?int $connection_type_id = null;
-    /** فلاتر التجهيزات: [معرّف العنصر ← مفتاح الخيار] — من «عناصر تجهيزات المقرات»، وتُفحص قيمها عند التطبيق */
-    #[Url(as: 'eq')]
-    public array $eq = [];
+    #[Url(as: 'mf')]
+    public ?int $microfilm_option_id = null;
+    #[Url(as: 'da')]
+    public ?int $disabilities_access_id = null;
+    #[Url(as: 'dp')]
+    public ?int $document_photocopying_service_id = null;
+    #[Url(as: 'bs')]
+    public ?int $buffet_service_id = null;
+    #[Url(as: 'cam')]
+    public ?string $surveillance_cameras = null;
+    #[Url(as: 'qms')]
+    public ?string $queue_management_system = null;
 
     /** أسماء فلاتر البحث المتقدم — للتصفير عند إغلاق اللوحة */
     protected function advancedKeys(): array
@@ -82,15 +95,16 @@ class Index extends Component
         return [
             'work_system_id', 'working_hours_id', 'working_days',
             'contractual_status_id', 'structural_condition_id', 'connection_type_id',
-            'eq',
+            'microfilm_option_id', 'disabilities_access_id',
+            'document_photocopying_service_id', 'buffet_service_id',
+            'surveillance_cameras', 'queue_management_system',
         ];
     }
 
     protected function hasAdvancedFilters(): bool
     {
         foreach ($this->advancedKeys() as $key) {
-            $value = $this->{$key};
-            if (is_array($value) ? array_filter($value, fn ($v) => $v !== null && $v !== '') !== [] : ($value !== null && $value !== '')) {
+            if ($this->{$key} !== null && $this->{$key} !== '') {
                 return true;
             }
         }
@@ -180,7 +194,12 @@ class Index extends Component
     public function updatingContractualStatusId(): void { $this->resetPage(); }
     public function updatingStructuralConditionId(): void { $this->resetPage(); }
     public function updatingConnectionTypeId(): void { $this->resetPage(); }
-    public function updatingEq(): void { $this->resetPage(); }
+    public function updatingMicrofilmOptionId(): void { $this->resetPage(); }
+    public function updatingDisabilitiesAccessId(): void { $this->resetPage(); }
+    public function updatingDocumentPhotocopyingServiceId(): void { $this->resetPage(); }
+    public function updatingBuffetServiceId(): void { $this->resetPage(); }
+    public function updatingSurveillanceCameras(): void { $this->resetPage(); }
+    public function updatingQueueManagementSystem(): void { $this->resetPage(); }
 
     /**
      * أعمدة الترتيب: مفتاح الرابط => عمود أو تعبير SQL.
@@ -245,15 +264,12 @@ class Index extends Component
             ->when($this->contractual_status_id, fn($q) => $q->where('contractual_status_id', $this->contractual_status_id))
             ->when($this->structural_condition_id, fn($q) => $q->where('structural_condition_id', $this->structural_condition_id))
             ->when($this->connection_type_id, fn($q) => $q->where('connection_type_id', $this->connection_type_id))
-            ->tap(function ($q) {
-                // ⚠️ المعرّف والمفتاح يصلان من الرابط: يُطبَّق ما هو من عناصر التقرير وخيارات العنصر وحدها، والتالف يُهمَل
-                $choices = \App\Support\OfficeEquipment::reportChoices();
-                foreach ($this->eq as $id => $key) {
-                    if (isset($choices[$id]) && is_string($key) && array_key_exists($key, $choices[$id])) {
-                        \App\Support\OfficeEquipment::whereItemStatus($q, (int) $id, [$key]);
-                    }
-                }
-            });
+            ->when($this->microfilm_option_id, fn($q) => $q->where('microfilm_option_id', $this->microfilm_option_id))
+            ->when($this->disabilities_access_id, fn($q) => $q->where('disabilities_access_id', $this->disabilities_access_id))
+            ->when($this->document_photocopying_service_id, fn($q) => $q->where('document_photocopying_service_id', $this->document_photocopying_service_id))
+            ->when($this->buffet_service_id, fn($q) => $q->where('buffet_service_id', $this->buffet_service_id))
+            ->when($this->surveillance_cameras, fn($q) => $q->where('surveillance_cameras', $this->surveillance_cameras))
+            ->when($this->queue_management_system, fn($q) => $q->where('queue_management_system', $this->queue_management_system));
 
         $query = $this->applySorting($query, 'offices.id', 'desc');
 
@@ -267,8 +283,10 @@ class Index extends Component
             'contractualStatuses' => ContractualStatus::orderBy('name')->get(),
             'structuralConditions'=> StructuralCondition::orderBy('name')->get(),
             'connections'         => ConnectionType::orderBy('name')->get(),
-            'equipmentSections'   => \App\Support\OfficeEquipment::filterSections(),
-            'equipmentChoices'    => \App\Support\OfficeEquipment::reportChoices(),
+            'microfilmOptions'    => MicrofilmOption::orderBy('name')->get(),
+            'disabilitiesAccess'  => DisabilitieAccess::orderBy('name')->get(),
+            'photocopyingOptions' => DocumentPhotocopyingService::orderBy('name')->get(),
+            'buffetOptions'       => BuffetService::orderBy('name')->get(),
         ] : [];
 
         return view('livewire.offices.index', [

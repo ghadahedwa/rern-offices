@@ -37,8 +37,8 @@ function lfrFullQuery($test): array
         'is_vip'         => 1,
         'ws'             => $test->ws->id,
         'wd'             => 'full_week',
-        // فلتر تجهيزٍ بعنصره (الكاميرات) — المعرّف من «عناصر تجهيزات المقرات»
-        'eq'             => [\App\Models\OfficeEquipmentItem::where('legacy_column', 'surveillance_cameras')->value('id') => 'broken'],
+        'cam'            => 'broken',
+        'qms'            => 'working',
         'sort'           => 'name',
         'dir'            => 'desc',
         'per'            => '50',
@@ -61,7 +61,8 @@ it('يحفظ كل فلاتر القائمة ويرجع إليها كما هي', 
         ->assertSet('is_vip', true)
         ->assertSet('work_system_id', $this->ws->id)
         ->assertSet('working_days', 'full_week')
-        ->assertSet('eq', lfrFullQuery($this)['eq'])
+        ->assertSet('surveillance_cameras', 'broken')
+        ->assertSet('queue_management_system', 'working')
         ->assertSet('sortBy', 'name')
         ->assertSet('sortDir', 'desc')
         ->assertSet('perPage', '50');
