@@ -5,9 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>{{ $title ?? 'رأيك يهمنا — منظومة قطاع الشهر العقاري والتوثيق' }}</title>
 <link rel="preconnect" href="https://fonts.bunny.net">
-<link href="https://fonts.bunny.net/css?family=cairo:300,400,500,600,700&family=reem-kufi:400,500,600,700" rel="stylesheet" />
+<link href="https://fonts.bunny.net/css?family=cairo:300,400,500,600,700" rel="stylesheet" />
+<link rel="preload" href="/fonts/reem-kufi/reem-kufi-700.ttf" as="font" type="font/ttf" crossorigin>
 @verbatim
 <style>
+/* Reem Kufi مستضاف محلياً: نسخة fonts.bunny.net لا تعرض الحروف العربية فكانت العناوين تظهر بخط النظام */
+@font-face{font-family:'Reem Kufi';font-style:normal;font-weight:500;font-display:swap;src:url('/fonts/reem-kufi/reem-kufi-500.ttf') format('truetype')}
+@font-face{font-family:'Reem Kufi';font-style:normal;font-weight:600;font-display:swap;src:url('/fonts/reem-kufi/reem-kufi-600.ttf') format('truetype')}
+@font-face{font-family:'Reem Kufi';font-style:normal;font-weight:700;font-display:swap;src:url('/fonts/reem-kufi/reem-kufi-700.ttf') format('truetype')}
 /* ============ Design tokens (مصدر موحّد للبوابة العامة كلها) ============ */
 :root{
   --paper:#f7f4ec; --paper-2:#fffdf8; --ink:#26314f; --ink-soft:#5b667f;

@@ -87,6 +87,18 @@ h1 .accent{color:var(--gold-dark)}
   .official-note{padding:13px 15px;gap:11px}
   .official-note .on-links{gap:7px 12px}
 }
+
+/* ============ شريط تحميل التطبيقات ============ */
+.apps{width:100%;max-width:560px;margin-top:clamp(14px,2.4vh,24px)}
+.apps-title{font-family:'Reem Kufi',sans-serif;font-size:13px;color:var(--ink-soft);margin-bottom:8px}
+.apps-row{display:grid;grid-template-columns:repeat(var(--k,3),minmax(0,1fr));gap:10px}
+.app{display:flex;flex-direction:column;align-items:center;gap:5px;padding:9px 6px;border-radius:14px;
+  background:var(--paper-2);border:1px solid var(--line);text-decoration:none;color:var(--ink);
+  font-size:12.5px;font-weight:600;line-height:1.35;text-align:center;box-shadow:var(--shadow);transition:.2s}
+.app:hover,.app:active{border-color:var(--gold)}
+.app .ai{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:var(--tint);color:var(--c)}
+.app .ai svg{width:19px;height:19px}
+
 </style>
 @endverbatim
 @endpush
@@ -280,6 +292,29 @@ h1 .accent{color:var(--gold-dark)}
   </section>
 
   </div>
+
+  {{-- ===== تحميل التطبيقات — الزر يظهر لتطبيقٍ له رابط واحد على الأقل (config/feedback.php) ===== --}}
+  @php
+    $appDefs = [
+      'booking' => ['تطبيق الحجز', '--c:var(--digital);--tint:var(--digital-tint)', '<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'],
+      'masr'    => ['مصر الرقمية', '--c:var(--danger);--tint:var(--danger-tint)', '<path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6"/>'],
+      'id'      => ['الهوية الرقمية', '--c:var(--suggestion);--tint:var(--suggestion-tint)', '<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.6-1.4 1.7-2 3-2s2.4.6 3 2M14.5 10h4M14.5 13h3"/>'],
+    ];
+    $apps = collect($appDefs)->filter(fn ($d, $k) => filled(config("feedback.apps.$k.ios")) || filled(config("feedback.apps.$k.android")));
+  @endphp
+  @if($apps->isNotEmpty())
+  <div class="apps">
+    <div class="apps-title">حمّل التطبيقات</div>
+    <div class="apps-row" style="--k:{{ $apps->count() }}">
+      @foreach($apps as $key => [$name, $vars, $icon])
+        <a class="app" href="{{ route('feedback.app', $key) }}" style="{{ $vars }}">
+          <span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{!! $icon !!}</svg></span>
+          {{ $name }}
+        </a>
+      @endforeach
+    </div>
+  </div>
+  @endif
 
   {{-- ===== شريط إرشادي: الشكاوى الرسمية — مُخفى بمفتاح الإعداد لحين قرار العميل ===== --}}
   @if(config('feedback.show_complaints_bar'))

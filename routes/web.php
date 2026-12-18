@@ -7,6 +7,8 @@ Route::redirect('/', '/login')->name('home');
 
 // بوابة رأي المواطن — صفحات عامة (بدون تسجيل دخول): اقتراح / تقييم
 Route::view('feedback', 'feedback.landing')->name('feedback');
+// رابط ذكي لتحميل التطبيقات: App Store لجهاز آيفون وGoogle Play لغيره — قبل المسار العام {messageType}
+Route::get('feedback/app/{app}', \App\Http\Controllers\FeedbackAppRedirectController::class)->name('feedback.app');
 Route::livewire('feedback/rating', \App\Livewire\Feedback\Rating::class)->name('feedback.rating');
 Route::livewire('feedback/suggestion', \App\Livewire\Feedback\Suggestion::class)->name('feedback.suggestion');
 Route::livewire('feedback/digital', \App\Livewire\Feedback\DigitalPlatforms::class)->name('feedback.digital');
